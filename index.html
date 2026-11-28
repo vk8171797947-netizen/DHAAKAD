@@ -6953,9 +6953,209 @@
   };
 
   renderAll();
+  /* === PART 59: BLUR SLIDER & RANDOM POST JUMP === */
+
+  let blurPxP59 = 0;
+
+  // 1. Add Blur Slider inside Adjust Panel
+  const adjustPanelP59 = document.getElementById('panel-adjust');
+  if (adjustPanelP59 && !document.getElementById('blur-slider-row-p59')) {
+    const blurRow = document.createElement('div');
+    blurRow.id = 'blur-slider-row-p59';
+    blurRow.className = 'slider-row';
+    blurRow.innerHTML = `
+      <span>Blur</span>
+      <input type="range" id="adj-blur-p59" min="0" max="10" step="1" value="0" oninput="applyMediaBlurP59(this.value)">
+      <span id="val-blur-p59">0px</span>
+    `;
+    adjustPanelP59.insertBefore(blurRow, adjustPanelP59.lastElementChild);
+  }
+
+  function applyMediaBlurP59(val) {
+    blurPxP59 = Math.min(10, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-blur-p59');
+    if (lbl) lbl.textContent = `${blurPxP59}px`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/blur\([^)]*\)/g, '').trim();
+      el.style.filter = blurPxP59 > 0 ? `${baseFilter} blur(${blurPxP59}px)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP59 = openEditor;
+  openEditor = function(type, src) {
+    blurPxP59 = 0;
+    const bSlider = document.getElementById('adj-blur-p59');
+    const bVal = document.getElementById('val-blur-p59');
+    if (bSlider) bSlider.value = 0;
+    if (bVal) bVal.textContent = '0px';
+    origOpenEditorP59(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/blur\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP59 = publishContent;
+  publishContent = function() {
+    const savedBlur = blurPxP59;
+    origPublishContentP59();
+    if (camTarget !== 'story' && state.posts.length && savedBlur > 0) {
+      state.posts[0].blurPxP59 = savedBlur;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Blur & Add Random Visible Post Jump Button
+  const origRenderFeedP59 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP59();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.blurPxP59) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const curFilter = (mediaEl.style.filter || '').replace(/blur\([^)]*\)/g, '').trim();
+        mediaEl.style.filter = `${curFilter} blur(${p.blurPxP59}px)`.trim();
+      }
+    });
+
+    let randBtn = document.getElementById('feed-random-jump-p59');
+    if (!randBtn) {
+      randBtn = document.createElement('button');
+      randBtn.id = 'feed-random-jump-p59';
+      randBtn.className = 'filter-chip';
+      randBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      randBtn.textContent = 'Random 🎲';
+      randBtn.onclick = () => {
+        const visibleCards = Array.from(feedList.querySelectorAll('.post-card')).filter(c => c.style.display !== 'none');
+        if (!visibleCards.length) return;
+        const pick = visibleCards[Math.floor(Math.random() * visibleCards.length)];
+        pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        pick.style.outline = '2px solid #00e5ff';
+        setTimeout(() => { pick.style.outline = ''; }, 1100);
+      };
+      const rstBtn = document.getElementById('feed-reset-filters-p51');
+      if (rstBtn && rstBtn.parentElement) {
+        rstBtn.parentElement.insertBefore(randBtn, rstBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(randBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
+  /* === PART 60: DROP SHADOW SLIDER & SCROLL TO TOP BUTTON === */
+
+  let shadowPxP60 = 0;
+
+  function applyMediaShadowStyleP60(el, px) {
+    if (!el) return;
+    const n = Math.min(24, Math.max(0, parseInt(px, 10) || 0));
+    el.style.boxShadow = n > 0 ? `0 ${Math.max(2, Math.round(n * 0.5))}px ${n}px rgba(0, 0, 0, 0.55)` : '';
+  }
+
+  // 1. Add Drop Shadow Slider inside Adjust Panel
+  const adjustPanelP60 = document.getElementById('panel-adjust');
+  if (adjustPanelP60 && !document.getElementById('shadow-slider-row-p60')) {
+    const shRow = document.createElement('div');
+    shRow.id = 'shadow-slider-row-p60';
+    shRow.className = 'slider-row';
+    shRow.innerHTML = `
+      <span>Shadow</span>
+      <input type="range" id="adj-shadow-p60" min="0" max="24" step="2" value="0" oninput="applyMediaShadowP60(this.value)">
+      <span id="val-shadow-p60">0px</span>
+    `;
+    adjustPanelP60.insertBefore(shRow, adjustPanelP60.lastElementChild);
+  }
+
+  function applyMediaShadowP60(val) {
+    shadowPxP60 = Math.min(24, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-shadow-p60');
+    if (lbl) lbl.textContent = `${shadowPxP60}px`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => applyMediaShadowStyleP60(el, shadowPxP60));
+  }
+
+  const origOpenEditorP60 = openEditor;
+  openEditor = function(type, src) {
+    shadowPxP60 = 0;
+    const shSlider = document.getElementById('adj-shadow-p60');
+    const shVal = document.getElementById('val-shadow-p60');
+    if (shSlider) shSlider.value = 0;
+    if (shVal) shVal.textContent = '0px';
+    origOpenEditorP60(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => applyMediaShadowStyleP60(el, 0));
+  };
+
+  const origPublishContentP60 = publishContent;
+  publishContent = function() {
+    const savedShadow = shadowPxP60;
+    origPublishContentP60();
+    if (camTarget !== 'story' && state.posts.length && savedShadow > 0) {
+      state.posts[0].shadowPxP60 = savedShadow;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Shadow & Add Scroll To Top Button
+  const origRenderFeedP60 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP60();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.shadowPxP60) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        applyMediaShadowStyleP60(mediaEl, p.shadowPxP60);
+      }
+    });
+
+    let topBtn = document.getElementById('feed-scroll-top-p60');
+    if (!topBtn) {
+      topBtn = document.createElement('button');
+      topBtn.id = 'feed-scroll-top-p60';
+      topBtn.className = 'filter-chip';
+      topBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      topBtn.textContent = 'Top ↑';
+      topBtn.onclick = () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (feedList.parentElement) {
+          feedList.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      };
+      const randBtn = document.getElementById('feed-random-jump-p59');
+      if (randBtn && randBtn.parentElement) {
+        randBtn.parentElement.insertBefore(topBtn, randBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(topBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
 
 
 
