@@ -4811,8 +4811,118 @@
   };
 
   renderAll();
-</script>
-</body>
-</html>
+  /* === PART 41: BRIGHTNESS SLIDER & COPY FEED CAPTIONS === */
+
+  let brightnessPctP41 = 100;
+
+  // 1. Add Brightness Slider inside Adjust Panel
+  const adjustPanelP41 = document.getElementById('panel-adjust');
+  if (adjustPanelP41 && !document.getElementById('brightness-slider-row-p41')) {
+    const brightRow = document.createElement('div');
+    brightRow.id = 'brightness-slider-row-p41';
+    brightRow.className = 'slider-row';
+    brightRow.innerHTML = `
+      <span>Brightness</span>
+      <input type="range" id="adj-brightness-p41" min="50" max="150" step="5" value="100" oninput="applyMediaBrightnessP41(this.value)">
+      <span id="val-brightness-p41">100%</span>
+    `;
+    adjustPanelP41.insertBefore(brightRow, adjustPanelP41.lastElementChild);
+  }
+
+  function applyMediaBrightnessP41(val) {
+    brightnessPctP41 = Math.min(150, Math.max(50, parseInt(val, 10) || 100));
+    const lbl = document.getElementById('val-brightness-p41');
+    if (lbl) lbl.textContent = `${brightnessPctP41}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/brightness\([^)]*\)/g, '').trim();
+      el.style.filter = brightnessPctP41 !== 100 ? `${baseFilter} brightness(${brightnessPctP41}%)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP41 = openEditor;
+  openEditor = function(type, src) {
+    brightnessPctP41 = 100;
+    const bSlider = document.getElementById('adj-brightness-p41');
+    const bVal = document.getElementById('val-brightness-p41');
+    if (bSlider) bSlider.value = 100;
+    if (bVal) bVal.textContent = '100%';
+    origOpenEditorP41(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/brightness\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP41 = publishContent;
+  publishContent = function() {
+    const savedBrightness = brightnessPctP41;
+    origPublishContentP41();
+    if (camTarget !== 'story' && state.posts.length && savedBrightness !== 100) {
+      state.posts[0].brightnessPct = savedBrightness;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Brightness & Add Copy Feed Captions Button
+  const origRenderFeedP41 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP41();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || p.brightnessPct === undefined || p.brightnessPct === 100) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const curFilter = (mediaEl.style.filter || '').replace(/brightness\([^)]*\)/g, '').trim();
+        mediaEl.style.filter = `${curFilter} brightness(${p.brightnessPct}%)`.trim();
+      }
+    });
+
+    let copyAllBtn = document.getElementById('feed-copy-captions-p41');
+    if (!copyAllBtn) {
+      copyAllBtn = document.createElement('button');
+      copyAllBtn.id = 'feed-copy-captions-p41';
+      copyAllBtn.className = 'filter-chip';
+      copyAllBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      copyAllBtn.textContent = 'Copy Captions';
+      copyAllBtn.onclick = () => {
+        const visibleCaps = [];
+        const cards = Array.from(feedList.querySelectorAll('.post-card'));
+        cards.forEach((card, idx) => {
+          if (card.style.display === 'none') return;
+          const postObj = feedPosts[idx];
+          if (postObj && postObj.caption) {
+            visibleCaps.push(`- ${postObj.caption}`);
+          }
+        });
+        const bundle = visibleCaps.join('\n');
+        if (bundle && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(bundle).catch(() => {});
+        }
+        const prev = copyAllBtn.textContent;
+        copyAllBtn.textContent = `Copied (${visibleCaps.length})`;
+        setTimeout(() => {
+          copyAllBtn.textContent = prev;
+        }, 1400);
+      };
+      const shufBtn = document.getElementById('feed-shuffle-btn-p40');
+      if (shufBtn && shufBtn.parentElement) {
+        shufBtn.parentElement.insertBefore(copyAllBtn, shufBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(copyAllBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
 
 
