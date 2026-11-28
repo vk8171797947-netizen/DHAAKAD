@@ -5594,9 +5594,397 @@
   };
 
   renderAll();
+  /* === PART 48: BORDER COLOR TOGGLE & PHOTOS ONLY FILTER === */
+
+  const borderColorsP48 = [
+    { name: 'Orange', hex: '#ff8c00' },
+    { name: 'White', hex: '#ffffff' },
+    { name: 'Cyan', hex: '#00e5ff' }
+  ];
+  let borderColorIdxP48 = 0;
+  let photosOnlyP48 = false;
+
+  // 1. Add Border Color Toggle inside Adjust Panel
+  const adjustPanelP48 = document.getElementById('panel-adjust');
+  if (adjustPanelP48 && !document.getElementById('border-color-row-p48')) {
+    const colRow = document.createElement('div');
+    colRow.id = 'border-color-row-p48';
+    colRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    colRow.innerHTML = `
+      <button class="filter-chip" id="btn-border-color-p48" style="flex:1;" onclick="cycleBorderColorP48()">Border Color: Orange</button>
+    `;
+    adjustPanelP48.insertBefore(colRow, adjustPanelP48.lastElementChild);
+  }
+
+  function applyBorderColorP48() {
+    const item = borderColorsP48[borderColorIdxP48] || borderColorsP48[0];
+    const btn = document.getElementById('btn-border-color-p48');
+    if (btn) {
+      btn.textContent = `Border Color: ${item.name}`;
+      btn.classList.toggle('active', borderColorIdxP48 !== 0);
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      if (el.style.borderWidth && parseFloat(el.style.borderWidth) > 0) {
+        el.style.borderColor = item.hex;
+      } else if (borderColorIdxP48 !== 0) {
+        el.style.border = `2px solid ${item.hex}`;
+      } else if (el.style.borderColor) {
+        el.style.borderColor = item.hex;
+      }
+    });
+  }
+
+  function cycleBorderColorP48() {
+    borderColorIdxP48 = (borderColorIdxP48 + 1) % borderColorsP48.length;
+    applyBorderColorP48();
+  }
+
+  const origOpenEditorP48 = openEditor;
+  openEditor = function(type, src) {
+    borderColorIdxP48 = 0;
+    origOpenEditorP48(type, src);
+    applyBorderColorP48();
+  };
+
+  const origPublishContentP48 = publishContent;
+  publishContent = function() {
+    const savedColorHex = (borderColorsP48[borderColorIdxP48] || borderColorsP48[0]).hex;
+    const isCustomColor = borderColorIdxP48 !== 0;
+    origPublishContentP48();
+    if (camTarget !== 'story' && state.posts.length && isCustomColor) {
+      state.posts[0].borderColorP48 = savedColorHex;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Border Color & Add Photos Only Filter Button
+  const origRenderFeedP48 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP48();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let photoBtn = document.getElementById('feed-photos-only-p48');
+    if (!photoBtn) {
+      photoBtn = document.createElement('button');
+      photoBtn.id = 'feed-photos-only-p48';
+      photoBtn.className = 'filter-chip';
+      photoBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      photoBtn.textContent = 'Photos Only';
+      photoBtn.onclick = () => {
+        photosOnlyP48 = !photosOnlyP48;
+        renderFeed();
+      };
+      const shortBtn = document.getElementById('feed-short-cap-p47');
+      if (shortBtn && shortBtn.parentElement) {
+        shortBtn.parentElement.insertBefore(photoBtn, shortBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(photoBtn, feedList);
+      }
+    }
+    photoBtn.classList.toggle('active', photosOnlyP48);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.borderColorP48) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          if (mediaEl.style.borderWidth && parseFloat(mediaEl.style.borderWidth) > 0) {
+            mediaEl.style.borderColor = p.borderColorP48;
+          } else {
+            mediaEl.style.border = `2px solid ${p.borderColorP48}`;
+          }
+        }
+      }
+
+      const isPhoto = p.type !== 'video';
+      if (card.style.display !== 'none' && photosOnlyP48 && !isPhoto) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
+  /* === PART 49: VIGNETTE SLIDER & VIDEOS ONLY FILTER === */
+
+  let vignettePctP49 = 0;
+  let videosOnlyP49 = false;
+
+  function applyVignetteOverlayP49(containerEl, pct) {
+    if (!containerEl) return;
+    let overlay = containerEl.querySelector('.vignette-overlay-p49');
+    if (pct <= 0) {
+      if (overlay) overlay.remove();
+      return;
+    }
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.className = 'vignette-overlay-p49';
+      overlay.style.cssText = 'position:absolute; inset:0; pointer-events:none; border-radius:inherit; z-index:2;';
+      const pos = getComputedStyle(containerEl).position;
+      if (pos === 'static') containerEl.style.position = 'relative';
+      containerEl.appendChild(overlay);
+    }
+    const alpha = Math.min(0.85, (pct / 100) * 0.85).toFixed(2);
+    overlay.style.background = `radial-gradient(circle, transparent 42%, rgba(0,0,0,${alpha}) 100%)`;
+  }
+
+  // 1. Add Vignette Slider inside Adjust Panel
+  const adjustPanelP49 = document.getElementById('panel-adjust');
+  if (adjustPanelP49 && !document.getElementById('vignette-slider-row-p49')) {
+    const vigRow = document.createElement('div');
+    vigRow.id = 'vignette-slider-row-p49';
+    vigRow.className = 'slider-row';
+    vigRow.innerHTML = `
+      <span>Vignette</span>
+      <input type="range" id="adj-vignette-p49" min="0" max="80" step="5" value="0" oninput="applyMediaVignetteP49(this.value)">
+      <span id="val-vignette-p49">0%</span>
+    `;
+    adjustPanelP49.insertBefore(vigRow, adjustPanelP49.lastElementChild);
+  }
+
+  function applyMediaVignetteP49(val) {
+    vignettePctP49 = Math.min(80, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-vignette-p49');
+    if (lbl) lbl.textContent = `${vignettePctP49}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    const activeMedia = (img && img.style.display !== 'none') ? img : ((vid && vid.style.display !== 'none') ? vid : (img || vid));
+    if (activeMedia && activeMedia.parentElement) {
+      applyVignetteOverlayP49(activeMedia.parentElement, vignettePctP49);
+    }
+  }
+
+  const origOpenEditorP49 = openEditor;
+  openEditor = function(type, src) {
+    vignettePctP49 = 0;
+    const vSlider = document.getElementById('adj-vignette-p49');
+    const vVal = document.getElementById('val-vignette-p49');
+    if (vSlider) vSlider.value = 0;
+    if (vVal) vVal.textContent = '0%';
+    origOpenEditorP49(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el && el.parentElement) applyVignetteOverlayP49(el.parentElement, 0);
+    });
+  };
+
+  const origPublishContentP49 = publishContent;
+  publishContent = function() {
+    const savedVig = vignettePctP49;
+    origPublishContentP49();
+    if (camTarget !== 'story' && state.posts.length && savedVig > 0) {
+      state.posts[0].vignettePctP49 = savedVig;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Vignette & Add Videos Only Filter Button
+  const origRenderFeedP49 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP49();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let vidBtn = document.getElementById('feed-videos-only-p49');
+    if (!vidBtn) {
+      vidBtn = document.createElement('button');
+      vidBtn.id = 'feed-videos-only-p49';
+      vidBtn.className = 'filter-chip';
+      vidBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      vidBtn.textContent = 'Videos Only';
+      vidBtn.onclick = () => {
+        videosOnlyP49 = !videosOnlyP49;
+        renderFeed();
+      };
+      const photoBtn = document.getElementById('feed-photos-only-p48');
+      if (photoBtn && photoBtn.parentElement) {
+        photoBtn.parentElement.insertBefore(vidBtn, photoBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(vidBtn, feedList);
+      }
+    }
+    vidBtn.classList.toggle('active', videosOnlyP49);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.vignettePctP49 > 0) {
+        const mediaWrap = card.querySelector('.post-media-wrap');
+        if (mediaWrap) {
+          applyVignetteOverlayP49(mediaWrap, p.vignettePctP49);
+        }
+      }
+
+      const isVideo = p.type === 'video';
+      if (card.style.display !== 'none' && videosOnlyP49 && !isVideo) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
+    /* === PART 50: FRAME PADDING SLIDER & COPY FILTER SUMMARY === */
+
+  let framePadPxP50 = 0;
+
+  // 1. Add Frame Padding Slider inside Adjust Panel
+  const adjustPanelP50 = document.getElementById('panel-adjust');
+  if (adjustPanelP50 && !document.getElementById('frame-padding-row-p50')) {
+    const padRow = document.createElement('div');
+    padRow.id = 'frame-padding-row-p50';
+    padRow.className = 'slider-row';
+    padRow.innerHTML = `
+      <span>Padding</span>
+      <input type="range" id="adj-padding-p50" min="0" max="24" step="2" value="0" oninput="applyMediaPaddingP50(this.value)">
+      <span id="val-padding-p50">0px</span>
+    `;
+    adjustPanelP50.insertBefore(padRow, adjustPanelP50.lastElementChild);
+  }
+
+  function applyMediaPaddingP50(val) {
+    framePadPxP50 = Math.min(24, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-padding-p50');
+    if (lbl) lbl.textContent = `${framePadPxP50}px`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.padding = framePadPxP50 > 0 ? `${framePadPxP50}px` : '';
+      el.style.boxSizing = framePadPxP50 > 0 ? 'border-box' : '';
+    });
+  }
+
+  const origOpenEditorP50 = openEditor;
+  openEditor = function(type, src) {
+    framePadPxP50 = 0;
+    const pSlider = document.getElementById('adj-padding-p50');
+    const pVal = document.getElementById('val-padding-p50');
+    if (pSlider) pSlider.value = 0;
+    if (pVal) pVal.textContent = '0px';
+    origOpenEditorP50(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.padding = '';
+      el.style.boxSizing = '';
+    });
+  };
+
+  const origPublishContentP50 = publishContent;
+  publishContent = function() {
+    const savedPad = framePadPxP50;
+    origPublishContentP50();
+    if (camTarget !== 'story' && state.posts.length && savedPad > 0) {
+      state.posts[0].framePadPxP50 = savedPad;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Frame Padding & Add Copy Filter Summary Button
+  const origRenderFeedP50 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP50();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.framePadPxP50 > 0) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          mediaEl.style.padding = `${p.framePadPxP50}px`;
+          mediaEl.style.boxSizing = 'border-box';
+        }
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+
+    let sumBtn = document.getElementById('feed-copy-summary-p50');
+    if (!sumBtn) {
+      sumBtn = document.createElement('button');
+      sumBtn.id = 'feed-copy-summary-p50';
+      sumBtn.className = 'filter-chip';
+      sumBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      sumBtn.textContent = 'Copy Summary';
+      sumBtn.onclick = () => {
+        const curVis = Array.from(feedList.querySelectorAll('.post-card')).filter(c => c.style.display !== 'none').length;
+        const q = typeof feedSearchQueryP29 !== 'undefined' ? feedSearchQueryP29.trim() : '';
+        const capMode = typeof captionFilterModeP45 !== 'undefined' ? captionFilterModeP45 : 'all';
+        const parts = [
+          `Dhaakad Feed Summary`,
+          `Visible Posts: ${curVis}`,
+          `Search: ${q || 'None'}`,
+          `Caption Mode: ${capMode}`,
+          `Long Cap (50+): ${typeof longCapOnlyP46 !== 'undefined' && longCapOnlyP46 ? 'ON' : 'OFF'}`,
+          `Short Cap (<=30): ${typeof shortCapOnlyP47 !== 'undefined' && shortCapOnlyP47 ? 'ON' : 'OFF'}`,
+          `Photos Only: ${typeof photosOnlyP48 !== 'undefined' && photosOnlyP48 ? 'ON' : 'OFF'}`,
+          `Videos Only: ${typeof videosOnlyP49 !== 'undefined' && videosOnlyP49 ? 'ON' : 'OFF'}`
+        ];
+        const summaryStr = parts.join(' | ');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summaryStr).catch(() => {});
+        }
+        const prevTxt = sumBtn.textContent;
+        sumBtn.textContent = 'Summary Copied ✓';
+        setTimeout(() => {
+          sumBtn.textContent = prevTxt;
+        }, 1400);
+      };
+      const vidBtn = document.getElementById('feed-videos-only-p49');
+      if (vidBtn && vidBtn.parentElement) {
+        vidBtn.parentElement.insertBefore(sumBtn, vidBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(sumBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
-
-
-
