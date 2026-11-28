@@ -5350,8 +5350,253 @@
   };
 
   renderAll();
+  /* === PART 46: CORNER STYLE TOGGLE & LONG CAPTION FILTER === */
+
+  const cornerModesP46 = ['sharp', 'rounded', 'pill'];
+  let cornerIdxP46 = 0;
+  let longCapOnlyP46 = false;
+
+  // 1. Add Corner Style Toggle inside Adjust Panel
+  const adjustPanelP46 = document.getElementById('panel-adjust');
+  if (adjustPanelP46 && !document.getElementById('corner-style-row-p46')) {
+    const cornerRow = document.createElement('div');
+    cornerRow.id = 'corner-style-row-p46';
+    cornerRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    cornerRow.innerHTML = `
+      <button class="filter-chip" id="btn-corner-style-p46" style="flex:1;" onclick="cycleCornerStyleP46()">Corners: Sharp</button>
+    `;
+    adjustPanelP46.insertBefore(cornerRow, adjustPanelP46.lastElementChild);
+  }
+
+  function getCornerRadiusPxP46(mode) {
+    if (mode === 'rounded') return 14;
+    if (mode === 'pill') return 28;
+    return 0;
+  }
+
+  function applyCornerStyleP46() {
+    const mode = cornerModesP46[cornerIdxP46] || 'sharp';
+    const px = getCornerRadiusPxP46(mode);
+    const btn = document.getElementById('btn-corner-style-p46');
+    if (btn) {
+      const label = mode.charAt(0).toUpperCase() + mode.slice(1);
+      btn.textContent = `Corners: ${label}`;
+      btn.classList.toggle('active', mode !== 'sharp');
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.borderRadius = px > 0 ? `${px}px` : '';
+    });
+  }
+
+  function cycleCornerStyleP46() {
+    cornerIdxP46 = (cornerIdxP46 + 1) % cornerModesP46.length;
+    applyCornerStyleP46();
+  }
+
+  const origOpenEditorP46 = openEditor;
+  openEditor = function(type, src) {
+    cornerIdxP46 = 0;
+    origOpenEditorP46(type, src);
+    applyCornerStyleP46();
+  };
+
+  const origPublishContentP46 = publishContent;
+  publishContent = function() {
+    const savedMode = cornerModesP46[cornerIdxP46] || 'sharp';
+    origPublishContentP46();
+    if (camTarget !== 'story' && state.posts.length && savedMode !== 'sharp') {
+      state.posts[0].cornerStyleP46 = savedMode;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Corner Style & Add Long Caption Filter Button
+  const origRenderFeedP46 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP46();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let longBtn = document.getElementById('feed-long-cap-p46');
+    if (!longBtn) {
+      longBtn = document.createElement('button');
+      longBtn.id = 'feed-long-cap-p46';
+      longBtn.className = 'filter-chip';
+      longBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      longBtn.textContent = 'Long Cap (50+)';
+      longBtn.onclick = () => {
+        longCapOnlyP46 = !longCapOnlyP46;
+        renderFeed();
+      };
+      const capModeBtn = document.getElementById('feed-cap-filter-p45');
+      if (capModeBtn && capModeBtn.parentElement) {
+        capModeBtn.parentElement.insertBefore(longBtn, capModeBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(longBtn, feedList);
+      }
+    }
+    longBtn.classList.toggle('active', longCapOnlyP46);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.cornerStyleP46 && p.cornerStyleP46 !== 'sharp') {
+        const px = getCornerRadiusPxP46(p.cornerStyleP46);
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl && px > 0) {
+          mediaEl.style.borderRadius = `${px}px`;
+        }
+      }
+
+      const capLen = (p.caption || '').trim().length;
+      if (card.style.display !== 'none' && longCapOnlyP46 && capLen < 50) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
+  /* === PART 47: BORDER STYLE TOGGLE & SHORT CAPTION FILTER === */
+
+  const borderStylesP47 = ['solid', 'dashed', 'dotted'];
+  let borderStyleIdxP47 = 0;
+  let shortCapOnlyP47 = false;
+
+  // 1. Add Border Style Toggle inside Adjust Panel
+  const adjustPanelP47 = document.getElementById('panel-adjust');
+  if (adjustPanelP47 && !document.getElementById('border-style-row-p47')) {
+    const styleRow = document.createElement('div');
+    styleRow.id = 'border-style-row-p47';
+    styleRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    styleRow.innerHTML = `
+      <button class="filter-chip" id="btn-border-style-p47" style="flex:1;" onclick="cycleBorderStyleP47()">Border Style: Solid</button>
+    `;
+    adjustPanelP47.insertBefore(styleRow, adjustPanelP47.lastElementChild);
+  }
+
+  function applyBorderStyleP47() {
+    const st = borderStylesP47[borderStyleIdxP47] || 'solid';
+    const btn = document.getElementById('btn-border-style-p47');
+    if (btn) {
+      const label = st.charAt(0).toUpperCase() + st.slice(1);
+      btn.textContent = `Border Style: ${label}`;
+      btn.classList.toggle('active', st !== 'solid');
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      if (el.style.borderWidth && parseFloat(el.style.borderWidth) > 0) {
+        el.style.borderStyle = st;
+      } else if (st !== 'solid') {
+        el.style.border = `2px ${st} #ff8c00`;
+      } else {
+        el.style.borderStyle = '';
+      }
+    });
+  }
+
+  function cycleBorderStyleP47() {
+    borderStyleIdxP47 = (borderStyleIdxP47 + 1) % borderStylesP47.length;
+    applyBorderStyleP47();
+  }
+
+  const origOpenEditorP47 = openEditor;
+  openEditor = function(type, src) {
+    borderStyleIdxP47 = 0;
+    origOpenEditorP47(type, src);
+    applyBorderStyleP47();
+  };
+
+  const origPublishContentP47 = publishContent;
+  publishContent = function() {
+    const savedStyle = borderStylesP47[borderStyleIdxP47] || 'solid';
+    origPublishContentP47();
+    if (camTarget !== 'story' && state.posts.length && savedStyle !== 'solid') {
+      state.posts[0].borderStyleP47 = savedStyle;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Border Style & Add Short Caption Filter Button
+  const origRenderFeedP47 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP47();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let shortBtn = document.getElementById('feed-short-cap-p47');
+    if (!shortBtn) {
+      shortBtn = document.createElement('button');
+      shortBtn.id = 'feed-short-cap-p47';
+      shortBtn.className = 'filter-chip';
+      shortBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      shortBtn.textContent = 'Short Cap (≤30)';
+      shortBtn.onclick = () => {
+        shortCapOnlyP47 = !shortCapOnlyP47;
+        renderFeed();
+      };
+      const longBtn = document.getElementById('feed-long-cap-p46');
+      if (longBtn && longBtn.parentElement) {
+        longBtn.parentElement.insertBefore(shortBtn, longBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(shortBtn, feedList);
+      }
+    }
+    shortBtn.classList.toggle('active', shortCapOnlyP47);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.borderStyleP47 && p.borderStyleP47 !== 'solid') {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          if (mediaEl.style.borderWidth && parseFloat(mediaEl.style.borderWidth) > 0) {
+            mediaEl.style.borderStyle = p.borderStyleP47;
+          } else {
+            mediaEl.style.border = `2px ${p.borderStyleP47} #ff8c00`;
+          }
+        }
+      }
+
+      const capLen = (p.caption || '').trim().length;
+      if (card.style.display !== 'none' && shortCapOnlyP47 && (capLen === 0 || capLen > 30)) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
 
 
