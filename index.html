@@ -7152,9 +7152,115 @@
   };
 
   renderAll();
+  /* === PART 61: MUSIC SEARCH QUICK TAGS & PREVIEW FEEDBACK === */
+
+  (function initMusicSearchUpgradeP61() {
+    const quickTagsP61 = ['Haryanvi', 'Filmy', 'DJ', 'Sad', 'Romantic'];
+    let activeTagP61 = '';
+    let previewingTrackP61 = '';
+
+    function findMusicInputP61() {
+      const inputs = Array.from(document.querySelectorAll('input'));
+      return inputs.find(inp => {
+        const ph = (inp.placeholder || '').toLowerCase();
+        const id = (inp.id || '').toLowerCase();
+        return ph.includes('song') || ph.includes('music') || ph.includes('gana') || ph.includes('gaana') || id.includes('song') || id.includes('music');
+      }) || null;
+    }
+
+    function enhanceMusicUIp61() {
+      const searchInp = findMusicInputP61();
+      if (!searchInp || !searchInp.parentElement) return;
+
+      let bar = document.getElementById('music-quick-tags-p61');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'music-quick-tags-p61';
+        bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px 0;';
+
+        quickTagsP61.forEach(tag => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'filter-chip';
+          btn.dataset.tagP61 = tag;
+          btn.style.cssText = 'font-size:11px; padding:4px 9px;';
+          btn.textContent = tag;
+          btn.onclick = () => {
+            if (activeTagP61 === tag) {
+              activeTagP61 = '';
+              searchInp.value = '';
+            } else {
+              activeTagP61 = tag;
+              searchInp.value = tag;
+            }
+            searchInp.dispatchEvent(new Event('input', { bubbles: true }));
+            searchInp.dispatchEvent(new Event('change', { bubbles: true }));
+            updateTagChipsP61();
+          };
+          bar.appendChild(btn);
+        });
+
+        searchInp.parentElement.insertBefore(bar, searchInp.nextSibling);
+      }
+
+      updateTagChipsP61();
+      attachTrackPreviewListenersP61(bar.parentElement);
+    }
+
+    function updateTagChipsP61() {
+      const bar = document.getElementById('music-quick-tags-p61');
+      if (!bar) return;
+      bar.querySelectorAll('button[data-tag-p61]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tagP61 === activeTagP61);
+      });
+    }
+
+    function attachTrackPreviewListenersP61(scopeEl) {
+      if (!scopeEl) return;
+      const items = scopeEl.querySelectorAll('button, li, .song-item, .music-item, [role="button"]');
+      items.forEach(el => {
+        if (el.id && el.id.startsWith('music-quick-tags-p61')) return;
+        if (el.dataset.tagP61) return;
+        if (el.dataset.p61Bound) return;
+        const txt = (el.textContent || '').trim();
+        if (!txt || txt.length > 90) return;
+
+        el.dataset.p61Bound = '1';
+        el.addEventListener('click', () => {
+          previewingTrackP61 = txt;
+          scopeEl.querySelectorAll('[data-p61-selected]').forEach(prev => {
+            prev.removeAttribute('data-p61-selected');
+            prev.style.outline = '';
+          });
+          el.setAttribute('data-p61-selected', '1');
+          el.style.outline = '1px solid #ff8c00';
+        });
+      });
+    }
+
+    const origRenderAllP61 = typeof renderAll === 'function' ? renderAll : null;
+    if (origRenderAllP61) {
+      renderAll = function() {
+        origRenderAllP61();
+        enhanceMusicUIp61();
+      };
+    }
+
+    const observerP61 = new MutationObserver(() => {
+      enhanceMusicUIp61();
+    });
+    if (document.body) {
+      observerP61.observe(document.body, { childList: true, subtree: true });
+    }
+
+    enhanceMusicUIp61();
+  })();
+
+  renderAll();
 </script>
 </body>
 </html>
+
 
 
 
