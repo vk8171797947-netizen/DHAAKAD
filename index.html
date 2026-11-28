@@ -6586,9 +6586,379 @@
   };
 
   renderAll();
+  /* === PART 56: ROTATE ANGLE SLIDER & COLOR FX ONLY FILTER === */
+
+  let rotateDegP56 = 0;
+  let colorFxOnlyP56 = false;
+
+  function setMediaRotateP56(el, deg) {
+    if (!el) return;
+    const prevTransform = (el.style.transform || '').replace(/rotate\([^)]*\)/g, '').trim();
+    el.style.transform = deg !== 0 ? `${prevTransform} rotate(${deg}deg)`.trim() : prevTransform;
+  }
+
+  // 1. Add Rotate Angle Slider inside Adjust Panel
+  const adjustPanelP56 = document.getElementById('panel-adjust');
+  if (adjustPanelP56 && !document.getElementById('rotate-slider-row-p56')) {
+    const rotRow = document.createElement('div');
+    rotRow.id = 'rotate-slider-row-p56';
+    rotRow.className = 'slider-row';
+    rotRow.innerHTML = `
+      <span>Rotate</span>
+      <input type="range" id="adj-rotate-p56" min="-45" max="45" step="5" value="0" oninput="applyMediaRotateP56(this.value)">
+      <span id="val-rotate-p56">0°</span>
+    `;
+    adjustPanelP56.insertBefore(rotRow, adjustPanelP56.lastElementChild);
+  }
+
+  function applyMediaRotateP56(val) {
+    rotateDegP56 = Math.min(45, Math.max(-45, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-rotate-p56');
+    if (lbl) lbl.textContent = `${rotateDegP56}°`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaRotateP56(el, rotateDegP56));
+  }
+
+  const origOpenEditorP56 = openEditor;
+  openEditor = function(type, src) {
+    rotateDegP56 = 0;
+    const rSlider = document.getElementById('adj-rotate-p56');
+    const rVal = document.getElementById('val-rotate-p56');
+    if (rSlider) rSlider.value = 0;
+    if (rVal) rVal.textContent = '0°';
+    origOpenEditorP56(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaRotateP56(el, 0));
+  };
+
+  const origPublishContentP56 = publishContent;
+  publishContent = function() {
+    const savedRot = rotateDegP56;
+    origPublishContentP56();
+    if (camTarget !== 'story' && state.posts.length && savedRot !== 0) {
+      state.posts[0].rotateDegP56 = savedRot;
+      saveState();
+      renderAll();
+    }
+  };
+
+  function hasCustomColorFxP56(p) {
+    if (!p) return false;
+    return Boolean(
+      (p.sepiaPct && p.sepiaPct > 0) ||
+      (p.grayscalePct && p.grayscalePct > 0) ||
+      (p.invertPct && p.invertPct > 0) ||
+      (p.hueDeg && p.hueDeg > 0) ||
+      (p.satPct !== undefined && p.satPct !== 100) ||
+      (p.contrastPct !== undefined && p.contrastPct !== 100) ||
+      (p.brightnessPct !== undefined && p.brightnessPct !== 100) ||
+      (p.opacityPctP53 !== undefined && p.opacityPctP53 !== 100)
+    );
+  }
+
+  // 2. Apply Saved Rotate & Add Color FX Only Filter Button
+  const origRenderFeedP56 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP56();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let colBtn = document.getElementById('feed-color-fx-p56');
+    if (!colBtn) {
+      colBtn = document.createElement('button');
+      colBtn.id = 'feed-color-fx-p56';
+      colBtn.className = 'filter-chip';
+      colBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      colBtn.textContent = 'Color FX Only';
+      colBtn.onclick = () => {
+        colorFxOnlyP56 = !colorFxOnlyP56;
+        renderFeed();
+      };
+      const geoBtn = document.getElementById('feed-geo-fx-p55');
+      if (geoBtn && geoBtn.parentElement) {
+        geoBtn.parentElement.insertBefore(colBtn, geoBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(colBtn, feedList);
+      }
+    }
+    colBtn.classList.toggle('active', colorFxOnlyP56);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.rotateDegP56) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          setMediaRotateP56(mediaEl, p.rotateDegP56);
+        }
+      }
+
+      if (card.style.display !== 'none' && colorFxOnlyP56 && !hasCustomColorFxP56(p)) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
+  /* === PART 57: SCALE ZOOM SLIDER & RAW ONLY FILTER === */
+
+  let scaleFactorP57 = 1;
+  let rawOnlyP57 = false;
+
+  function setMediaScaleP57(el, scaleVal) {
+    if (!el) return;
+    const num = Number(scaleVal) || 1;
+    const prevTransform = (el.style.transform || '').replace(/scale\([^)]*\)/g, '').trim();
+    el.style.transform = num !== 1 ? `${prevTransform} scale(${num.toFixed(2)})`.trim() : prevTransform;
+  }
+
+  // 1. Add Scale Zoom Slider inside Adjust Panel
+  const adjustPanelP57 = document.getElementById('panel-adjust');
+  if (adjustPanelP57 && !document.getElementById('scale-slider-row-p57')) {
+    const scRow = document.createElement('div');
+    scRow.id = 'scale-slider-row-p57';
+    scRow.className = 'slider-row';
+    scRow.innerHTML = `
+      <span>Scale</span>
+      <input type="range" id="adj-scale-p57" min="0.7" max="1.5" step="0.05" value="1" oninput="applyMediaScaleP57(this.value)">
+      <span id="val-scale-p57">1.00x</span>
+    `;
+    adjustPanelP57.insertBefore(scRow, adjustPanelP57.lastElementChild);
+  }
+
+  function applyMediaScaleP57(val) {
+    const parsed = parseFloat(val);
+    scaleFactorP57 = Number.isFinite(parsed) ? Math.min(1.5, Math.max(0.7, parsed)) : 1;
+    const lbl = document.getElementById('val-scale-p57');
+    if (lbl) lbl.textContent = `${scaleFactorP57.toFixed(2)}x`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaScaleP57(el, scaleFactorP57));
+  }
+
+  const origOpenEditorP57 = openEditor;
+  openEditor = function(type, src) {
+    scaleFactorP57 = 1;
+    const sSlider = document.getElementById('adj-scale-p57');
+    const sVal = document.getElementById('val-scale-p57');
+    if (sSlider) sSlider.value = 1;
+    if (sVal) sVal.textContent = '1.00x';
+    origOpenEditorP57(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaScaleP57(el, 1));
+  };
+
+  const origPublishContentP57 = publishContent;
+  publishContent = function() {
+    const savedScale = scaleFactorP57;
+    origPublishContentP57();
+    if (camTarget !== 'story' && state.posts.length && savedScale !== 1) {
+      state.posts[0].scaleFactorP57 = savedScale;
+      saveState();
+      renderAll();
+    }
+  };
+
+  function isPostRawUneditedP57(p) {
+    if (!p) return true;
+    const hasFx = typeof hasAnyCustomFxP52 === 'function' && hasAnyCustomFxP52(p);
+    const hasGeo = typeof hasCustomGeoFxP55 === 'function' && hasCustomGeoFxP55(p);
+    const hasRot = Boolean(p.rotateDegP56 && p.rotateDegP56 !== 0);
+    const hasScale = Boolean(p.scaleFactorP57 && p.scaleFactorP57 !== 1);
+    const hasOp = Boolean(p.opacityPctP53 !== undefined && p.opacityPctP53 !== 100);
+    return !(hasFx || hasGeo || hasRot || hasScale || hasOp);
+  }
+
+  // 2. Apply Saved Scale & Add Raw Only Filter Button
+  const origRenderFeedP57 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP57();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let rawBtn = document.getElementById('feed-raw-only-p57');
+    if (!rawBtn) {
+      rawBtn = document.createElement('button');
+      rawBtn.id = 'feed-raw-only-p57';
+      rawBtn.className = 'filter-chip';
+      rawBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      rawBtn.textContent = 'Raw Only';
+      rawBtn.onclick = () => {
+        rawOnlyP57 = !rawOnlyP57;
+        renderFeed();
+      };
+      const colBtn = document.getElementById('feed-color-fx-p56');
+      if (colBtn && colBtn.parentElement) {
+        colBtn.parentElement.insertBefore(rawBtn, colBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(rawBtn, feedList);
+      }
+    }
+    rawBtn.classList.toggle('active', rawOnlyP57);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.scaleFactorP57 && p.scaleFactorP57 !== 1) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          setMediaScaleP57(mediaEl, p.scaleFactorP57);
+        }
+      }
+
+      if (card.style.display !== 'none' && rawOnlyP57 && !isPostRawUneditedP57(p)) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
+  /* === PART 58: HUE ROTATE SLIDER & VISIBLE FX COUNT BADGE === */
+
+  let hueDegP58 = 0;
+
+  // 1. Add Hue Rotate Slider inside Adjust Panel
+  const adjustPanelP58 = document.getElementById('panel-adjust');
+  if (adjustPanelP58 && !document.getElementById('hue-slider-row-p58')) {
+    const hueRow = document.createElement('div');
+    hueRow.id = 'hue-slider-row-p58';
+    hueRow.className = 'slider-row';
+    hueRow.innerHTML = `
+      <span>Hue</span>
+      <input type="range" id="adj-hue-p58" min="0" max="360" step="10" value="0" oninput="applyMediaHueP58(this.value)">
+      <span id="val-hue-p58">0°</span>
+    `;
+    adjustPanelP58.insertBefore(hueRow, adjustPanelP58.lastElementChild);
+  }
+
+  function applyMediaHueP58(val) {
+    hueDegP58 = Math.min(360, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-hue-p58');
+    if (lbl) lbl.textContent = `${hueDegP58}°`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/hue-rotate\([^)]*\)/g, '').trim();
+      el.style.filter = hueDegP58 > 0 ? `${baseFilter} hue-rotate(${hueDegP58}deg)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP58 = openEditor;
+  openEditor = function(type, src) {
+    hueDegP58 = 0;
+    const hSlider = document.getElementById('adj-hue-p58');
+    const hVal = document.getElementById('val-hue-p58');
+    if (hSlider) hSlider.value = 0;
+    if (hVal) hVal.textContent = '0°';
+    origOpenEditorP58(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/hue-rotate\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP58 = publishContent;
+  publishContent = function() {
+    const savedHue = hueDegP58;
+    origPublishContentP58();
+    if (camTarget !== 'story' && state.posts.length && savedHue > 0) {
+      state.posts[0].hueDegP58 = savedHue;
+      saveState();
+      renderAll();
+    }
+  };
+
+  function postHasAnyFxP58(p) {
+    if (!p) return false;
+    return Boolean(
+      (p.hueDegP58 && p.hueDegP58 > 0) ||
+      (typeof hasAnyCustomFxP52 === 'function' && hasAnyCustomFxP52(p)) ||
+      (typeof hasCustomGeoFxP55 === 'function' && hasCustomGeoFxP55(p)) ||
+      (p.rotateDegP56 && p.rotateDegP56 !== 0) ||
+      (p.scaleFactorP57 && p.scaleFactorP57 !== 1) ||
+      (p.opacityPctP53 !== undefined && p.opacityPctP53 !== 100)
+    );
+  }
+
+  // 2. Apply Saved Hue Rotate & Show Visible FX Posts Count Badge
+  const origRenderFeedP58 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP58();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visFxCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.hueDegP58 > 0) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          const curFilter = (mediaEl.style.filter || '').replace(/hue-rotate\([^)]*\)/g, '').trim();
+          mediaEl.style.filter = `${curFilter} hue-rotate(${p.hueDegP58}deg)`.trim();
+        }
+      }
+
+      if (card.style.display !== 'none' && postHasAnyFxP58(p)) {
+        visFxCount++;
+      }
+    });
+
+    let fxCountBadge = document.getElementById('feed-fx-count-p58');
+    if (!fxCountBadge) {
+      fxCountBadge = document.createElement('span');
+      fxCountBadge.id = 'feed-fx-count-p58';
+      fxCountBadge.style.cssText = 'font-size:10px; color:#00e5ff; margin-left:6px; font-weight:600;';
+      const visBadge = document.getElementById('feed-visible-count-p43');
+      if (visBadge && visBadge.parentElement) {
+        visBadge.parentElement.insertBefore(fxCountBadge, visBadge.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(fxCountBadge, feedList);
+      }
+    }
+    fxCountBadge.textContent = `[FX: ${visFxCount}]`;
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
+
+
 
 
 
