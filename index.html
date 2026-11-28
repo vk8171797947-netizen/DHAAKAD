@@ -7257,9 +7257,145 @@
   })();
 
   renderAll();
+  /* === PART 62: LIVE SONG SEARCH RESULTS & BUILT-IN TRACKS === */
+
+  (function initLiveSongSearchP62() {
+    const builtInSongsP62 = [
+      { title: 'Desi Desi Na Bolya Kar', artist: 'Raju Punjabi', genre: 'Haryanvi' },
+      { title: 'Bahut Suthri', artist: 'Raju Punjabi', genre: 'Haryanvi' },
+      { title: '52 Gaj Ka Daman', artist: 'Renuka Panwar', genre: 'Haryanvi' },
+      { title: 'Tu Cheez Lajawab', artist: 'Raju Punjabi', genre: 'Haryanvi' },
+      { title: 'Kesariya', artist: 'Arijit Singh', genre: 'Filmy' },
+      { title: 'Tum Hi Ho', artist: 'Arijit Singh', genre: 'Romantic' },
+      { title: 'Raabta', artist: 'Arijit Singh', genre: 'Romantic' },
+      { title: 'Chaleya', artist: 'Arijit Singh, Shilpa Rao', genre: 'Filmy' },
+      { title: 'Naina', artist: 'Diljit Dosanjh', genre: 'Filmy' },
+      { title: 'Channa Mereya', artist: 'Arijit Singh', genre: 'Sad' },
+      { title: 'Tujhe Kitna Chahne Lage', artist: 'Arijit Singh', genre: 'Sad' },
+      { title: 'Kala Chashma', artist: 'Amar Arshi, Badshah', genre: 'DJ' },
+      { title: 'Aankh Marey', artist: 'Neha Kakkar, Mika Singh', genre: 'DJ' },
+      { title: 'Badtameez Dil', artist: 'Benny Dayal', genre: 'DJ' }
+    ];
+
+    let selectedSongP62 = null;
+
+    function findMusicInputP62() {
+      const inputs = Array.from(document.querySelectorAll('input'));
+      return inputs.find(inp => {
+        const ph = (inp.placeholder || '').toLowerCase();
+        const id = (inp.id || '').toLowerCase();
+        return ph.includes('song') || ph.includes('music') || ph.includes('gana') || ph.includes('gaana') || id.includes('song') || id.includes('music');
+      }) || null;
+    }
+
+    function applySelectedSongToAppP62(song) {
+      selectedSongP62 = song;
+      const labelText = `${song.title} - ${song.artist}`;
+
+      // Update any existing song/music display element if present
+      document.querySelectorAll('[id*="song"], [id*="music"], [class*="song-name"], [class*="selected-track"]').forEach(el => {
+        if (el.tagName !== 'INPUT' && el.id !== 'song-results-box-p62' && !el.closest('#song-results-box-p62')) {
+          if (el.children.length === 0 || (el.textContent || '').trim().length < 80) {
+            el.textContent = labelText;
+          }
+        }
+      });
+
+      // Store on state if available
+      if (typeof state === 'object' && state) {
+        state.selectedMusicP62 = song;
+        if (typeof saveState === 'function') saveState();
+      }
+    }
+
+    function renderSongResultsP62() {
+      const inp = findMusicInputP62();
+      if (!inp || !inp.parentElement) return;
+
+      let box = document.getElementById('song-results-box-p62');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'song-results-box-p62';
+        box.style.cssText = 'margin:6px 0 10px 0; max-height:190px; overflow-y:auto; border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:6px; background:rgba(18,18,22,0.92);';
+        const tagsBar = document.getElementById('music-quick-tags-p61');
+        if (tagsBar && tagsBar.parentElement) {
+          tagsBar.parentElement.insertBefore(box, tagsBar.nextSibling);
+        } else {
+          inp.parentElement.insertBefore(box, inp.nextSibling);
+        }
+      }
+
+      const q = (inp.value || '').trim().toLowerCase();
+      const matches = builtInSongsP62.filter(item => {
+        if (!q) return true;
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.artist.toLowerCase().includes(q) ||
+          item.genre.toLowerCase().includes(q)
+        );
+      });
+
+      box.innerHTML = '';
+
+      if (selectedSongP62) {
+        const pickedBanner = document.createElement('div');
+        pickedBanner.style.cssText = 'font-size:11px; color:#00e5ff; padding:4px 6px 8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:6px; font-weight:600;';
+        pickedBanner.textContent = `Selected: ${selectedSongP62.title} (${selectedSongP62.artist})`;
+        box.appendChild(pickedBanner);
+      }
+
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:12px; color:#aaa; padding:8px; text-align:center;';
+        empty.textContent = `"${inp.value}" ke liye koi gana nahi mila`;
+        box.appendChild(empty);
+        return;
+      }
+
+      matches.forEach(song => {
+        const row = document.createElement('div');
+        const isPicked = selectedSongP62 && selectedSongP62.title === song.title;
+        row.style.cssText = `display:flex; justify-content:space-between; align-items:center; padding:7px 8px; margin-bottom:4px; border-radius:8px; cursor:pointer; background:${isPicked ? 'rgba(255,140,0,0.2)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${isPicked ? '#ff8c00' : 'transparent'};`;
+        row.innerHTML = `
+          <div>
+            <div style="font-size:12px; font-weight:600; color:#fff;">${song.title}</div>
+            <div style="font-size:10px; color:#bbb;">${song.artist} • ${song.genre}</div>
+          </div>
+          <span style="font-size:11px; color:#ff8c00; font-weight:700;">${isPicked ? 'Added ✓' : 'Select'}</span>
+        `;
+        row.onclick = () => {
+          applySelectedSongToAppP62(song);
+          renderSongResultsP62();
+        };
+        box.appendChild(row);
+      });
+    }
+
+    document.addEventListener('input', e => {
+      if (e.target && e.target.tagName === 'INPUT') {
+        const ph = (e.target.placeholder || '').toLowerCase();
+        const id = (e.target.id || '').toLowerCase();
+        if (ph.includes('song') || ph.includes('music') || ph.includes('gana') || ph.includes('gaana') || id.includes('song') || id.includes('music')) {
+          renderSongResultsP62();
+        }
+      }
+    });
+
+    const obsP62 = new MutationObserver(() => {
+      renderSongResultsP62();
+    });
+    if (document.body) {
+      obsP62.observe(document.body, { childList: true, subtree: true });
+    }
+
+    renderSongResultsP62();
+  })();
+
+  renderAll();
 </script>
 </body>
 </html>
+
 
 
 
