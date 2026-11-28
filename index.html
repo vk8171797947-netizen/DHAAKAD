@@ -6340,9 +6340,257 @@
   };
 
   renderAll();
+  /* === PART 54: MIRROR FLIP X TOGGLE & STYLED ONLY FILTER === */
+
+  let mirrorFlipXP54 = false;
+  let styledOnlyP54 = false;
+
+  function setMediaMirrorP54(el, mirrored) {
+    if (!el) return;
+    const prevTransform = (el.style.transform || '').replace(/scaleX\([^)]*\)/g, '').trim();
+    el.style.transform = mirrored ? `${prevTransform} scaleX(-1)`.trim() : prevTransform;
+  }
+
+  // 1. Add Mirror Flip X Toggle inside Adjust Panel
+  const adjustPanelP54 = document.getElementById('panel-adjust');
+  if (adjustPanelP54 && !document.getElementById('mirror-flip-row-p54')) {
+    const flipRow = document.createElement('div');
+    flipRow.id = 'mirror-flip-row-p54';
+    flipRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    flipRow.innerHTML = `
+      <button class="filter-chip" id="btn-mirror-flip-p54" style="flex:1;" onclick="toggleMirrorFlipP54()">Mirror X: OFF</button>
+    `;
+    adjustPanelP54.insertBefore(flipRow, adjustPanelP54.lastElementChild);
+  }
+
+  function applyMirrorFlipP54() {
+    const btn = document.getElementById('btn-mirror-flip-p54');
+    if (btn) {
+      btn.textContent = mirrorFlipXP54 ? 'Mirror X: ON' : 'Mirror X: OFF';
+      btn.classList.toggle('active', mirrorFlipXP54);
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaMirrorP54(el, mirrorFlipXP54));
+  }
+
+  function toggleMirrorFlipP54() {
+    mirrorFlipXP54 = !mirrorFlipXP54;
+    applyMirrorFlipP54();
+  }
+
+  const origOpenEditorP54 = openEditor;
+  openEditor = function(type, src) {
+    mirrorFlipXP54 = false;
+    origOpenEditorP54(type, src);
+    applyMirrorFlipP54();
+  };
+
+  const origPublishContentP54 = publishContent;
+  publishContent = function() {
+    const savedMirror = mirrorFlipXP54;
+    origPublishContentP54();
+    if (camTarget !== 'story' && state.posts.length && savedMirror) {
+      state.posts[0].mirrorFlipXP54 = true;
+      saveState();
+      renderAll();
+    }
+  };
+
+  function hasCustomFrameStyleP54(p) {
+    if (!p) return false;
+    return Boolean(
+      (p.shadowPx && p.shadowPx > 0) ||
+      (p.cornerStyleP46 && p.cornerStyleP46 !== 'sharp') ||
+      (p.borderStyleP47 && p.borderStyleP47 !== 'solid') ||
+      p.borderColorP48 ||
+      (p.vignettePctP49 && p.vignettePctP49 > 0) ||
+      (p.framePadPxP50 && p.framePadPxP50 > 0) ||
+      p.frameBgP51
+    );
+  }
+
+  // 2. Apply Saved Mirror Flip & Add Styled Only Filter Button
+  const origRenderFeedP54 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP54();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let styledBtn = document.getElementById('feed-styled-only-p54');
+    if (!styledBtn) {
+      styledBtn = document.createElement('button');
+      styledBtn.id = 'feed-styled-only-p54';
+      styledBtn.className = 'filter-chip';
+      styledBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      styledBtn.textContent = 'Styled Only';
+      styledBtn.onclick = () => {
+        styledOnlyP54 = !styledOnlyP54;
+        renderFeed();
+      };
+      const fxBtn = document.getElementById('feed-fx-only-p53');
+      if (fxBtn && fxBtn.parentElement) {
+        fxBtn.parentElement.insertBefore(styledBtn, fxBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(styledBtn, feedList);
+      }
+    }
+    styledBtn.classList.toggle('active', styledOnlyP54);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.mirrorFlipXP54) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          setMediaMirrorP54(mediaEl, true);
+        }
+      }
+
+      if (card.style.display !== 'none' && styledOnlyP54 && !hasCustomFrameStyleP54(p)) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
+  /* === PART 55: VERTICAL FLIP Y TOGGLE & GEO FX ONLY FILTER === */
+
+  let flipYP55 = false;
+  let geoFxOnlyP55 = false;
+
+  function setMediaFlipYP55(el, flipped) {
+    if (!el) return;
+    const prevTransform = (el.style.transform || '').replace(/scaleY\([^)]*\)/g, '').trim();
+    el.style.transform = flipped ? `${prevTransform} scaleY(-1)`.trim() : prevTransform;
+  }
+
+  // 1. Add Vertical Flip Y Toggle inside Adjust Panel
+  const adjustPanelP55 = document.getElementById('panel-adjust');
+  if (adjustPanelP55 && !document.getElementById('flip-y-row-p55')) {
+    const flipYRow = document.createElement('div');
+    flipYRow.id = 'flip-y-row-p55';
+    flipYRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    flipYRow.innerHTML = `
+      <button class="filter-chip" id="btn-flip-y-p55" style="flex:1;" onclick="toggleFlipYP55()">Flip Y: OFF</button>
+    `;
+    adjustPanelP55.insertBefore(flipYRow, adjustPanelP55.lastElementChild);
+  }
+
+  function applyFlipYP55() {
+    const btn = document.getElementById('btn-flip-y-p55');
+    if (btn) {
+      btn.textContent = flipYP55 ? 'Flip Y: ON' : 'Flip Y: OFF';
+      btn.classList.toggle('active', flipYP55);
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaFlipYP55(el, flipYP55));
+  }
+
+  function toggleFlipYP55() {
+    flipYP55 = !flipYP55;
+    applyFlipYP55();
+  }
+
+  const origOpenEditorP55 = openEditor;
+  openEditor = function(type, src) {
+    flipYP55 = false;
+    origOpenEditorP55(type, src);
+    applyFlipYP55();
+  };
+
+  const origPublishContentP55 = publishContent;
+  publishContent = function() {
+    const savedFlipY = flipYP55;
+    origPublishContentP55();
+    if (camTarget !== 'story' && state.posts.length && savedFlipY) {
+      state.posts[0].flipYP55 = true;
+      saveState();
+      renderAll();
+    }
+  };
+
+  function hasCustomGeoFxP55(p) {
+    if (!p) return false;
+    return Boolean(
+      (p.skewDegP52 && p.skewDegP52 !== 0) ||
+      p.mirrorFlipXP54 ||
+      p.flipYP55
+    );
+  }
+
+  // 2. Apply Saved Flip Y & Add Geo FX Only Filter Button
+  const origRenderFeedP55 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP55();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let geoBtn = document.getElementById('feed-geo-fx-p55');
+    if (!geoBtn) {
+      geoBtn = document.createElement('button');
+      geoBtn.id = 'feed-geo-fx-p55';
+      geoBtn.className = 'filter-chip';
+      geoBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      geoBtn.textContent = 'Geo FX Only';
+      geoBtn.onclick = () => {
+        geoFxOnlyP55 = !geoFxOnlyP55;
+        renderFeed();
+      };
+      const styledBtn = document.getElementById('feed-styled-only-p54');
+      if (styledBtn && styledBtn.parentElement) {
+        styledBtn.parentElement.insertBefore(geoBtn, styledBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(geoBtn, feedList);
+      }
+    }
+    geoBtn.classList.toggle('active', geoFxOnlyP55);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.flipYP55) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          setMediaFlipYP55(mediaEl, true);
+        }
+      }
+
+      if (card.style.display !== 'none' && geoFxOnlyP55 && !hasCustomGeoFxP55(p)) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
+
 
 
 
