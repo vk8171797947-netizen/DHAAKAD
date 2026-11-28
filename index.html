@@ -5985,6 +5985,124 @@
   };
 
   renderAll();
+  /* === PART 51: FRAME BACKDROP TONE & QUICK FILTER RESET === */
+
+  const frameTonesP51 = [
+    { name: 'Dark', bg: '' },
+    { name: 'Warm', bg: 'rgba(255, 140, 0, 0.14)' },
+    { name: 'Crisp', bg: 'rgba(255, 255, 255, 0.12)' }
+  ];
+  let frameToneIdxP51 = 0;
+
+  // 1. Add Frame Backdrop Tone Toggle inside Adjust Panel
+  const adjustPanelP51 = document.getElementById('panel-adjust');
+  if (adjustPanelP51 && !document.getElementById('frame-tone-row-p51')) {
+    const toneRow = document.createElement('div');
+    toneRow.id = 'frame-tone-row-p51';
+    toneRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    toneRow.innerHTML = `
+      <button class="filter-chip" id="btn-frame-tone-p51" style="flex:1;" onclick="cycleFrameToneP51()">Backdrop: Dark</button>
+    `;
+    adjustPanelP51.insertBefore(toneRow, adjustPanelP51.lastElementChild);
+  }
+
+  function applyFrameToneP51() {
+    const item = frameTonesP51[frameToneIdxP51] || frameTonesP51[0];
+    const btn = document.getElementById('btn-frame-tone-p51');
+    if (btn) {
+      btn.textContent = `Backdrop: ${item.name}`;
+      btn.classList.toggle('active', frameToneIdxP51 !== 0);
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.backgroundColor = item.bg;
+    });
+  }
+
+  function cycleFrameToneP51() {
+    frameToneIdxP51 = (frameToneIdxP51 + 1) % frameTonesP51.length;
+    applyFrameToneP51();
+  }
+
+  const origOpenEditorP51 = openEditor;
+  openEditor = function(type, src) {
+    frameToneIdxP51 = 0;
+    origOpenEditorP51(type, src);
+    applyFrameToneP51();
+  };
+
+  const origPublishContentP51 = publishContent;
+  publishContent = function() {
+    const savedBg = (frameTonesP51[frameToneIdxP51] || frameTonesP51[0]).bg;
+    const isCustomTone = frameToneIdxP51 !== 0;
+    origPublishContentP51();
+    if (camTarget !== 'story' && state.posts.length && isCustomTone && savedBg) {
+      state.posts[0].frameBgP51 = savedBg;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Frame Backdrop & Add Quick Reset Filters Button
+  const origRenderFeedP51 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP51();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.frameBgP51) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          mediaEl.style.backgroundColor = p.frameBgP51;
+        }
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+
+    let rstBtn = document.getElementById('feed-reset-filters-p51');
+    if (!rstBtn) {
+      rstBtn = document.createElement('button');
+      rstBtn.id = 'feed-reset-filters-p51';
+      rstBtn.className = 'filter-chip';
+      rstBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      rstBtn.textContent = 'Reset Filters';
+      rstBtn.onclick = () => {
+        if (typeof feedSearchQueryP29 !== 'undefined') feedSearchQueryP29 = '';
+        const searchInp = document.querySelector('#feed-search-p29, input[placeholder*="Search"]');
+        if (searchInp) searchInp.value = '';
+        if (typeof captionFilterModeP45 !== 'undefined') captionFilterModeP45 = 'all';
+        if (typeof longCapOnlyP46 !== 'undefined') longCapOnlyP46 = false;
+        if (typeof shortCapOnlyP47 !== 'undefined') shortCapOnlyP47 = false;
+        if (typeof photosOnlyP48 !== 'undefined') photosOnlyP48 = false;
+        if (typeof videosOnlyP49 !== 'undefined') videosOnlyP49 = false;
+        renderFeed();
+      };
+      const sumBtn = document.getElementById('feed-copy-summary-p50');
+      if (sumBtn && sumBtn.parentElement) {
+        sumBtn.parentElement.insertBefore(rstBtn, sumBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(rstBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
