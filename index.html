@@ -6102,7 +6102,129 @@
   };
 
   renderAll();
+  /* === PART 52: SKEW X SLIDER & POST FX BADGE === */
+
+  let skewDegP52 = 0;
+
+  function setMediaSkewP52(el, deg) {
+    if (!el) return;
+    const prevTransform = (el.style.transform || '').replace(/skewX\([^)]*\)/g, '').trim();
+    el.style.transform = deg !== 0 ? `${prevTransform} skewX(${deg}deg)`.trim() : prevTransform;
+  }
+
+  // 1. Add Skew X Slider inside Adjust Panel
+  const adjustPanelP52 = document.getElementById('panel-adjust');
+  if (adjustPanelP52 && !document.getElementById('skew-slider-row-p52')) {
+    const skewRow = document.createElement('div');
+    skewRow.id = 'skew-slider-row-p52';
+    skewRow.className = 'slider-row';
+    skewRow.innerHTML = `
+      <span>Skew X</span>
+      <input type="range" id="adj-skew-p52" min="-15" max="15" step="1" value="0" oninput="applyMediaSkewP52(this.value)">
+      <span id="val-skew-p52">0°</span>
+    `;
+    adjustPanelP52.insertBefore(skewRow, adjustPanelP52.lastElementChild);
+  }
+
+  function applyMediaSkewP52(val) {
+    skewDegP52 = Math.min(15, Math.max(-15, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-skew-p52');
+    if (lbl) lbl.textContent = `${skewDegP52}°`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaSkewP52(el, skewDegP52));
+  }
+
+  const origOpenEditorP52 = openEditor;
+  openEditor = function(type, src) {
+    skewDegP52 = 0;
+    const skSlider = document.getElementById('adj-skew-p52');
+    const skVal = document.getElementById('val-skew-p52');
+    if (skSlider) skSlider.value = 0;
+    if (skVal) skVal.textContent = '0°';
+    origOpenEditorP52(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => setMediaSkewP52(el, 0));
+  };
+
+  const origPublishContentP52 = publishContent;
+  publishContent = function() {
+    const savedSkew = skewDegP52;
+    origPublishContentP52();
+    if (camTarget !== 'story' && state.posts.length && savedSkew !== 0) {
+      state.posts[0].skewDegP52 = savedSkew;
+      saveState();
+      renderAll();
+    }
+  };
+
+  function hasAnyCustomFxP52(p) {
+    if (!p) return false;
+    return Boolean(
+      (p.blurPx && p.blurPx > 0) ||
+      (p.hueDeg && p.hueDeg > 0) ||
+      (p.satPct !== undefined && p.satPct !== 100) ||
+      (p.contrastPct !== undefined && p.contrastPct !== 100) ||
+      (p.brightnessPct !== undefined && p.brightnessPct !== 100) ||
+      (p.sepiaPct && p.sepiaPct > 0) ||
+      (p.grayscalePct && p.grayscalePct > 0) ||
+      (p.invertPct && p.invertPct > 0) ||
+      (p.shadowPx && p.shadowPx > 0) ||
+      (p.cornerStyleP46 && p.cornerStyleP46 !== 'sharp') ||
+      (p.borderStyleP47 && p.borderStyleP47 !== 'solid') ||
+      p.borderColorP48 ||
+      (p.vignettePctP49 && p.vignettePctP49 > 0) ||
+      (p.framePadPxP50 && p.framePadPxP50 > 0) ||
+      p.frameBgP51 ||
+      (p.skewDegP52 && p.skewDegP52 !== 0)
+    );
+  }
+
+  // 2. Apply Saved Skew & Show FX Badge on Edited Feed Posts
+  const origRenderFeedP52 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP52();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl && p.skewDegP52) {
+        setMediaSkewP52(mediaEl, p.skewDegP52);
+      }
+
+      const header = card.querySelector('.post-header');
+      if (header) {
+        let fxBadge = header.querySelector('.fx-badge-p52');
+        if (hasAnyCustomFxP52(p)) {
+          if (!fxBadge) {
+            fxBadge = document.createElement('span');
+            fxBadge.className = 'fx-badge-p52';
+            fxBadge.textContent = 'FX';
+            fxBadge.style.cssText = 'font-size:10px; font-weight:700; padding:2px 6px; border-radius:6px; margin-right:6px; background:rgba(0,229,255,0.14); color:#00e5ff; border:1px solid rgba(0,229,255,0.35);';
+            const typeBadge = header.querySelector('.media-type-badge-p37');
+            if (typeBadge && typeBadge.nextSibling) {
+              header.insertBefore(fxBadge, typeBadge.nextSibling);
+            } else if (typeBadge) {
+              header.appendChild(fxBadge);
+            } else {
+              header.appendChild(fxBadge);
+            }
+          }
+        } else if (fxBadge) {
+          fxBadge.remove();
+        }
+      }
+    });
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
 
