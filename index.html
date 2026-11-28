@@ -1,1 +1,4818 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>धाकड़ - Dhaakad App</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Pacifico&family=Playfair+Display:wght@700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b0f;
+    --card: #15151d;
+    --border: #262633;
+    --text: #f5f5f7;
+    --muted: #8e8e9e;
+    --accent: #ff4500;
+    --grad: linear-gradient(45deg, #ff4500, #ff8c00, #e1306c);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #000;
+    color: var(--text);
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    justify-content: center;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #app {
+    width: 100%;
+    max-width: 450px;
+    height: 100dvh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .hidden { display: none !important; }
+
+  /* Header */
+  .top-bar {
+    height: 54px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,11,15,0.95);
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .logo {
+    font-size: 24px;
+    font-weight: 800;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 0.5px;
+  }
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 6px;
+  }
+
+  /* Main Screens */
+  .screen {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 65px;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* Stories Bar */
+  .stories-bar {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .stories-bar::-webkit-scrollbar { display: none; }
+  .story-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 68px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .story-ring {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    padding: 2.5px;
+    background: var(--grad);
+    position: relative;
+  }
+  .story-ring.seen { background: #3a3a4a; }
+  .story-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--bg);
+  }
+  .add-badge {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    background: var(--accent);
+    color: #fff;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--bg);
+  }
+  .story-name {
+    font-size: 11px;
+    margin-top: 4px;
+    color: var(--muted);
+    max-width: 66px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Feed Posts */
+  .post-card {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  .post-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+  }
+  .post-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .post-user img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .post-username { font-size: 13px; font-weight: 600; }
+  .post-music { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .post-media-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/5;
+    background: #000;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .post-media-wrap img, .post-media-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .heart-burst {
+    position: absolute;
+    font-size: 80px;
+    color: #fff;
+    text-shadow: 0 0 20px rgba(255,69,0,0.8);
+    animation: burst 0.7s ease forwards;
+    pointer-events: none;
+    z-index: 10;
+  }
+  @keyframes burst {
+    0% { transform: scale(0.2); opacity: 0; }
+    40% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); opacity: 0; }
+  }
+  .post-actions {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 14px 6px;
+  }
+  .action-left { display: flex; gap: 16px; }
+  .liked { color: #ff2e55 !important; }
+  .post-info { padding: 0 14px; font-size: 13px; }
+  .likes-count { font-weight: 600; margin-bottom: 4px; }
+  .caption-text span { font-weight: 600; margin-right: 6px; }
+  .view-comments { color: var(--muted); font-size: 12px; margin-top: 4px; cursor: pointer; }
+       /* Reels Screen */
+  #reels-screen {
+    padding-bottom: 56px;
+    scroll-snap-type: y mandatory;
+  }
+  .reel-item {
+    height: calc(100dvh - 56px);
+    width: 100%;
+    position: relative;
+    scroll-snap-align: start;
+    background: #000;
+    overflow: hidden;
+  }
+  .reel-item video, .reel-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .reel-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 55%, rgba(0,0,0,0.85));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 20px 16px;
+    pointer-events: none;
+  }
+  .reel-details { max-width: 78%; pointer-events: auto; }
+  .reel-user { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .reel-user img { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #fff; }
+  .reel-caption { font-size: 13px; margin-bottom: 8px; }
+  .reel-music-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(6px);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+  }
+  .reel-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .reel-act-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #fff;
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+  }
+  .reel-act-btn span { font-size: 11px; font-weight: 600; }
+
+  /* Explore & Profile */
+  .search-box {
+    padding: 10px 14px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: #fff;
+    font-size: 14px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .grid-tile {
+    aspect-ratio: 1/1;
+    position: relative;
+    background: #111;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .grid-tile img, .grid-tile video { width: 100%; height: 100%; object-fit: cover; }
+  .profile-head { padding: 18px 16px; }
+  .profile-top { display: flex; align-items: center; gap: 20px; }
+  .profile-avatar {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--accent);
+  }
+  .stats-row { display: flex; gap: 22px; text-align: center; }
+  .stat-num { font-weight: 700; font-size: 16px; }
+  .stat-lbl { font-size: 12px; color: var(--muted); }
+  .profile-bio { margin-top: 12px; font-size: 13px; }
+  .btn-secondary {
+    width: 100%;
+    margin-top: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 56px;
+    background: rgba(11,11,15,0.98);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 30;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 21px;
+    cursor: pointer;
+    padding: 8px;
+  }
+  .nav-btn.active { color: #fff; }
+  .create-nav-btn {
+    background: var(--grad);
+    color: #fff;
+    width: 40px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  /* Fullscreen Studio Camera & Editor */
+  .modal-full {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+  .studio-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: rgba(0,0,0,0.65);
+    z-index: 15;
+  }
+  .primary-pill {
+    background: var(--grad);
+    border: none;
+    color: #fff;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #08080c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #cam-video, #edit-img, #edit-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: filter 0.15s ease;
+  }
+  .cam-controls {
+    padding: 16px;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .shutter-row {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+  .shutter-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    background: rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .shutter-btn.recording {
+    background: #ff2e55;
+    border-color: #ffd1d9;
+    transform: scale(0.92);
+  }
+  .rec-timer {
+    position: absolute;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ff2e55;
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Editor Overlay Layer & Tools */
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .draggable-item {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  }
+  .draggable-item.selected { outline: 1.5px dashed #ff8c00; }
+  .editor-dock {
+    background: #121218;
+    border-top: 1px solid var(--border);
+    padding: 10px 12px 14px;
+  }
+  .tool-tabs {
+    display: flex;
+    justify-content: space-around;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .tool-tab {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .tool-tab.active { color: var(--accent); }
+  .tool-panel { max-height: 155px; overflow-y: auto; }
+  .filter-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0; }
+  .filter-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .filter-chip.active { border-color: var(--accent); background: rgba(255,69,0,0.18); }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .swatch-row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    cursor: pointer;
+  }
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    font-size: 24px;
+    text-align: center;
+  }
+  .sticker-btn { background: none; border: none; font-size: 24px; cursor: pointer; }
+  .song-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px;
+    background: var(--card);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+
+  /* Bottom Sheet Modals */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 60;
+    display: flex;
+    align-items: flex-end;
+  }
+  .bottom-sheet {
+    width: 100%;
+    background: var(--card);
+    border-radius: 18px 18px 0 0;
+    padding: 16px;
+    max-height: 75dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .story-viewer-progress {
+    display: flex;
+    gap: 4px;
+    padding: 10px;
+  }
+  .prog-bar {
+    flex: 1;
+    height: 3px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .prog-fill { height: 100%; background: #fff; width: 0%; }
+</style>
+</head>
+  <body>
+<div id="app">
+  <!-- Top Header -->
+  <header class="top-bar" id="main-header">
+    <div class="logo">धाकड़</div>
+    <div style="display:flex; gap:10px;">
+      <button class="icon-btn" onclick="openCamera('story')" title="Add Story"><i class="fa-regular fa-square-plus"></i></button>
+      <button class="icon-btn" onclick="switchTab('reels')" title="Reels"><i class="fa-solid fa-clapperboard"></i></button>
+    </div>
+  </header>
+
+  <!-- 1. Home Feed Screen -->
+  <main id="home-screen" class="screen">
+    <div class="stories-bar" id="stories-bar"></div>
+    <div id="feed-list"></div>
+  </main>
+
+  <!-- 2. Explore Screen -->
+  <main id="explore-screen" class="screen hidden">
+    <div class="search-box">
+      <input type="text" id="explore-search" class="search-input" placeholder="Search Haryanvi, Filmi, #DesiSwag..." oninput="renderExplore()">
+    </div>
+    <div class="grid-3" id="explore-grid"></div>
+  </main>
+
+  <!-- 3. Reels Screen -->
+  <main id="reels-screen" class="screen hidden"></main>
+
+  <!-- 4. Profile Screen -->
+  <main id="profile-screen" class="screen hidden">
+    <div class="profile-head">
+      <div class="profile-top">
+        <img id="prof-avatar" class="profile-avatar" src="" alt="Avatar">
+        <div class="stats-row">
+          <div><div class="stat-num" id="stat-posts">0</div><div class="stat-lbl">Posts</div></div>
+          <div><div class="stat-num">12.4K</div><div class="stat-lbl">Followers</div></div>
+          <div><div class="stat-num">348</div><div class="stat-lbl">Following</div></div>
+        </div>
+      </div>
+      <div class="profile-bio">
+        <strong id="prof-name">Dhaakad User</strong>
+        <p id="prof-bio-text" style="color:var(--muted); margin-top:2px;">Desi Swag | Haryanvi & Filmi Vibes 🔥</p>
+      </div>
+      <button class="btn-secondary" onclick="openEditProfile()">Edit Profile</button>
+    </div>
+    <div style="border-top:1px solid var(--border); padding:8px; text-align:center; font-size:12px; color:var(--accent); font-weight:600;">
+      <i class="fa-solid fa-table-cells"></i> POSTS & REELS
+    </div>
+    <div class="grid-3" id="profile-grid"></div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><i class="fa-solid fa-house"></i></button>
+    <button class="nav-btn" data-tab="explore" onclick="switchTab('explore')"><i class="fa-solid fa-magnifying-glass"></i></button>
+    <button class="nav-btn" onclick="openCamera('post')"><div class="create-nav-btn"><i class="fa-solid fa-plus"></i></div></button>
+    <button class="nav-btn" data-tab="reels" onclick="switchTab('reels')"><i class="fa-solid fa-film"></i></button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')"><i class="fa-solid fa-user"></i></button>
+  </nav>
+
+  <!-- CAMERA STUDIO MODAL -->
+  <div id="camera-modal" class="modal-full hidden">
+    <div class="studio-top">
+      <button class="icon-btn" onclick="closeCamera()"><i class="fa-solid fa-xmark"></i></button>
+      <span id="cam-mode-label" style="font-size:13px; font-weight:600;">Dhaakad Studio</span>
+      <button class="icon-btn" onclick="flipCamera()"><i class="fa-solid fa-camera-rotate"></i></button>
+    </div>
+    <div class="stage-wrap">
+      <video id="cam-video" autoplay playsinline muted></video>
+      <div id="rec-timer" class="rec-timer hidden">00:00</div>
+      <div id="cam-fallback-msg" class="hidden" style="text-align:center; padding:20px;">
+        <p style="margin-bottom:12px; color:var(--muted);">Camera access unavailable. Pick from gallery or use demo media:</p>
+        <button class="primary-pill" onclick="useSampleMedia('image')">Demo Photo</button>
+        <button class="primary-pill" onclick="useSampleMedia('video')" style="margin-left:8px;">Demo Video</button>
+      </div>
+    </div>
+    <div class="cam-controls">
+      <div class="filter-strip" id="cam-filter-strip"></div>
+      <div class="shutter-row">
+        <label class="icon-btn" style="font-size:22px; cursor:pointer;" title="Gallery">
+          <i class="fa-regular fa-images"></i>
+          <input type="file" id="gallery-input" accept="image/*,video/*" class="hidden" onchange="handleFileUpload(event)">
+        </label>
+        <button id="shutter-btn" class="shutter-btn" onclick="capturePhoto()" title="Tap for Photo"></button>
+        <button id="video-rec-btn" class="icon-btn" style="color:#ff2e55; font-size:24px;" onclick="toggleVideoRecord()" title="Record Video">
+          <i class="fa-solid fa-video"></i>
+        </button>
+      </div>
+      <div style="text-align:center; font-size:11px; color:var(--muted);">Tap Center Circle for Photo • Tap Red Video Icon to Record</div>
+    </div>
+  </div>
+
+  <!-- ADVANCED EDITING SUITE MODAL -->
+  <div id="editor-modal" class="modal-full hidden">
+    <div class="studio-top">
+      <button class="icon-btn" onclick="closeEditor()"><i class="fa-solid fa-arrow-left"></i></button>
+      <span style="font-size:14px; font-weight:700;">Edit Studio</span>
+      <button class="primary-pill" onclick="openPublishSheet()">Next <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+
+    <div class="stage-wrap" id="editor-stage">
+      <img id="edit-img" class="hidden" alt="Edit Preview">
+      <video id="edit-video" class="hidden" loop autoplay playsinline></video>
+      <div id="overlay-layer"></div>
+    </div>
+
+    <div class="editor-dock">
+      <div class="tool-tabs">
+        <button class="tool-tab active" data-tool="filters" onclick="selectEditorTab('filters')"><i class="fa-solid fa-wand-magic-sparkles"></i>Filters</button>
+        <button class="tool-tab" data-tool="adjust" onclick="selectEditorTab('adjust')"><i class="fa-solid fa-sliders"></i>Adjust</button>
+        <button class="tool-tab" data-tool="text" onclick="selectEditorTab('text')"><i class="fa-solid fa-font"></i>Text</button>
+        <button class="tool-tab" data-tool="stickers" onclick="selectEditorTab('stickers')"><i class="fa-regular fa-face-smile"></i>Stickers</button>
+        <button class="tool-tab" data-tool="music" onclick="selectEditorTab('music')"><i class="fa-solid fa-music"></i>Music</button>
+        <button class="tool-tab" data-tool="video" id="tab-video-ctrl" onclick="selectEditorTab('video')"><i class="fa-solid fa-scissors"></i>Trim/Speed</button>
+      </div>
+
+      <!-- Tool Panels -->
+      <div id="panel-filters" class="tool-panel">
+        <div class="filter-strip" id="editor-filter-strip"></div>
+      </div>
+
+      <div id="panel-adjust" class="tool-panel hidden">
+        <div class="slider-row"><span>Brightness</span><input type="range" id="adj-bright" min="50" max="150" value="100" oninput="applyImageAdjustments()"><span id="val-bright">100%</span></div>
+        <div class="slider-row"><span>Contrast</span><input type="range" id="adj-contrast" min="50" max="150" value="100" oninput="applyImageAdjustments()"><span id="val-contrast">100%</span></div>
+        <div class="slider-row"><span>Saturation</span><input type="range" id="adj-sat" min="0" max="200" value="100" oninput="applyImageAdjustments()"><span id="val-sat">100%</span></div>
+        <div class="slider-row"><span>Warmth</span><input type="range" id="adj-warm" min="0" max="80" value="0" oninput="applyImageAdjustments()"><span id="val-warm">0%</span></div>
+        <button class="btn-secondary" style="padding:5px; font-size:11px;" onclick="resetAdjustments()">Reset Adjustments</button>
+      </div>
+
+      <div id="panel-text" class="tool-panel hidden">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="text" id="text-input" class="search-input" style="padding:7px 10px; font-size:13px;" placeholder="Type stylish text...">
+          <button class="primary-pill" onclick="addTextOverlay()">Add</button>
+        </div>
+        <div style="display:flex; gap:6px; overflow-x:auto; margin-bottom:6px;">
+          <button class="filter-chip" onclick="setTextStyle('Poppins')">Modern</button>
+          <button class="filter-chip" onclick="setTextStyle('Pacifico')">Script</button>
+          <button class="filter-chip" onclick="setTextStyle('Playfair Display')">Classic</button>
+          <button class="filter-chip" onclick="setTextStyle('Space Mono')">Mono</button>
+          <button class="filter-chip" onclick="toggleTextBg()">Bg Pill</button>
+          <button class="filter-chip" style="color:#ff2e55;" onclick="deleteSelectedOverlay()"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <div class="swatch-row">
+          <div class="swatch" style="background:#ffffff" onclick="setTextColor('#ffffff')"></div>
+          <div class="swatch" style="background:#ff4500" onclick="setTextColor('#ff4500')"></div>
+          <div class="swatch" style="background:#ffd700" onclick="setTextColor('#ffd700')"></div>
+          <div class="swatch" style="background:#00f5d4" onclick="setTextColor('#00f5d4')"></div>
+          <div class="swatch" style="background:#ff2e55" onclick="setTextColor('#ff2e55')"></div>
+          <div class="swatch" style="background:#000000" onclick="setTextColor('#000000')"></div>
+        </div>
+      </div>
+
+      <div id="panel-stickers" class="tool-panel hidden">
+        <div class="sticker-grid" id="sticker-grid"></div>
+      </div>
+
+      <div id="panel-music" class="tool-panel hidden">
+        <input type="text" id="song-search" class="search-input" style="padding:6px 10px; font-size:12px; margin-bottom:8px;" placeholder="Search Haryanvi / Filmi songs..." oninput="renderSongList()">
+        <div id="song-list"></div>
+      </div>
+
+      <div id="panel-video" class="tool-panel hidden">
+        <div class="slider-row"><span>Speed</span>
+          <select id="vid-speed" class="search-input" style="width:auto; padding:4px 8px;" onchange="updateVideoSettings()">
+            <option value="0.5">0.5x Slow-Mo</option>
+            <option value="1" selected>1.0x Normal</option>
+            <option value="1.5">1.5x Fast</option>
+            <option value="2">2.0x Turbo</option>
+          </select>
+          <button class="filter-chip" id="vid-mute-btn" onclick="toggleVideoMute()"><i class="fa-solid fa-volume-high"></i> Audio On</button>
+        </div>
+        <div class="slider-row"><span>Trim Start</span><input type="range" id="trim-start" min="0" max="90" value="0" oninput="updateVideoTrim()"><span id="lbl-start">0s</span></div>
+        <div class="slider-row"><span>Trim End</span><input type="range" id="trim-end" min="10" max="100" value="100" oninput="updateVideoTrim()"><span id="lbl-end">100%</span></div>
+      </div>
+    </div>
+                                                                                                   </div>
+    <!-- Publish Sheet -->
+  <div id="publish-sheet" class="sheet-backdrop hidden">
+    <div class="bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong>Post to धाकड़</strong>
+        <button class="icon-btn" onclick="closePublishSheet()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <textarea id="post-caption" class="search-input" rows="3" placeholder="Write a caption... #Dhaakad #Haryanvi #Filmi"></textarea>
+      <div style="display:flex; gap:10px; margin:12px 0;">
+        <label style="font-size:13px;"><input type="radio" name="post-type" value="post" checked> Feed Post</label>
+        <label style="font-size:13px;"><input type="radio" name="post-type" value="reel"> Reel</label>
+      </div>
+      <button class="primary-pill" style="padding:11px; font-size:14px;" onclick="publishContent()">Share Now 🔥</button>
+    </div>
+  </div>
+
+  <!-- Comments Sheet -->
+  <div id="comments-sheet" class="sheet-backdrop hidden">
+    <div class="bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong>Comments</strong>
+        <button class="icon-btn" onclick="closeComments()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="comments-list" style="flex:1; overflow-y:auto; margin-bottom:10px; max-height:220px;"></div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="comment-input" class="search-input" placeholder="Add a comment...">
+        <button class="primary-pill" onclick="sendComment()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Viewer -->
+  <div id="story-viewer" class="modal-full hidden">
+    <div class="story-viewer-progress" id="story-progress"></div>
+    <div class="studio-top" style="background:none;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <img id="sv-avatar" src="" style="width:32px; height:32px; border-radius:50%;">
+        <span id="sv-name" style="font-size:13px; font-weight:600;"></span>
+      </div>
+      <button class="icon-btn" onclick="closeStoryViewer()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="stage-wrap" onclick="nextStorySlide()">
+      <img id="sv-img" class="hidden" style="width:100%; height:100%; object-fit:contain;">
+      <video id="sv-vid" class="hidden" autoplay playsinline style="width:100%; height:100%; object-fit:contain;"></video>
+      <div id="sv-caption" style="position:absolute; bottom:40px; padding:6px 14px; background:rgba(0,0,0,0.6); border-radius:12px; font-size:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Profile Edit Sheet -->
+  <div id="profile-sheet" class="sheet-backdrop hidden">
+    <div class="bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong>Edit Profile</strong>
+        <button class="icon-btn" onclick="closeEditProfile()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="text" id="edit-name-input" class="search-input" style="margin-bottom:10px;" placeholder="Display Name">
+      <input type="text" id="edit-bio-input" class="search-input" style="margin-bottom:12px;" placeholder="Bio">
+      <button class="primary-pill" style="padding:10px;" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const FILTERS = [
+    { name: 'Normal', css: '' },
+    { name: 'Dhaakad Vivid', css: 'contrast(1.22) saturate(1.45)' },
+    { name: 'Desi Warm', css: 'sepia(0.28) saturate(1.3) brightness(1.04)' },
+    { name: 'Golden Hour', css: 'sepia(0.42) contrast(1.1) brightness(1.06)' },
+    { name: 'Filmi 90s', css: 'contrast(1.15) saturate(0.85) hue-rotate(-10deg)' },
+    { name: 'Dramatic', css: 'contrast(1.4) brightness(0.92)' },
+    { name: 'Noir B&W', css: 'grayscale(1) contrast(1.25)' }
+  ];
+
+  const SONGS = [
+    { title: '52 Gaj Ka Daman Beat', artist: 'Haryanvi Vibe • 128 BPM' },
+    { title: 'Bahut Suthri Vibe', artist: 'Desi Folk • 120 BPM' },
+    { title: 'Filmi Dhun Remix', artist: 'Bollywood Club • 126 BPM' },
+    { title: 'Raat Ki Rani Groove', artist: 'Filmi Retro • 110 BPM' },
+    { title: 'Desi Gym Pump', artist: 'Dhaakad Bass • 132 BPM' }
+  ];
+
+  const STICKERS = ['🔥','😎','💪','💃','🎶','👑','⚡','🇮🇳','❤️','🤩','🎯','🚀','✨','🕶️','💥','🙌'];
+
+  const DEFAULT_STATE = {
+    profile: {
+      name: 'Vikram Dhaakad',
+      bio: 'Desi Swag | Haryanvi & Filmi Vibes 🔥',
+      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&auto=format&fit=crop'
+    },
+    stories: [
+      { id: 's1', user: 'Anjali', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop', type: 'image', url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=700&auto=format&fit=crop', caption: 'Night beats on fire 🔥', seen: false },
+      { id: 's2', user: 'Rohan', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop', type: 'image', url: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&auto=format&fit=crop', caption: 'Morning grind 💪', seen: false }
+    ],
+    posts: [
+      {
+        id: 'p1', user: 'Rohan', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop',
+        type: 'image', media: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop',
+        filter: 'contrast(1.22) saturate(1.45)', music: '52 Gaj Ka Daman Beat',
+        caption: 'Road trip energy hits different #Dhaakad #Haryanvi',
+        likes: 248, liked: false, isReel: false,
+        comments: [{ user: 'Anjali', text: 'Zabardast shot!' }]
+      },
+      {
+        id: 'p2', user: 'Anjali', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop',
+        type: 'video', media: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        filter: 'sepia(0.28) saturate(1.3)', music: 'Filmi Dhun Remix',
+        caption: 'Weekend vibe check ✨ #Filmi',
+        likes: 512, liked: false, isReel: true,
+        comments: [{ user: 'Vikram Dhaakad', text: 'Clean edit!' }]
+      }
+    ]
+  };
+
+  let state = JSON.parse(localStorage.getItem('dhaakad_app_v1')) || DEFAULT_STATE;
+  let activeCommentPostId = null;
+  let storyQueue = [], storyIndex = 0, storyTimer = null;
+
+  // Camera & Recording State
+  let camStream = null, facingMode = 'user', camTarget = 'post';
+  let mediaRecorder = null, recordedChunks = [], recInterval = null, recSeconds = 0;
+
+  // Editor State
+  let editMediaType = 'image', editMediaSrc = '', activeFilterCss = '';
+  let selectedOverlay = null, selectedSong = null, activePostType = 'post';
+  let audioCtx = null, synthOsc = null;
+    function saveState() {
+    try { localStorage.setItem('dhaakad_app_v1', JSON.stringify(state)); }
+    catch (e) { console.warn('Storage quota full; keeping in memory'); }
+  }
+
+  function initApp() {
+    renderFilterChips('cam-filter-strip', true);
+    renderFilterChips('editor-filter-strip', false);
+    renderStickers();
+    renderSongList();
+    renderAll();
+  }
+
+  function renderAll() {
+    renderStories();
+    renderFeed();
+    renderExplore();
+    renderReels();
+    renderProfile();
+  }
+
+  function switchTab(tab) {
+    ['home', 'explore', 'reels', 'profile'].forEach(t => {
+      document.getElementById(`${t}-screen`).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    document.getElementById('main-header').classList.toggle('hidden', tab === 'reels');
+    document.querySelectorAll('video').forEach(v => {
+      if (!v.closest('#editor-modal') && !v.closest('#camera-modal')) v.pause();
+    });
+    if (tab === 'reels') renderReels();
+    if (tab === 'profile') renderProfile();
+  }
+
+  /* Stories */
+  function renderStories() {
+    const bar = document.getElementById('stories-bar');
+    let html = `
+      <div class="story-item" onclick="openCamera('story')">
+        <div class="story-ring seen">
+          <img src="${state.profile.avatar}" alt="Your Story">
+          <div class="add-badge"><i class="fa-solid fa-plus"></i></div>
+        </div>
+        <span class="story-name">Your Story</span>
+      </div>`;
+    state.stories.forEach((s, idx) => {
+      html += `
+        <div class="story-item" onclick="openStoryViewer(${idx})">
+          <div class="story-ring ${s.seen ? 'seen' : ''}">
+            <img src="${s.avatar}" alt="${s.user}">
+          </div>
+          <span class="story-name">${s.user}</span>
+        </div>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function openStoryViewer(idx) {
+    storyQueue = state.stories;
+    storyIndex = idx;
+    if (!storyQueue.length) return;
+    document.getElementById('story-viewer').classList.remove('hidden');
+    showStorySlide();
+  }
+
+  function showStorySlide() {
+    clearTimeout(storyTimer);
+    const s = storyQueue[storyIndex];
+    if (!s) return closeStoryViewer();
+    s.seen = true;
+    saveState();
+    renderStories();
+    document.getElementById('sv-avatar').src = s.avatar;
+    document.getElementById('sv-name').textContent = s.user;
+    document.getElementById('sv-caption').textContent = s.caption || '';
+    const img = document.getElementById('sv-img');
+    const vid = document.getElementById('sv-vid');
+    if (s.type === 'video') {
+      img.classList.add('hidden'); vid.classList.remove('hidden'); vid.src = s.url; vid.play();
+    } else {
+      vid.classList.add('hidden'); vid.pause(); img.classList.remove('hidden'); img.src = s.url;
+    }
+    document.getElementById('story-progress').innerHTML = storyQueue.map((_, i) => `
+      <div class="prog-bar"><div class="prog-fill" style="width:${i < storyIndex ? '100%' : '0%'}; ${i === storyIndex ? 'transition:width 4.5s linear; width:100%;' : ''}"></div></div>
+    `).join('');
+    storyTimer = setTimeout(nextStorySlide, 4500);
+  }
+
+  function nextStorySlide() {
+    storyIndex++;
+    if (storyIndex >= storyQueue.length) closeStoryViewer();
+    else showStorySlide();
+  }
+
+  function closeStoryViewer() {
+    clearTimeout(storyTimer);
+    document.getElementById('sv-vid').pause();
+    document.getElementById('story-viewer').classList.add('hidden');
+  }
+
+  /* Home Feed */
+  function renderFeed() {
+    const list = document.getElementById('feed-list');
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    list.innerHTML = feedPosts.map(p => `
+      <article class="post-card">
+        <div class="post-header">
+          <div class="post-user">
+            <img src="${p.avatar}" alt="${p.user}">
+            <div>
+              <div class="post-username">${p.user}</div>
+              ${p.music ? `<div class="post-music"><i class="fa-solid fa-music"></i> ${p.music}</div>` : ''}
+            </div>
+          </div>
+          <i class="fa-solid fa-ellipsis" style="color:var(--muted);"></i>
+        </div>
+        <div class="post-media-wrap" ondblclick="doubleTapLike('${p.id}', this)">
+          ${p.type === 'video'
+            ? `<video src="${p.media}" style="filter:${p.filter || 'none'}" controls loop playsinline></video>`
+            : `<img src="${p.media}" style="filter:${p.filter || 'none'}" alt="Post">`}
+        </div>
+        <div class="post-actions">
+          <div class="action-left">
+            <button class="icon-btn ${p.liked ? 'liked' : ''}" onclick="toggleLike('${p.id}')">
+              <i class="${p.liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+            </button>
+            <button class="icon-btn" onclick="openComments('${p.id}')"><i class="fa-regular fa-comment"></i></button>
+          </div>
+          <button class="icon-btn" onclick="saveState()"><i class="fa-regular fa-bookmark"></i></button>
+        </div>
+        <div class="post-info">
+          <div class="likes-count">${p.likes} likes</div>
+          <div class="caption-text"><span>${p.user}</span>${p.caption}</div>
+          <div class="view-comments" onclick="openComments('${p.id}')">View all ${p.comments.length} comments</div>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function toggleLike(id) {
+    const p = state.posts.find(x => x.id === id);
+    if (!p) return;
+    p.liked = !p.liked;
+    p.likes += p.liked ? 1 : -1;
+    saveState();
+    renderAll();
+  }
+
+  function doubleTapLike(id, container) {
+    const p = state.posts.find(x => x.id === id);
+    if (p && !p.liked) toggleLike(id);
+    const heart = document.createElement('i');
+    heart.className = 'fa-solid fa-heart heart-burst';
+    container.appendChild(heart);
+    setTimeout(() => heart.remove(), 750);
+  }
+
+  /* Reels */
+  function renderReels() {
+    const container = document.getElementById('reels-screen');
+    const reels = state.posts.filter(p => p.isReel || p.type === 'video');
+    container.innerHTML = reels.map(r => `
+      <div class="reel-item">
+        ${r.type === 'video'
+          ? `<video src="${r.media}" style="filter:${r.filter || 'none'}" loop playsinline autoplay></video>`
+          : `<img src="${r.media}" style="filter:${r.filter || 'none'}" alt="Reel">`}
+        <div class="reel-overlay">
+          <div class="reel-details">
+            <div class="reel-user">
+              <img src="${r.avatar}" alt="${r.user}">
+              <strong>${r.user}</strong>
+            </div>
+            <div class="reel-caption">${r.caption}</div>
+            <div class="reel-music-tag"><i class="fa-solid fa-music"></i> ${r.music || 'Original Audio'}</div>
+          </div>
+          <div class="reel-actions">
+            <button class="reel-act-btn ${r.liked ? 'liked' : ''}" onclick="toggleLike('${r.id}')">
+              <i class="fa-solid fa-heart"></i><span>${r.likes}</span>
+            </button>
+            <button class="reel-act-btn" onclick="openComments('${r.id}')">
+              <i class="fa-solid fa-comment-dots"></i><span>${r.comments.length}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* Explore & Profile */
+  function renderExplore() {
+    const q = (document.getElementById('explore-search').value || '').toLowerCase();
+    const filtered = state.posts.filter(p =>
+      p.caption.toLowerCase().includes(q) ||
+      p.user.toLowerCase().includes(q) ||
+      (p.music || '').toLowerCase().includes(q)
+    );
+    document.getElementById('explore-grid').innerHTML = filtered.map(p => `
+      <div class="grid-tile" onclick="switchTab('home')">
+        ${p.type === 'video'
+          ? `<video src="${p.media}" style="filter:${p.filter || 'none'}" muted></video>`
+          : `<img src="${p.media}" style="filter:${p.filter || 'none'}" alt="">`}
+      </div>
+    `).join('');
+  }
+
+  function renderProfile() {
+    document.getElementById('prof-avatar').src = state.profile.avatar;
+    document.getElementById('prof-name').textContent = state.profile.name;
+    document.getElementById('prof-bio-text').textContent = state.profile.bio;
+    const mine = state.posts.filter(p => p.user === state.profile.name);
+    document.getElementById('stat-posts').textContent = mine.length;
+    document.getElementById('profile-grid').innerHTML = mine.map(p => `
+      <div class="grid-tile">
+        ${p.type === 'video'
+          ? `<video src="${p.media}" style="filter:${p.filter || 'none'}" muted></video>`
+          : `<img src="${p.media}" style="filter:${p.filter || 'none'}" alt="">`}
+      </div>
+    `).join('');
+  }
+
+  function openEditProfile() {
+    document.getElementById('edit-name-input').value = state.profile.name;
+    document.getElementById('edit-bio-input').value = state.profile.bio;
+    document.getElementById('profile-sheet').classList.remove('hidden');
+  }
+  function closeEditProfile() { document.getElementById('profile-sheet').classList.add('hidden'); }
+  function saveProfile() {
+    const n = document.getElementById('edit-name-input').value.trim();
+    const b = document.getElementById('edit-bio-input').value.trim();
+    if (n) state.profile.name = n;
+    if (b) state.profile.bio = b;
+    saveState();
+    closeEditProfile();
+    renderProfile();
+  }
+
+  /* Comments */
+  function openComments(postId) {
+    activeCommentPostId = postId;
+    const p = state.posts.find(x => x.id === postId);
+    document.getElementById('comments-list').innerHTML = p.comments.length
+      ? p.comments.map(c => `<div style="margin-bottom:8px; font-size:13px;"><strong>${c.user}:</strong> ${c.text}</div>`).join('')
+      : `<div style="color:var(--muted); font-size:12px;">No comments yet. Start the vibe!</div>`;
+    document.getElementById('comments-sheet').classList.remove('hidden');
+  }
+  function closeComments() { document.getElementById('comments-sheet').classList.add('hidden'); }
+  function sendComment() {
+    const inp = document.getElementById('comment-input');
+    const txt = inp.value.trim();
+    if (!txt || !activeCommentPostId) return;
+    const p = state.posts.find(x => x.id === activeCommentPostId);
+    p.comments.push({ user: state.profile.name, text: txt });
+    inp.value = '';
+    saveState();
+    openComments(activeCommentPostId);
+    renderFeed();
+    renderReels();
+  }
+
+  /* Studio Camera */
+  async function openCamera(target) {
+    camTarget = target;
+    activePostType = target === 'story' ? 'story' : 'post';
+    document.getElementById('cam-mode-label').textContent = target === 'story' ? 'Story Studio' : 'Post / Reel Studio';
+    document.getElementById('camera-modal').classList.remove('hidden');
+    document.getElementById('cam-fallback-msg').classList.add('hidden');
+    await startCameraStream();
+  }
+
+  async function startCameraStream() {
+    stopCameraStream();
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode },
+        audio: true
+      });
+      const vid = document.getElementById('cam-video');
+      vid.srcObject = camStream;
+      vid.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+    } catch (err) {
+      document.getElementById('cam-fallback-msg').classList.remove('hidden');
+    }
+  }
+
+  function stopCameraStream() {
+    if (recInterval) { clearInterval(recInterval); recInterval = null; }
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+    }
+    document.getElementById('rec-timer').classList.add('hidden');
+    document.getElementById('shutter-btn').classList.remove('recording');
+  }
+
+  function closeCamera() {
+    stopCameraStream();
+    document.getElementById('camera-modal').classList.add('hidden');
+  }
+
+  async function flipCamera() {
+    facingMode = facingMode === 'user' ? 'environment' : 'user';
+    await startCameraStream();
+  }
+
+  function capturePhoto() {
+    const vid = document.getElementById('cam-video');
+    if (!vid.srcObject) return useSampleMedia('image');
+    const canvas = document.createElement('canvas');
+    canvas.width = vid.videoWidth || 720;
+    canvas.height = vid.videoHeight || 900;
+    const ctx = canvas.getContext('2d');
+    if (facingMode === 'user') { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    stopCameraStream();
+    document.getElementById('camera-modal').classList.add('hidden');
+    openEditor('image', dataUrl);
+  }
+
+  function toggleVideoRecord() {
+    const btn = document.getElementById('shutter-btn');
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      btn.classList.remove('recording');
+      clearInterval(recInterval);
+      document.getElementById('rec-timer').classList.add('hidden');
+      return;
+    }
+    if (!camStream) return useSampleMedia('video');
+    recordedChunks = [];
+    try {
+      mediaRecorder = new MediaRecorder(camStream);
+    } catch (e) {
+      return useSampleMedia('video');
+    }
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      stopCameraStream();
+      document.getElementById('camera-modal').classList.add('hidden');
+      openEditor('video', url);
+    };
+    mediaRecorder.start();
+    btn.classList.add('recording');
+    recSeconds = 0;
+    const timerEl = document.getElementById('rec-timer');
+    timerEl.classList.remove('hidden');
+    timerEl.textContent = '00:00';
+    recInterval = setInterval(() => {
+      recSeconds++;
+      const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+      const s = String(recSeconds % 60).padStart(2, '0');
+      timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const isVid = file.type.startsWith('video/');
+    const url = URL.createObjectURL(file);
+    stopCameraStream();
+    document.getElementById('camera-modal').classList.add('hidden');
+    openEditor(isVid ? 'video' : 'image', url);
+  }
+
+  function useSampleMedia(type) {
+    stopCameraStream();
+    document.getElementById('camera-modal').classList.add('hidden');
+    if (type === 'video') {
+      openEditor('video', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4');
+    } else {
+      openEditor('image', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop');
+    }
+  }
+    /* Editing Suite */
+  function openEditor(type, src) {
+    editMediaType = type;
+    editMediaSrc = src;
+    activeFilterCss = '';
+    selectedSong = null;
+    document.getElementById('overlay-layer').innerHTML = '';
+    selectedOverlay = null;
+    resetAdjustments();
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    document.getElementById('tab-video-ctrl').classList.toggle('hidden', type !== 'video');
+
+    if (type === 'video') {
+      img.classList.add('hidden'); vid.classList.remove('hidden');
+      vid.src = src; vid.playbackRate = 1; vid.muted = false; vid.play();
+    } else {
+      vid.classList.add('hidden'); vid.pause(); img.classList.remove('hidden');
+      img.src = src;
+    }
+    selectEditorTab('filters');
+    document.getElementById('editor-modal').classList.remove('hidden');
+  }
+
+  function closeEditor() {
+    stopPreviewAudio();
+    document.getElementById('edit-video').pause();
+    document.getElementById('editor-modal').classList.add('hidden');
+  }
+
+  function selectEditorTab(tool) {
+    document.querySelectorAll('.tool-tab').forEach(t => t.classList.toggle('active', t.dataset.tool === tool));
+    ['filters', 'adjust', 'text', 'stickers', 'music', 'video'].forEach(p => {
+      document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== tool);
+    });
+  }
+
+  function renderFilterChips(containerId, isCam) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = FILTERS.map((f, idx) => `
+      <button class="filter-chip ${idx === 0 ? 'active' : ''}" onclick="pickFilter('${f.css}', this, ${isCam})">${f.name}</button>
+    `).join('');
+  }
+
+  function pickFilter(css, btn, isCam) {
+    btn.parentElement.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (isCam) {
+      document.getElementById('cam-video').style.filter = css || 'none';
+    } else {
+      activeFilterCss = css;
+      applyImageAdjustments();
+    }
+  }
+
+  function applyImageAdjustments() {
+    const b = document.getElementById('adj-bright').value;
+    const c = document.getElementById('adj-contrast').value;
+    const s = document.getElementById('adj-sat').value;
+    const w = document.getElementById('adj-warm').value;
+    document.getElementById('val-bright').textContent = `${b}%`;
+    document.getElementById('val-contrast').textContent = `${c}%`;
+    document.getElementById('val-sat').textContent = `${s}%`;
+    document.getElementById('val-warm').textContent = `${w}%`;
+
+    const combined = `${activeFilterCss} brightness(${b / 100}) contrast(${c / 100}) saturate(${s / 100}) sepia(${w / 100})`.trim();
+    document.getElementById('edit-img').style.filter = combined;
+    document.getElementById('edit-video').style.filter = combined;
+  }
+
+  function resetAdjustments() {
+    document.getElementById('adj-bright').value = 100;
+    document.getElementById('adj-contrast').value = 100;
+    document.getElementById('adj-sat').value = 100;
+    document.getElementById('adj-warm').value = 0;
+    applyImageAdjustments();
+  }
+
+  /* Draggable Text & Stickers */
+  function addTextOverlay() {
+    const inp = document.getElementById('text-input');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const el = createDraggableEl(txt, 'Poppins', '#ffffff');
+    inp.value = '';
+    selectOverlayEl(el);
+  }
+
+  function renderStickers() {
+    document.getElementById('sticker-grid').innerHTML = STICKERS.map(st =>
+      `<button class="sticker-btn" onclick="addStickerOverlay('${st}')">${st}</button>`
+    ).join('');
+  }
+
+  function addStickerOverlay(emoji) {
+    const el = createDraggableEl(emoji, 'Poppins', '#ffffff');
+    el.style.fontSize = '42px';
+    selectOverlayEl(el);
+  }
+
+  function createDraggableEl(content, font, color) {
+    const el = document.createElement('div');
+    el.className = 'draggable-item';
+    el.textContent = content;
+    el.style.fontFamily = `'${font}', sans-serif`;
+    el.style.color = color;
+    el.dataset.hasBg = '0';
+
+    let dragging = false, offsetX = 0, offsetY = 0;
+    const startDrag = (clientX, clientY) => {
+      dragging = true;
+      selectOverlayEl(el);
+      const rect = el.getBoundingClientRect();
+      offsetX = clientX - rect.left;
+      offsetY = clientY - rect.top;
+    };
+    const moveDrag = (clientX, clientY) => {
+      if (!dragging) return;
+      const parentRect = document.getElementById('overlay-layer').getBoundingClientRect();
+      let x = clientX - parentRect.left - offsetX + el.offsetWidth / 2;
+      let y = clientY - parentRect.top - offsetY + el.offsetHeight / 2;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.transform = 'translate(-50%, -50%)';
+    };
+
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); el.setPointerCapture(e.pointerId); startDrag(e.clientX, e.clientY); });
+    el.addEventListener('pointermove', e => moveDrag(e.clientX, e.clientY));
+    el.addEventListener('pointerup', () => { dragging = false; });
+
+    document.getElementById('overlay-layer').appendChild(el);
+    return el;
+  }
+
+  function selectOverlayEl(el) {
+    document.querySelectorAll('.draggable-item').forEach(d => d.classList.remove('selected'));
+    selectedOverlay = el;
+    if (el) el.classList.add('selected');
+  }
+
+  function setTextStyle(font) { if (selectedOverlay) selectedOverlay.style.fontFamily = `'${font}', sans-serif`; }
+  function setTextColor(col) { if (selectedOverlay) selectedOverlay.style.color = col; }
+  function toggleTextBg() {
+    if (!selectedOverlay) return;
+    const on = selectedOverlay.dataset.hasBg === '1';
+    selectedOverlay.dataset.hasBg = on ? '0' : '1';
+    selectedOverlay.style.background = on ? 'transparent' : 'rgba(0,0,0,0.65)';
+  }
+  function deleteSelectedOverlay() {
+    if (selectedOverlay) { selectedOverlay.remove(); selectedOverlay = null; }
+  }
+
+  /* Music Preview & Selection */
+  function renderSongList() {
+    const q = (document.getElementById('song-search').value || '').toLowerCase();
+    const list = SONGS.filter(s => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q));
+    document.getElementById('song-list').innerHTML = list.map(s => {
+      const picked = selectedSong === s.title;
+      return `
+        <div class="song-row">
+          <div>
+            <strong>${s.title}</strong>
+            <div style="color:var(--muted); font-size:11px;">${s.artist}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="filter-chip" onclick="playBeatPreview()"><i class="fa-solid fa-play"></i></button>
+            <button class="primary-pill" style="padding:5px 10px; font-size:11px;" onclick="selectSong('${s.title}')">${picked ? 'Selected ✓' : 'Use'}</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function selectSong(title) {
+    selectedSong = title;
+    renderSongList();
+  }
+
+  function playBeatPreview() {
+    stopPreviewAudio();
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      synthOsc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      synthOsc.type = 'sawtooth';
+      synthOsc.frequency.setValueAtTime(140, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      synthOsc.connect(gain);
+      gain.connect(audioCtx.destination);
+      synthOsc.start();
+      setTimeout(stopPreviewAudio, 1500);
+    } catch (e) {}
+  }
+
+  function stopPreviewAudio() {
+    if (synthOsc) { try { synthOsc.stop(); synthOsc.disconnect(); } catch (e) {} synthOsc = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+  }
+
+  /* Video Trim & Speed */
+  function updateVideoSettings() {
+    const vid = document.getElementById('edit-video');
+    vid.playbackRate = parseFloat(document.getElementById('vid-speed').value);
+  }
+  function toggleVideoMute() {
+    const vid = document.getElementById('edit-video');
+    vid.muted = !vid.muted;
+    document.getElementById('vid-mute-btn').innerHTML = vid.muted
+      ? '<i class="fa-solid fa-volume-xmark"></i> Muted'
+      : '<i class="fa-solid fa-volume-high"></i> Audio On';
+  }
+  function updateVideoTrim() {
+    const s = parseInt(document.getElementById('trim-start').value, 10);
+    const e = parseInt(document.getElementById('trim-end').value, 10);
+    document.getElementById('lbl-start').textContent = `${s}%`;
+    document.getElementById('lbl-end').textContent = `${e}%`;
+    const vid = document.getElementById('edit-video');
+    if (vid.duration) {
+      const startSec = (s / 100) * vid.duration;
+      if (vid.currentTime < startSec) vid.currentTime = startSec;
+    }
+  }
+
+  /* Publish Content */
+  function openPublishSheet() {
+    stopPreviewAudio();
+    document.querySelectorAll('input[name="post-type"]').forEach(r => {
+      if (editMediaType === 'video' && r.value === 'reel') r.checked = true;
+    });
+    document.getElementById('publish-sheet').classList.remove('hidden');
+  }
+  function closePublishSheet() { document.getElementById('publish-sheet').classList.add('hidden'); }
+
+  function publishContent() {
+    const caption = document.getElementById('post-caption').value.trim() || 'Dhaakad Studio Edit 🔥';
+    const chosenType = document.querySelector('input[name="post-type"]:checked').value;
+    const finalFilter = document.getElementById(editMediaType === 'video' ? 'edit-video' : 'edit-img').style.filter || activeFilterCss;
+
+    if (camTarget === 'story') {
+      state.stories.unshift({
+        id: 'st_' + Date.now(),
+        user: state.profile.name,
+        avatar: state.profile.avatar,
+        type: editMediaType,
+        url: editMediaSrc,
+        caption,
+        seen: false
+      });
+    } else {
+      state.posts.unshift({
+        id: 'p_' + Date.now(),
+        user: state.profile.name,
+        avatar: state.profile.avatar,
+        type: editMediaType,
+        media: editMediaSrc,
+        filter: finalFilter,
+        music: selectedSong || 'Original Audio',
+        caption,
+        likes: 1,
+        liked: false,
+        isReel: chosenType === 'reel',
+        comments: []
+      });
+    }
+
+    saveState();
+    document.getElementById('post-caption').value = '';
+    closePublishSheet();
+    document.getElementById('edit-video').pause();
+    document.getElementById('editor-modal').classList.add('hidden');
+    renderAll();
+    switchTab(chosenType === 'reel' ? 'reels' : 'home');
+  }
+
+  initApp();
+  /* Video Trim, Speed & Publish Content */
+  function updateVideoSettings() {
+    const vid = document.getElementById('edit-video');
+    vid.playbackRate = parseFloat(document.getElementById('vid-speed').value);
+  }
+
+  function toggleVideoMute() {
+    const vid = document.getElementById('edit-video');
+    vid.muted = !vid.muted;
+    document.getElementById('vid-mute-btn').innerHTML = vid.muted
+      ? '<i class="fa-solid fa-volume-xmark"></i> Muted'
+      : '<i class="fa-solid fa-volume-high"></i> Audio On';
+  }
+
+  function updateVideoTrim() {
+    const s = parseInt(document.getElementById('trim-start').value, 10);
+    const e = parseInt(document.getElementById('trim-end').value, 10);
+    document.getElementById('lbl-start').textContent = `${s}%`;
+    document.getElementById('lbl-end').textContent = `${e}%`;
+    const vid = document.getElementById('edit-video');
+    if (vid.duration) {
+      const startSec = (s / 100) * vid.duration;
+      if (vid.currentTime < startSec) vid.currentTime = startSec;
+    }
+  }
+
+  function openPublishSheet() {
+    stopPreviewAudio();
+    document.querySelectorAll('input[name="post-type"]').forEach(r => {
+      if (editMediaType === 'video' && r.value === 'reel') r.checked = true;
+    });
+    document.getElementById('publish-sheet').classList.remove('hidden');
+  }
+
+  function closePublishSheet() {
+    document.getElementById('publish-sheet').classList.add('hidden');
+  }
+
+  function publishContent() {
+    const caption = document.getElementById('post-caption').value.trim() || 'Dhaakad Studio Edit 🔥';
+    const chosenType = document.querySelector('input[name="post-type"]:checked').value;
+    const finalFilter = document.getElementById(editMediaType === 'video' ? 'edit-video' : 'edit-img').style.filter || activeFilterCss;
+
+    if (camTarget === 'story') {
+      state.stories.unshift({
+        id: 'st_' + Date.now(),
+        user: state.profile.name,
+        avatar: state.profile.avatar,
+        type: editMediaType,
+        url: editMediaSrc,
+        caption,
+        seen: false
+      });
+    } else {
+      state.posts.unshift({
+        id: 'p_' + Date.now(),
+        user: state.profile.name,
+        avatar: state.profile.avatar,
+        type: editMediaType,
+        media: editMediaSrc,
+        filter: finalFilter,
+        music: selectedSong || 'Original Audio',
+        caption,
+        likes: 1,
+        liked: false,
+        isReel: chosenType === 'reel',
+        comments: []
+      });
+    }
+
+    saveState();
+    document.getElementById('post-caption').value = '';
+    closePublishSheet();
+    document.getElementById('edit-video').pause();
+    document.getElementById('editor-modal').classList.add('hidden');
+    renderAll();
+    switchTab(chosenType === 'reel' ? 'reels' : 'home');
+  }
+
+  initApp();
+
+  /* === PART 7: PRO EDITING UPGRADE (DRAW BRUSH, SIZE SLIDER & OVERLAY SAVE) === */
+
+  // 1. Add Drawing Canvas & Size Slider dynamically to Editor
+  const editorStage = document.getElementById('editor-stage');
+  const drawCanvas = document.createElement('canvas');
+  drawCanvas.id = 'draw-canvas';
+  drawCanvas.style.cssText = 'position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:5;';
+  editorStage.insertBefore(drawCanvas, document.getElementById('overlay-layer'));
+
+  // Add Draw Tab Button
+  const toolTabs = document.querySelector('.tool-tabs');
+  const drawTabBtn = document.createElement('button');
+  drawTabBtn.className = 'tool-tab';
+  drawTabBtn.dataset.tool = 'draw';
+  drawTabBtn.innerHTML = '<i class="fa-solid fa-paintbrush"></i>Draw';
+  drawTabBtn.onclick = () => selectEditorTab('draw');
+  toolTabs.appendChild(drawTabBtn);
+
+  // Add Draw Panel
+  const editorDock = document.querySelector('.editor-dock');
+  const drawPanel = document.createElement('div');
+  drawPanel.id = 'panel-draw';
+  drawPanel.className = 'tool-panel hidden';
+  drawPanel.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <button class="primary-pill" id="toggle-draw-btn" onclick="toggleDrawMode()">Brush: OFF</button>
+      <button class="filter-chip" onclick="clearDrawCanvas()"><i class="fa-solid fa-eraser"></i> Clear</button>
+    </div>
+    <div class="slider-row"><span>Brush Size</span><input type="range" id="brush-size" min="2" max="24" value="6"></div>
+    <div class="swatch-row">
+      <div class="swatch" style="background:#ff4500" onclick="brushColor='#ff4500'"></div>
+      <div class="swatch" style="background:#ffd700" onclick="brushColor='#ffd700'"></div>
+      <div class="swatch" style="background:#00f5d4" onclick="brushColor='#00f5d4'"></div>
+      <div class="swatch" style="background:#ffffff" onclick="brushColor='#ffffff'"></div>
+      <div class="swatch" style="background:#ff2e55" onclick="brushColor='#ff2e55'"></div>
+    </div>
+  `;
+  editorDock.appendChild(drawPanel);
+
+  // Add Size Slider inside Text Panel (works for both Text & Stickers)
+  const textPanel = document.getElementById('panel-text');
+  const sizeSliderDiv = document.createElement('div');
+  sizeSliderDiv.className = 'slider-row';
+  sizeSliderDiv.innerHTML = `<span>Item Size</span><input type="range" id="item-size-slider" min="16" max="84" value="28" oninput="resizeSelectedOverlay(this.value)">`;
+  textPanel.appendChild(sizeSliderDiv);
+
+  let isDrawMode = false, isDrawing = false, brushColor = '#ff4500';
+
+  function toggleDrawMode() {
+    isDrawMode = !isDrawMode;
+    const btn = document.getElementById('toggle-draw-btn');
+    btn.textContent = isDrawMode ? 'Brush: ON ✏️' : 'Brush: OFF';
+    drawCanvas.style.pointerEvents = isDrawMode ? 'auto' : 'none';
+    if (isDrawMode && drawCanvas.width !== editorStage.clientWidth) {
+      drawCanvas.width = editorStage.clientWidth;
+      drawCanvas.height = editorStage.clientHeight;
+    }
+  }
+
+  function clearDrawCanvas() {
+    const ctx = drawCanvas.getContext('2d');
+    ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+  }
+
+  drawCanvas.addEventListener('pointerdown', e => {
+    if (!isDrawMode) return;
+    isDrawing = true;
+    const rect = drawCanvas.getBoundingClientRect();
+    const ctx = drawCanvas.getContext('2d');
+    ctx.strokeStyle = brushColor;
+    ctx.lineWidth = document.getElementById('brush-size').value;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+  });
+
+  drawCanvas.addEventListener('pointermove', e => {
+    if (!isDrawing || !isDrawMode) return;
+    const rect = drawCanvas.getBoundingClientRect();
+    const ctx = drawCanvas.getContext('2d');
+    ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.stroke();
+  });
+
+  drawCanvas.addEventListener('pointerup', () => { isDrawing = false; });
+
+  function resizeSelectedOverlay(val) {
+    if (selectedOverlay) selectedOverlay.style.fontSize = `${val}px`;
+  }
+
+  // Upgrade Tab Switcher to include 'draw'
+  const origSelectEditorTab = selectEditorTab;
+  selectEditorTab = function(tool) {
+    origSelectEditorTab(tool);
+    document.getElementById('panel-draw').classList.toggle('hidden', tool !== 'draw');
+    if (tool !== 'draw' && isDrawMode) toggleDrawMode();
+  };
+
+  // Upgrade Open Editor to reset canvas
+  const origOpenEditor = openEditor;
+  openEditor = function(type, src) {
+    origOpenEditor(type, src);
+    clearDrawCanvas();
+    if (isDrawMode) toggleDrawMode();
+  };
+
+  // Save overlays & drawing when publishing
+  const origPublishContent = publishContent;
+  publishContent = function() {
+    const overlayHtml = document.getElementById('overlay-layer').innerHTML;
+    const drawData = drawCanvas.toDataURL();
+    origPublishContent();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].overlayHtml = overlayHtml;
+      state.posts[0].drawData = drawData;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // Render saved overlays & drawing on Feed & Reels
+  const origRenderFeed = renderFeed;
+  renderFeed = function() {
+    origRenderFeed();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+      if (p.drawData) wrap.insertAdjacentHTML('beforeend', `<img src="${p.drawData}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">`);
+      if (p.overlayHtml) wrap.insertAdjacentHTML('beforeend', `<div style="position:absolute;inset:0;pointer-events:none;">${p.overlayHtml}</div>`);
+    });
+  };
+
+  const origRenderReels = renderReels;
+  renderReels = function() {
+    origRenderReels();
+    const reels = state.posts.filter(p => p.isReel || p.type === 'video');
+    document.querySelectorAll('#reels-screen .reel-item').forEach((item, i) => {
+      const r = reels[i];
+      if (!r) return;
+      if (r.drawData) item.insertAdjacentHTML('beforeend', `<img src="${r.drawData}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">`);
+      if (r.overlayHtml) item.insertAdjacentHTML('beforeend', `<div style="position:absolute;inset:0;pointer-events:none;">${r.overlayHtml}</div>`);
+    });
+  };
+
+  renderAll();
+  /* === PART 8: ROTATE/FLIP TOOL & DELETE POST OPTION === */
+
+  let rotDeg = 0, flipX = 1;
+
+  // Add Rotate & Flip buttons inside Adjust Panel
+  const adjustPanel = document.getElementById('panel-adjust');
+  const transformRow = document.createElement('div');
+  transformRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+  transformRow.innerHTML = `
+    <button class="filter-chip" style="flex:1;" onclick="rotateEditorMedia()"><i class="fa-solid fa-rotate-right"></i> Rotate 90°</button>
+    <button class="filter-chip" style="flex:1;" onclick="flipEditorMedia()"><i class="fa-solid fa-left-right"></i> Flip</button>
+  `;
+  adjustPanel.insertBefore(transformRow, adjustPanel.lastElementChild);
+
+  function applyMediaTransform() {
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    target.style.transform = `rotate(${rotDeg}deg) scaleX(${flipX})`;
+  }
+
+  function rotateEditorMedia() {
+    rotDeg = (rotDeg + 90) % 360;
+    applyMediaTransform();
+  }
+
+  function flipEditorMedia() {
+    flipX = flipX === 1 ? -1 : 1;
+    applyMediaTransform();
+  }
+
+  // Reset transform when opening Editor
+  const origOpenEditorP8 = openEditor;
+  openEditor = function(type, src) {
+    rotDeg = 0;
+    flipX = 1;
+    origOpenEditorP8(type, src);
+    document.getElementById('edit-img').style.transform = '';
+    document.getElementById('edit-video').style.transform = '';
+  };
+
+  // Save transform on publish
+  const origPublishContentP8 = publishContent;
+  publishContent = function() {
+    const savedTransform = `rotate(${rotDeg}deg) scaleX(${flipX})`;
+    origPublishContentP8();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].transform = savedTransform;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // Apply transform & add delete option for user's own posts on Feed
+  const origRenderFeedP8 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP8();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl && p.transform) mediaEl.style.transform = p.transform;
+
+      const moreBtn = card.querySelector('.post-header .fa-ellipsis');
+      if (moreBtn && p.user === state.profile.name) {
+        moreBtn.className = 'fa-solid fa-trash';
+        moreBtn.style.color = '#ff2e55';
+        moreBtn.style.cursor = 'pointer';
+        moreBtn.title = 'Delete Post';
+        moreBtn.onclick = () => {
+          state.posts = state.posts.filter(item => item.id !== p.id);
+          saveState();
+          renderAll();
+        };
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 9: VIGNETTE / FRAME EFFECT & SAVED SONG/SPEED === */
+
+  let vignetteOn = false, borderOn = false;
+
+  // Add Vignette & Frame buttons inside Adjust Panel
+  const adjustPanelP9 = document.getElementById('panel-adjust');
+  const fxRowP9 = document.createElement('div');
+  fxRowP9.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+  fxRowP9.innerHTML = `
+    <button class="filter-chip" id="btn-vignette" style="flex:1;" onclick="toggleVignette()">Vignette: OFF</button>
+    <button class="filter-chip" id="btn-border" style="flex:1;" onclick="toggleFrameBorder()">Frame: OFF</button>
+  `;
+  adjustPanelP9.insertBefore(fxRowP9, adjustPanelP9.lastElementChild);
+
+  function applyStageFx() {
+    const stage = document.getElementById('editor-stage');
+    stage.style.boxShadow = vignetteOn ? 'inset 0 0 85px rgba(0,0,0,0.85)' : 'none';
+    stage.style.border = borderOn ? '6px solid #ff4500' : 'none';
+  }
+
+  function toggleVignette() {
+    vignetteOn = !vignetteOn;
+    const btn = document.getElementById('btn-vignette');
+    btn.textContent = vignetteOn ? 'Vignette: ON' : 'Vignette: OFF';
+    btn.classList.toggle('active', vignetteOn);
+    applyStageFx();
+  }
+
+  function toggleFrameBorder() {
+    borderOn = !borderOn;
+    const btn = document.getElementById('btn-border');
+    btn.textContent = borderOn ? 'Frame: ON' : 'Frame: OFF';
+    btn.classList.toggle('active', borderOn);
+    applyStageFx();
+  }
+
+  // Reset Vignette & Frame when opening Editor
+  const origOpenEditorP9 = openEditor;
+  openEditor = function(type, src) {
+    vignetteOn = false;
+    borderOn = false;
+    document.getElementById('btn-vignette').textContent = 'Vignette: OFF';
+    document.getElementById('btn-vignette').classList.remove('active');
+    document.getElementById('btn-border').textContent = 'Frame: OFF';
+    document.getElementById('btn-border').classList.remove('active');
+    applyStageFx();
+    origOpenEditorP9(type, src);
+  };
+
+  // Save Vignette, Frame & Playback Speed on publish
+  const origPublishContentP9 = publishContent;
+  publishContent = function() {
+    const savedVignette = vignetteOn;
+    const savedBorder = borderOn;
+    const savedSpeed = parseFloat(document.getElementById('vid-speed')?.value || '1');
+    origPublishContentP9();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].vignette = savedVignette;
+      state.posts[0].border = savedBorder;
+      state.posts[0].speed = savedSpeed;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // Apply Vignette, Frame & Speed when rendering Feed
+  const origRenderFeedP9 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP9();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+      if (p.vignette) wrap.style.boxShadow = 'inset 0 0 80px rgba(0,0,0,0.82)';
+      if (p.border) wrap.style.border = '5px solid #ff4500';
+      const vid = wrap.querySelector('video');
+      if (vid && p.speed) vid.playbackRate = p.speed;
+    });
+  };
+
+  // Apply Speed on Reels
+  const origRenderReelsP9 = renderReels;
+  renderReels = function() {
+    origRenderReelsP9();
+    const reels = state.posts.filter(p => p.isReel || p.type === 'video');
+    document.querySelectorAll('#reels-screen .reel-item').forEach((item, i) => {
+      const r = reels[i];
+      if (!r) return;
+      const vid = item.querySelector('video');
+      if (vid && r.speed) vid.playbackRate = r.speed;
+    });
+  };
+
+  renderAll();
+  /* === PART 10: ROUNDED CORNERS & SONG BADGE INDICATOR === */
+
+  let roundedOn = false;
+
+  // Add Rounded Corners button inside Adjust Panel
+  const adjustPanelP10 = document.getElementById('panel-adjust');
+  const roundRowP10 = document.createElement('div');
+  roundRowP10.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+  roundRowP10.innerHTML = `
+    <button class="filter-chip" id="btn-rounded" style="flex:1;" onclick="toggleRoundedCorners()">Rounded Corners: OFF</button>
+  `;
+  adjustPanelP10.insertBefore(roundRowP10, adjustPanelP10.lastElementChild);
+
+  function applyRoundedStyle() {
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    target.style.borderRadius = roundedOn ? '24px' : '0px';
+  }
+
+  function toggleRoundedCorners() {
+    roundedOn = !roundedOn;
+    const btn = document.getElementById('btn-rounded');
+    btn.textContent = roundedOn ? 'Rounded Corners: ON' : 'Rounded Corners: OFF';
+    btn.classList.toggle('active', roundedOn);
+    applyRoundedStyle();
+  }
+
+  // Reset Rounded Corners when opening Editor
+  const origOpenEditorP10 = openEditor;
+  openEditor = function(type, src) {
+    roundedOn = false;
+    const btn = document.getElementById('btn-rounded');
+    if (btn) {
+      btn.textContent = 'Rounded Corners: OFF';
+      btn.classList.remove('active');
+    }
+    origOpenEditorP10(type, src);
+    document.getElementById('edit-img').style.borderRadius = '0px';
+    document.getElementById('edit-video').style.borderRadius = '0px';
+  };
+
+  // Save Rounded Corners on publish
+  const origPublishContentP10 = publishContent;
+  publishContent = function() {
+    const savedRounded = roundedOn;
+    origPublishContentP10();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].rounded = savedRounded;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // Render Rounded Corners & Song Badge on Feed
+  const origRenderFeedP10 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP10();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+      const mediaEl = wrap.querySelector('img, video');
+      if (mediaEl && p.rounded) mediaEl.style.borderRadius = '24px';
+
+      if (p.music && p.music !== 'Original Audio') {
+        const badge = document.createElement('div');
+        badge.textContent = '♪ ' + p.music;
+        badge.style.cssText = 'position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.7); color:#fff; padding:4px 10px; border-radius:14px; font-size:11px; pointer-events:none; z-index:4;';
+        wrap.appendChild(badge);
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 11: CUSTOM SONG INPUT & DEMO DATA RESET === */
+
+  // 1. Add Custom Song box inside Music Panel
+  const musicPanelP11 = document.getElementById('panel-music');
+  if (musicPanelP11 && !document.getElementById('custom-song-box')) {
+    const customBox = document.createElement('div');
+    customBox.id = 'custom-song-box';
+    customBox.style.cssText = 'display:flex; gap:6px; margin-bottom:8px;';
+    customBox.innerHTML = `
+      <input type="text" id="custom-song-input" class="search-input" style="padding:6px 10px; font-size:12px;" placeholder="Apna song name likhein (Haryanvi / Filmi)...">
+      <button class="primary-pill" style="padding:5px 12px; font-size:11px;" onclick="useCustomSong()">Set</button>
+    `;
+    musicPanelP11.insertBefore(customBox, document.getElementById('song-list'));
+  }
+
+  function useCustomSong() {
+    const inp = document.getElementById('custom-song-input');
+    const val = inp ? inp.value.trim() : '';
+    if (!val) return;
+    selectedSong = val;
+    renderSongList();
+  }
+
+  // 2. Add Reset Demo Data button inside Profile Screen
+  const profileScreenP11 = document.getElementById('profile-screen');
+  if (profileScreenP11 && !document.getElementById('reset-demo-btn')) {
+    const profHead = profileScreenP11.querySelector('.profile-head');
+    if (profHead) {
+      const resetBtn = document.createElement('button');
+      resetBtn.id = 'reset-demo-btn';
+      resetBtn.className = 'btn-secondary';
+      resetBtn.style.cssText = 'margin-top:8px; color:#ff8c00; border-color:rgba(255,140,0,0.35);';
+      resetBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Reset Demo Data';
+      resetBtn.onclick = () => {
+        localStorage.removeItem('dhaakad_app_v1');
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        renderAll();
+      };
+      profHead.appendChild(resetBtn);
+    }
+  }
+
+  renderAll();
+  /* === PART 12: ZOOM SLIDER & SELECTED SONG BANNER === */
+
+  let zoomLevel = 1;
+
+  // 1. Add Zoom Slider inside Adjust Panel
+  const adjustPanelP12 = document.getElementById('panel-adjust');
+  if (adjustPanelP12 && !document.getElementById('zoom-slider-row')) {
+    const zoomRow = document.createElement('div');
+    zoomRow.id = 'zoom-slider-row';
+    zoomRow.className = 'slider-row';
+    zoomRow.innerHTML = `
+      <span>Zoom</span>
+      <input type="range" id="adj-zoom" min="100" max="180" value="100" oninput="applyZoomLevel(this.value)">
+      <span id="val-zoom">100%</span>
+    `;
+    adjustPanelP12.insertBefore(zoomRow, adjustPanelP12.lastElementChild);
+  }
+
+  function applyZoomLevel(val) {
+    zoomLevel = parseInt(val, 10) / 100;
+    const lbl = document.getElementById('val-zoom');
+    if (lbl) lbl.textContent = `${val}%`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) {
+      const baseTransform = `rotate(${rotDeg || 0}deg) scaleX(${flipX || 1})`;
+      target.style.transform = `${baseTransform} scale(${zoomLevel})`;
+    }
+  }
+
+  // 2. Add Selected Song Banner inside Music Panel
+  const musicPanelP12 = document.getElementById('panel-music');
+  if (musicPanelP12 && !document.getElementById('selected-song-banner')) {
+    const banner = document.createElement('div');
+    banner.id = 'selected-song-banner';
+    banner.style.cssText = 'font-size:12px; color:#ff8c00; margin-bottom:8px; font-weight:600;';
+    banner.textContent = 'Selected Song: None (Original Audio)';
+    musicPanelP12.insertBefore(banner, document.getElementById('song-list'));
+  }
+
+  function updateSongBanner() {
+    const banner = document.getElementById('selected-song-banner');
+    if (banner) {
+      banner.textContent = selectedSong
+        ? `Selected Song: ♪ ${selectedSong}`
+        : 'Selected Song: None (Original Audio)';
+    }
+  }
+
+  const origSelectSongP12 = selectSong;
+  selectSong = function(title) {
+    origSelectSongP12(title);
+    updateSongBanner();
+  };
+
+  const origUseCustomSongP12 = useCustomSong;
+  useCustomSong = function() {
+    origUseCustomSongP12();
+    updateSongBanner();
+  };
+
+  const origOpenEditorP12 = openEditor;
+  openEditor = function(type, src) {
+    zoomLevel = 1;
+    const zSlider = document.getElementById('adj-zoom');
+    const zVal = document.getElementById('val-zoom');
+    if (zSlider) zSlider.value = 100;
+    if (zVal) zVal.textContent = '100%';
+    origOpenEditorP12(type, src);
+    updateSongBanner();
+  };
+
+  const origPublishContentP12 = publishContent;
+  publishContent = function() {
+    const savedZoom = zoomLevel;
+    origPublishContentP12();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].zoom = savedZoom;
+      saveState();
+      renderAll();
+    }
+  };
+
+  const origRenderFeedP12 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP12();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.zoom || p.zoom === 1) return;
+      const mediaEl = wrap.querySelector('img, video');
+      if (mediaEl) {
+        const current = mediaEl.style.transform || '';
+        if (!current.includes('scale(')) {
+          mediaEl.style.transform = `${current} scale(${p.zoom})`.trim();
+        }
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 13: OPACITY SLIDER & QUICK HASHTAG CHIPS === */
+
+  // 1. Add Opacity Slider inside Adjust Panel
+  const adjustPanelP13 = document.getElementById('panel-adjust');
+  if (adjustPanelP13 && !document.getElementById('opacity-slider-row')) {
+    const opRow = document.createElement('div');
+    opRow.id = 'opacity-slider-row';
+    opRow.className = 'slider-row';
+    opRow.innerHTML = `
+      <span>Opacity</span>
+      <input type="range" id="adj-opacity" min="30" max="100" value="100" oninput="applyMediaOpacity(this.value)">
+      <span id="val-opacity">100%</span>
+    `;
+    adjustPanelP13.insertBefore(opRow, adjustPanelP13.lastElementChild);
+  }
+
+  function applyMediaOpacity(val) {
+    const lbl = document.getElementById('val-opacity');
+    if (lbl) lbl.textContent = `${val}%`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) target.style.opacity = (parseInt(val, 10) / 100).toString();
+  }
+
+  const origOpenEditorP13 = openEditor;
+  openEditor = function(type, src) {
+    const opSlider = document.getElementById('adj-opacity');
+    const opVal = document.getElementById('val-opacity');
+    if (opSlider) opSlider.value = 100;
+    if (opVal) opVal.textContent = '100%';
+    origOpenEditorP13(type, src);
+    document.getElementById('edit-img').style.opacity = '1';
+    document.getElementById('edit-video').style.opacity = '1';
+  };
+
+  const origPublishContentP13 = publishContent;
+  publishContent = function() {
+    const savedOpacity = document.getElementById('adj-opacity')?.value || '100';
+    origPublishContentP13();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].opacity = (parseInt(savedOpacity, 10) / 100).toString();
+      saveState();
+      renderAll();
+    }
+  };
+
+  const origRenderFeedP13 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP13();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.opacity) return;
+      const mediaEl = wrap.querySelector('img, video');
+      if (mediaEl) mediaEl.style.opacity = p.opacity;
+    });
+  };
+
+  // 2. Add Quick Hashtag Chips in Explore Screen
+  const exploreScreenP13 = document.getElementById('explore-screen');
+  if (exploreScreenP13 && !document.getElementById('quick-tag-bar')) {
+    const searchBox = exploreScreenP13.querySelector('.search-box');
+    if (searchBox) {
+      const tagBar = document.createElement('div');
+      tagBar.id = 'quick-tag-bar';
+      tagBar.className = 'filter-strip';
+      tagBar.style.marginTop = '8px';
+      const tags = ['', '#Dhaakad', '#Haryanvi', '#Filmi'];
+      tagBar.innerHTML = tags.map((t, idx) => `
+        <button class="filter-chip ${idx === 0 ? 'active' : ''}" onclick="setExploreTag('${t}', this)">${t || 'All'}</button>
+      `).join('');
+      searchBox.appendChild(tagBar);
+    }
+  }
+
+  function setExploreTag(tag, btn) {
+    const bar = document.getElementById('quick-tag-bar');
+    if (bar) bar.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const inp = document.getElementById('explore-search');
+    if (inp) inp.value = tag;
+    renderExplore();
+  }
+
+  renderAll();
+  /* === PART 14: BLUR SLIDER & COPY CAPTION === */
+
+  let blurPx = 0;
+
+  // 1. Add Blur Slider inside Adjust Panel
+  const adjustPanelP14 = document.getElementById('panel-adjust');
+  if (adjustPanelP14 && !document.getElementById('blur-slider-row')) {
+    const blurRow = document.createElement('div');
+    blurRow.id = 'blur-slider-row';
+    blurRow.className = 'slider-row';
+    blurRow.innerHTML = `
+      <span>Blur</span>
+      <input type="range" id="adj-blur" min="0" max="12" value="0" oninput="applyMediaBlur(this.value)">
+      <span id="val-blur">0px</span>
+    `;
+    adjustPanelP14.insertBefore(blurRow, adjustPanelP14.lastElementChild);
+  }
+
+  function composeFullFilter(extraBlurPx) {
+    const b = document.getElementById('adj-bright')?.value || 100;
+    const c = document.getElementById('adj-contrast')?.value || 100;
+    const s = document.getElementById('adj-sat')?.value || 100;
+    const w = document.getElementById('adj-warm')?.value || 0;
+    const bl = extraBlurPx !== undefined ? extraBlurPx : blurPx;
+    return `${activeFilterCss || ''} brightness(${b / 100}) contrast(${c / 100}) saturate(${s / 100}) sepia(${w / 100}) blur(${bl}px)`.trim();
+  }
+
+  function applyMediaBlur(val) {
+    blurPx = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-blur');
+    if (lbl) lbl.textContent = `${blurPx}px`;
+    const combined = composeFullFilter(blurPx);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.filter = combined;
+    if (vid) vid.style.filter = combined;
+  }
+
+  const origOpenEditorP14 = openEditor;
+  openEditor = function(type, src) {
+    blurPx = 0;
+    const blSlider = document.getElementById('adj-blur');
+    const blVal = document.getElementById('val-blur');
+    if (blSlider) blSlider.value = 0;
+    if (blVal) blVal.textContent = '0px';
+    origOpenEditorP14(type, src);
+  };
+
+  const origPublishContentP14 = publishContent;
+  publishContent = function() {
+    const savedBlur = blurPx;
+    origPublishContentP14();
+    if (camTarget !== 'story' && state.posts.length && savedBlur > 0) {
+      const currentFilter = state.posts[0].filter || '';
+      if (!currentFilter.includes('blur(')) {
+        state.posts[0].filter = `${currentFilter} blur(${savedBlur}px)`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Add Copy Caption button on each Feed Post action row
+  const origRenderFeedP14 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP14();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      const leftActions = card.querySelector('.post-actions .action-left');
+      if (!p || !leftActions || leftActions.querySelector('.copy-cap-btn')) return;
+      const btn = document.createElement('button');
+      btn.className = 'icon-btn copy-cap-btn';
+      btn.title = 'Copy Caption';
+      btn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+      btn.onclick = () => {
+        const textToCopy = p.caption || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textToCopy).catch(() => {});
+        }
+        btn.innerHTML = '<i class="fa-solid fa-check" style="color:#00f5d4;"></i>';
+        setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1200);
+      };
+      leftActions.appendChild(btn);
+    });
+  };
+
+  renderAll();
+  /* === PART 15: HUE ROTATE SLIDER & POST TIME BADGE === */
+
+  let hueDeg = 0;
+
+  // 1. Add Hue Rotate Slider inside Adjust Panel
+  const adjustPanelP15 = document.getElementById('panel-adjust');
+  if (adjustPanelP15 && !document.getElementById('hue-slider-row')) {
+    const hueRow = document.createElement('div');
+    hueRow.id = 'hue-slider-row';
+    hueRow.className = 'slider-row';
+    hueRow.innerHTML = `
+      <span>Hue</span>
+      <input type="range" id="adj-hue" min="0" max="360" value="0" oninput="applyMediaHue(this.value)">
+      <span id="val-hue">0°</span>
+    `;
+    adjustPanelP15.insertBefore(hueRow, adjustPanelP15.lastElementChild);
+  }
+
+  function composeFullFilterP15(extraHueDeg) {
+    const b = document.getElementById('adj-bright')?.value || 100;
+    const c = document.getElementById('adj-contrast')?.value || 100;
+    const s = document.getElementById('adj-sat')?.value || 100;
+    const w = document.getElementById('adj-warm')?.value || 0;
+    const bl = document.getElementById('adj-blur')?.value || 0;
+    const h = extraHueDeg !== undefined ? extraHueDeg : hueDeg;
+    return `${activeFilterCss || ''} brightness(${b / 100}) contrast(${c / 100}) saturate(${s / 100}) sepia(${w / 100}) blur(${bl}px) hue-rotate(${h}deg)`.trim();
+  }
+
+  function applyMediaHue(val) {
+    hueDeg = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-hue');
+    if (lbl) lbl.textContent = `${hueDeg}°`;
+    const combined = composeFullFilterP15(hueDeg);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.filter = combined;
+    if (vid) vid.style.filter = combined;
+  }
+
+  const origOpenEditorP15 = openEditor;
+  openEditor = function(type, src) {
+    hueDeg = 0;
+    const hueSlider = document.getElementById('adj-hue');
+    const hueVal = document.getElementById('val-hue');
+    if (hueSlider) hueSlider.value = 0;
+    if (hueVal) hueVal.textContent = '0°';
+    origOpenEditorP15(type, src);
+  };
+
+  const origPublishContentP15 = publishContent;
+  publishContent = function() {
+    const savedHue = hueDeg;
+    const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    origPublishContentP15();
+    if (camTarget !== 'story' && state.posts.length) {
+      state.posts[0].timeLabel = timeLabel;
+      if (savedHue > 0) {
+        const currentFilter = state.posts[0].filter || '';
+        if (!currentFilter.includes('hue-rotate(')) {
+          state.posts[0].filter = `${currentFilter} hue-rotate(${savedHue}deg)`.trim();
+        }
+      }
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Show Post Time Badge in Feed Header
+  const origRenderFeedP15 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP15();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      const userBox = card.querySelector('.post-header .post-user > div');
+      if (!p || !p.timeLabel || !userBox || userBox.querySelector('.post-time-tag')) return;
+      const tEl = document.createElement('div');
+      tEl.className = 'post-time-tag';
+      tEl.textContent = p.timeLabel;
+      tEl.style.cssText = 'font-size:10px; color:var(--muted); margin-top:1px;';
+      userBox.appendChild(tEl);
+    });
+  };
+
+  renderAll();
+  /* === PART 16: INVERT SLIDER & STORY COUNT BADGE === */
+
+  let invertPct = 0;
+
+  // 1. Add Invert Slider inside Adjust Panel
+  const adjustPanelP16 = document.getElementById('panel-adjust');
+  if (adjustPanelP16 && !document.getElementById('invert-slider-row')) {
+    const invRow = document.createElement('div');
+    invRow.id = 'invert-slider-row';
+    invRow.className = 'slider-row';
+    invRow.innerHTML = `
+      <span>Invert</span>
+      <input type="range" id="adj-invert" min="0" max="100" value="0" oninput="applyMediaInvert(this.value)">
+      <span id="val-invert">0%</span>
+    `;
+    adjustPanelP16.insertBefore(invRow, adjustPanelP16.lastElementChild);
+  }
+
+  function composeFullFilterP16(extraInvPct) {
+    const b = document.getElementById('adj-bright')?.value || 100;
+    const c = document.getElementById('adj-contrast')?.value || 100;
+    const s = document.getElementById('adj-sat')?.value || 100;
+    const w = document.getElementById('adj-warm')?.value || 0;
+    const bl = document.getElementById('adj-blur')?.value || 0;
+    const h = document.getElementById('adj-hue')?.value || 0;
+    const inv = extraInvPct !== undefined ? extraInvPct : invertPct;
+    return `${activeFilterCss || ''} brightness(${b / 100}) contrast(${c / 100}) saturate(${s / 100}) sepia(${w / 100}) blur(${bl}px) hue-rotate(${h}deg) invert(${inv / 100})`.trim();
+  }
+
+  function applyMediaInvert(val) {
+    invertPct = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-invert');
+    if (lbl) lbl.textContent = `${invertPct}%`;
+    const combined = composeFullFilterP16(invertPct);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.filter = combined;
+    if (vid) vid.style.filter = combined;
+  }
+
+  const origOpenEditorP16 = openEditor;
+  openEditor = function(type, src) {
+    invertPct = 0;
+    const invSlider = document.getElementById('adj-invert');
+    const invVal = document.getElementById('val-invert');
+    if (invSlider) invSlider.value = 0;
+    if (invVal) invVal.textContent = '0%';
+    origOpenEditorP16(type, src);
+  };
+
+  const origPublishContentP16 = publishContent;
+  publishContent = function() {
+    const savedInvert = invertPct;
+    origPublishContentP16();
+    if (camTarget !== 'story' && state.posts.length && savedInvert > 0) {
+      const currentFilter = state.posts[0].filter || '';
+      if (!currentFilter.includes('invert(')) {
+        state.posts[0].filter = `${currentFilter} invert(${savedInvert / 100})`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Add Story Count Badge above Stories Bar
+  const origRenderStoriesP16 = renderStories;
+  renderStories = function() {
+    origRenderStoriesP16();
+    const bar = document.getElementById('stories-bar');
+    if (!bar || !bar.parentElement) return;
+    let countTag = bar.parentElement.querySelector('.story-count-badge');
+    if (!countTag) {
+      countTag = document.createElement('div');
+      countTag.className = 'story-count-badge';
+      countTag.style.cssText = 'font-size:11px; color:var(--muted); padding:4px 14px 0; font-weight:600;';
+      bar.parentElement.insertBefore(countTag, bar);
+    }
+    const total = (state.stories || []).length;
+    countTag.textContent = `Stories (${total})`;
+  };
+
+  renderAll();
+  /* === PART 17: GRAYSCALE SLIDER & STORY DELETE OPTION === */
+
+  let grayPct = 0;
+
+  // 1. Add Grayscale Slider inside Adjust Panel
+  const adjustPanelP17 = document.getElementById('panel-adjust');
+  if (adjustPanelP17 && !document.getElementById('grayscale-slider-row')) {
+    const grayRow = document.createElement('div');
+    grayRow.id = 'grayscale-slider-row';
+    grayRow.className = 'slider-row';
+    grayRow.innerHTML = `
+      <span>Grayscale</span>
+      <input type="range" id="adj-gray" min="0" max="100" value="0" oninput="applyMediaGrayscale(this.value)">
+      <span id="val-gray">0%</span>
+    `;
+    adjustPanelP17.insertBefore(grayRow, adjustPanelP17.lastElementChild);
+  }
+
+  function composeFullFilterP17(extraGrayPct) {
+    const b = document.getElementById('adj-bright')?.value || 100;
+    const c = document.getElementById('adj-contrast')?.value || 100;
+    const s = document.getElementById('adj-sat')?.value || 100;
+    const w = document.getElementById('adj-warm')?.value || 0;
+    const bl = document.getElementById('adj-blur')?.value || 0;
+    const h = document.getElementById('adj-hue')?.value || 0;
+    const inv = document.getElementById('adj-invert')?.value || 0;
+    const gr = extraGrayPct !== undefined ? extraGrayPct : grayPct;
+    return `${activeFilterCss || ''} brightness(${b / 100}) contrast(${c / 100}) saturate(${s / 100}) sepia(${w / 100}) blur(${bl}px) hue-rotate(${h}deg) invert(${inv / 100}) grayscale(${gr / 100})`.trim();
+  }
+
+  function applyMediaGrayscale(val) {
+    grayPct = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-gray');
+    if (lbl) lbl.textContent = `${grayPct}%`;
+    const combined = composeFullFilterP17(grayPct);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.filter = combined;
+    if (vid) vid.style.filter = combined;
+  }
+
+  const origOpenEditorP17 = openEditor;
+  openEditor = function(type, src) {
+    grayPct = 0;
+    const graySlider = document.getElementById('adj-gray');
+    const grayVal = document.getElementById('val-gray');
+    if (graySlider) graySlider.value = 0;
+    if (grayVal) grayVal.textContent = '0%';
+    origOpenEditorP17(type, src);
+  };
+
+  const origPublishContentP17 = publishContent;
+  publishContent = function() {
+    const savedGray = grayPct;
+    origPublishContentP17();
+    if (camTarget !== 'story' && state.posts.length && savedGray > 0) {
+      const currentFilter = state.posts[0].filter || '';
+      if (!currentFilter.includes('grayscale(')) {
+        state.posts[0].filter = `${currentFilter} grayscale(${savedGray / 100})`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Add Delete Current Story button in Story Viewer
+  const storyViewerP17 = document.getElementById('story-viewer');
+  if (storyViewerP17 && !document.getElementById('delete-story-btn')) {
+    const delStoryBtn = document.createElement('button');
+    delStoryBtn.id = 'delete-story-btn';
+    delStoryBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delStoryBtn.title = 'Delete Story';
+    delStoryBtn.style.cssText = 'position:absolute; top:26px; right:58px; z-index:35; background:rgba(0,0,0,0.55); color:#ff2e55; border:none; width:34px; height:34px; border-radius:50%; font-size:14px;';
+    delStoryBtn.onclick = (e) => {
+      e.stopPropagation();
+      const current = storyQueue && storyQueue[storyIndex];
+      if (!current) return;
+      state.stories = state.stories.filter(st => st.id !== current.id);
+      saveState();
+      renderStories();
+      closeStoryViewer();
+    };
+    storyViewerP17.appendChild(delStoryBtn);
+  }
+
+  renderAll();
+    /* === PART 18: SEPIA SLIDER & FEED POST COUNT BADGE === */
+
+  let sepiaPct = 0;
+
+  // 1. Add Sepia Slider inside Adjust Panel
+  const adjustPanelP18 = document.getElementById('panel-adjust');
+  if (adjustPanelP18 && !document.getElementById('sepia-slider-row')) {
+    const sepRow = document.createElement('div');
+    sepRow.id = 'sepia-slider-row';
+    sepRow.className = 'slider-row';
+    sepRow.innerHTML = `
+      <span>Sepia</span>
+      <input type="range" id="adj-sepia" min="0" max="100" value="0" oninput="applyMediaSepia(this.value)">
+      <span id="val-sepia">0%</span>
+    `;
+    adjustPanelP18.insertBefore(sepRow, adjustPanelP18.lastElementChild);
+  }
+
+  function composeFullFilterP18(extraSepPct) {
+    const b = document.getElementById('adj-bright')?.value || 100;
+    const c = document.getElementById('adj-contrast')?.value || 100;
+    const s = document.getElementById('adj-sat')?.value || 100;
+    const w = document.getElementById('adj-warm')?.value || 0;
+    const bl = document.getElementById('adj-blur')?.value || 0;
+    const h = document.getElementById('adj-hue')?.value || 0;
+    const inv = document.getElementById('adj-invert')?.value || 0;
+    const gr = document.getElementById('adj-gray')?.value || 0;
+    const sp = extraSepPct !== undefined ? extraSepPct : sepiaPct;
+    const totalSepia = Math.min(100, (parseInt(w, 10) || 0) + (parseInt(sp, 10) || 0)) / 100;
+    return `${activeFilterCss || ''} brightness(${b / 100}) contrast(${c / 100}) saturate(${s / 100}) sepia(${totalSepia}) blur(${bl}px) hue-rotate(${h}deg) invert(${inv / 100}) grayscale(${gr / 100})`.trim();
+  }
+
+  function applyMediaSepia(val) {
+    sepiaPct = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-sepia');
+    if (lbl) lbl.textContent = `${sepiaPct}%`;
+    const combined = composeFullFilterP18(sepiaPct);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.filter = combined;
+    if (vid) vid.style.filter = combined;
+  }
+
+  const origOpenEditorP18 = openEditor;
+  openEditor = function(type, src) {
+    sepiaPct = 0;
+    const sepSlider = document.getElementById('adj-sepia');
+    const sepVal = document.getElementById('val-sepia');
+    if (sepSlider) sepSlider.value = 0;
+    if (sepVal) sepVal.textContent = '0%';
+    origOpenEditorP18(type, src);
+  };
+
+  const origPublishContentP18 = publishContent;
+  publishContent = function() {
+    const savedSepia = sepiaPct;
+    origPublishContentP18();
+    if (camTarget !== 'story' && state.posts.length && savedSepia > 0) {
+      const currentFilter = state.posts[0].filter || '';
+      if (!currentFilter.includes('sepia(')) {
+        state.posts[0].filter = `${currentFilter} sepia(${savedSepia / 100})`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Add Feed Post Count Badge above Feed List
+  const origRenderFeedP18 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP18();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+    let badge = feedList.parentElement.querySelector('.feed-count-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.className = 'feed-count-badge';
+      badge.style.cssText = 'font-size:11px; color:var(--muted); padding:6px 14px 2px; font-weight:600;';
+      feedList.parentElement.insertBefore(badge, feedList);
+    }
+    const count = (state.posts || []).filter(p => !p.isReel).length;
+    badge.textContent = `Feed Posts (${count})`;
+  };
+
+  renderAll();
+  /* === PART 19: GLOW SLIDER & REELS COUNT BADGE === */
+
+  let glowPx = 0;
+
+  // 1. Add Glow Slider inside Adjust Panel
+  const adjustPanelP19 = document.getElementById('panel-adjust');
+  if (adjustPanelP19 && !document.getElementById('glow-slider-row')) {
+    const glowRow = document.createElement('div');
+    glowRow.id = 'glow-slider-row';
+    glowRow.className = 'slider-row';
+    glowRow.innerHTML = `
+      <span>Glow</span>
+      <input type="range" id="adj-glow" min="0" max="20" value="0" oninput="applyMediaGlow(this.value)">
+      <span id="val-glow">0px</span>
+    `;
+    adjustPanelP19.insertBefore(glowRow, adjustPanelP19.lastElementChild);
+  }
+
+  function applyMediaGlow(val) {
+    glowPx = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-glow');
+    if (lbl) lbl.textContent = `${glowPx}px`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) {
+      target.style.boxShadow = glowPx > 0 ? `0 0 ${glowPx}px rgba(255, 140, 0, 0.85)` : '';
+    }
+  }
+
+  const origOpenEditorP19 = openEditor;
+  openEditor = function(type, src) {
+    glowPx = 0;
+    const glowSlider = document.getElementById('adj-glow');
+    const glowVal = document.getElementById('val-glow');
+    if (glowSlider) glowSlider.value = 0;
+    if (glowVal) glowVal.textContent = '0px';
+    origOpenEditorP19(type, src);
+    document.getElementById('edit-img').style.boxShadow = '';
+    document.getElementById('edit-video').style.boxShadow = '';
+  };
+
+  const origPublishContentP19 = publishContent;
+  publishContent = function() {
+    const savedGlow = glowPx;
+    origPublishContentP19();
+    if (camTarget !== 'story' && state.posts.length && savedGlow > 0) {
+      state.posts[0].glow = savedGlow;
+      saveState();
+      renderAll();
+    }
+  };
+
+  const origRenderFeedP19 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP19();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.glow) return;
+      const mediaEl = wrap.querySelector('img, video');
+      if (mediaEl) {
+        mediaEl.style.boxShadow = `0 0 ${p.glow}px rgba(255, 140, 0, 0.85)`;
+      }
+    });
+  };
+
+  // 2. Add Reels Count Badge on Reels Screen
+  const origRenderReelsP19 = renderReels;
+  renderReels = function() {
+    origRenderReelsP19();
+    const reelsScreen = document.getElementById('reels-screen');
+    if (!reelsScreen) return;
+    let badge = reelsScreen.querySelector('.reels-count-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.className = 'reels-count-badge';
+      badge.style.cssText = 'position:absolute; top:14px; left:14px; z-index:25; background:rgba(0,0,0,0.6); color:#fff; padding:4px 10px; border-radius:14px; font-size:11px; font-weight:600; pointer-events:none;';
+      reelsScreen.appendChild(badge);
+    }
+    const count = (state.posts || []).filter(p => p.isReel || p.type === 'video').length;
+    badge.textContent = `Reels (${count})`;
+  };
+
+  renderAll();
+  /* === PART 20: SKEW X SLIDER & PROFILE POST COUNT BADGE === */
+
+  let skewDeg = 0;
+
+  // 1. Add Skew X Slider inside Adjust Panel
+  const adjustPanelP20 = document.getElementById('panel-adjust');
+  if (adjustPanelP20 && !document.getElementById('skew-slider-row')) {
+    const skewRow = document.createElement('div');
+    skewRow.id = 'skew-slider-row';
+    skewRow.className = 'slider-row';
+    skewRow.innerHTML = `
+      <span>Skew X</span>
+      <input type="range" id="adj-skew" min="-15" max="15" value="0" oninput="applyMediaSkew(this.value)">
+      <span id="val-skew">0°</span>
+    `;
+    adjustPanelP20.insertBefore(skewRow, adjustPanelP20.lastElementChild);
+  }
+
+  function composeFullTransformP20(extraSkewDeg) {
+    const sk = extraSkewDeg !== undefined ? extraSkewDeg : skewDeg;
+    const z = zoomLevel || 1;
+    return `rotate(${rotDeg || 0}deg) scaleX(${flipX || 1}) scale(${z}) skewX(${sk}deg)`;
+  }
+
+  function applyMediaSkew(val) {
+    skewDeg = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-skew');
+    if (lbl) lbl.textContent = `${skewDeg}°`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) target.style.transform = composeFullTransformP20(skewDeg);
+  }
+
+  const origOpenEditorP20 = openEditor;
+  openEditor = function(type, src) {
+    skewDeg = 0;
+    const skewSlider = document.getElementById('adj-skew');
+    const skewVal = document.getElementById('val-skew');
+    if (skewSlider) skewSlider.value = 0;
+    if (skewVal) skewVal.textContent = '0°';
+    origOpenEditorP20(type, src);
+  };
+
+  const origPublishContentP20 = publishContent;
+  publishContent = function() {
+    const savedSkew = skewDeg;
+    origPublishContentP20();
+    if (camTarget !== 'story' && state.posts.length && savedSkew !== 0) {
+      const prev = state.posts[0].transform || '';
+      if (!prev.includes('skewX(')) {
+        state.posts[0].transform = `${prev} skewX(${savedSkew}deg)`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Add Profile Posts Count Badge
+  const origRenderProfileP20 = renderProfile;
+  renderProfile = function() {
+    origRenderProfileP20();
+    const profileScreen = document.getElementById('profile-screen');
+    if (!profileScreen) return;
+    const profHead = profileScreen.querySelector('.profile-head');
+    if (!profHead) return;
+    let badge = profHead.querySelector('.profile-total-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.className = 'profile-total-badge';
+      badge.style.cssText = 'font-size:11px; color:var(--muted); margin-top:6px; font-weight:600;';
+      profHead.appendChild(badge);
+    }
+    const ownPosts = (state.posts || []).filter(p => p.user === (state.profile && state.profile.name)).length;
+    badge.textContent = `Your Posts: ${ownPosts}`;
+  };
+
+  renderAll();
+  /* === PART 21: SKEW Y SLIDER & LATEST STORY TIME BADGE === */
+
+  let skewYDeg = 0;
+
+  // 1. Add Skew Y Slider inside Adjust Panel
+  const adjustPanelP21 = document.getElementById('panel-adjust');
+  if (adjustPanelP21 && !document.getElementById('skewy-slider-row')) {
+    const skewYRow = document.createElement('div');
+    skewYRow.id = 'skewy-slider-row';
+    skewYRow.className = 'slider-row';
+    skewYRow.innerHTML = `
+      <span>Skew Y</span>
+      <input type="range" id="adj-skewy" min="-15" max="15" value="0" oninput="applyMediaSkewY(this.value)">
+      <span id="val-skewy">0°</span>
+    `;
+    adjustPanelP21.insertBefore(skewYRow, adjustPanelP21.lastElementChild);
+  }
+
+  function composeFullTransformP21(extraSkewYDeg) {
+    const sky = extraSkewYDeg !== undefined ? extraSkewYDeg : skewYDeg;
+    const skx = skewDeg || 0;
+    const z = zoomLevel || 1;
+    return `rotate(${rotDeg || 0}deg) scaleX(${flipX || 1}) scale(${z}) skewX(${skx}deg) skewY(${sky}deg)`;
+  }
+
+  function applyMediaSkewY(val) {
+    skewYDeg = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-skewy');
+    if (lbl) lbl.textContent = `${skewYDeg}°`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) target.style.transform = composeFullTransformP21(skewYDeg);
+  }
+
+  const origOpenEditorP21 = openEditor;
+  openEditor = function(type, src) {
+    skewYDeg = 0;
+    const skewYSlider = document.getElementById('adj-skewy');
+    const skewYVal = document.getElementById('val-skewy');
+    if (skewYSlider) skewYSlider.value = 0;
+    if (skewYVal) skewYVal.textContent = '0°';
+    origOpenEditorP21(type, src);
+  };
+
+  const origPublishContentP21 = publishContent;
+  publishContent = function() {
+    const savedSkewY = skewYDeg;
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    origPublishContentP21();
+    if (camTarget === 'story' && state.stories && state.stories.length) {
+      state.stories[state.stories.length - 1].timeLabel = nowTime;
+      saveState();
+      renderAll();
+    } else if (camTarget !== 'story' && state.posts.length && savedSkewY !== 0) {
+      const prev = state.posts[0].transform || '';
+      if (!prev.includes('skewY(')) {
+        state.posts[0].transform = `${prev} skewY(${savedSkewY}deg)`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Enhance Story Count Badge with Latest Story Time
+  const origRenderStoriesP21 = renderStories;
+  renderStories = function() {
+    origRenderStoriesP21();
+    const bar = document.getElementById('stories-bar');
+    if (!bar || !bar.parentElement) return;
+    const countTag = bar.parentElement.querySelector('.story-count-badge');
+    if (!countTag) return;
+    const stories = state.stories || [];
+    const lastTime = stories.length && stories[stories.length - 1].timeLabel
+      ? ` • Latest: ${stories[stories.length - 1].timeLabel}`
+      : '';
+    countTag.textContent = `Stories (${stories.length})${lastTime}`;
+  };
+
+  renderAll();
+  /* === PART 22: VERTICAL SCALE SLIDER & SAVED POSTS COUNT BADGE === */
+
+  let scaleYPct = 100;
+
+  // 1. Add Vertical Scale Slider inside Adjust Panel
+  const adjustPanelP22 = document.getElementById('panel-adjust');
+  if (adjustPanelP22 && !document.getElementById('scaley-slider-row')) {
+    const scaleYRow = document.createElement('div');
+    scaleYRow.id = 'scaley-slider-row';
+    scaleYRow.className = 'slider-row';
+    scaleYRow.innerHTML = `
+      <span>Scale Y</span>
+      <input type="range" id="adj-scaley" min="70" max="140" value="100" oninput="applyMediaScaleY(this.value)">
+      <span id="val-scaley">100%</span>
+    `;
+    adjustPanelP22.insertBefore(scaleYRow, adjustPanelP22.lastElementChild);
+  }
+
+  function composeFullTransformP22(extraScaleYPct) {
+    const sy = (extraScaleYPct !== undefined ? extraScaleYPct : scaleYPct) / 100;
+    const skx = skewDeg || 0;
+    const sky = skewYDeg || 0;
+    const z = zoomLevel || 1;
+    return `rotate(${rotDeg || 0}deg) scaleX(${flipX || 1}) scale(${z}) scaleY(${sy}) skewX(${skx}deg) skewY(${sky}deg)`;
+  }
+
+  function applyMediaScaleY(val) {
+    scaleYPct = parseInt(val, 10) || 100;
+    const lbl = document.getElementById('val-scaley');
+    if (lbl) lbl.textContent = `${scaleYPct}%`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) target.style.transform = composeFullTransformP22(scaleYPct);
+  }
+
+  const origOpenEditorP22 = openEditor;
+  openEditor = function(type, src) {
+    scaleYPct = 100;
+    const sySlider = document.getElementById('adj-scaley');
+    const syVal = document.getElementById('val-scaley');
+    if (sySlider) sySlider.value = 100;
+    if (syVal) syVal.textContent = '100%';
+    origOpenEditorP22(type, src);
+  };
+
+  const origPublishContentP22 = publishContent;
+  publishContent = function() {
+    const savedScaleY = scaleYPct;
+    origPublishContentP22();
+    if (camTarget !== 'story' && state.posts.length && savedScaleY !== 100) {
+      const prev = state.posts[0].transform || '';
+      if (!prev.includes('scaleY(')) {
+        state.posts[0].transform = `${prev} scaleY(${savedScaleY / 100})`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Show Saved Posts Count Badge in Profile
+  const origRenderProfileP22 = renderProfile;
+  renderProfile = function() {
+    origRenderProfileP22();
+    const profileScreen = document.getElementById('profile-screen');
+    if (!profileScreen) return;
+    const profHead = profileScreen.querySelector('.profile-head');
+    if (!profHead) return;
+    let savedBadge = profHead.querySelector('.profile-saved-badge');
+    if (!savedBadge) {
+      savedBadge = document.createElement('div');
+      savedBadge.className = 'profile-saved-badge';
+      savedBadge.style.cssText = 'font-size:11px; color:#ff8c00; margin-top:3px; font-weight:600;';
+      profHead.appendChild(savedBadge);
+    }
+    const savedCount = (state.saved || []).length;
+    savedBadge.textContent = `Saved Posts: ${savedCount}`;
+  };
+
+  renderAll();
+  /* === PART 23: HORIZONTAL SCALE X SLIDER & DELETE OWN POST === */
+
+  let scaleXPct = 100;
+
+  // 1. Add Horizontal Scale X Slider inside Adjust Panel
+  const adjustPanelP23 = document.getElementById('panel-adjust');
+  if (adjustPanelP23 && !document.getElementById('scalex-slider-row')) {
+    const scaleXRow = document.createElement('div');
+    scaleXRow.id = 'scalex-slider-row';
+    scaleXRow.className = 'slider-row';
+    scaleXRow.innerHTML = `
+      <span>Scale X</span>
+      <input type="range" id="adj-scalex" min="70" max="140" value="100" oninput="applyMediaScaleX(this.value)">
+      <span id="val-scalex">100%</span>
+    `;
+    adjustPanelP23.insertBefore(scaleXRow, adjustPanelP23.lastElementChild);
+  }
+
+  function composeFullTransformP23(extraScaleXPct) {
+    const sx = (extraScaleXPct !== undefined ? extraScaleXPct : scaleXPct) / 100;
+    const sy = (scaleYPct || 100) / 100;
+    const skx = skewDeg || 0;
+    const sky = skewYDeg || 0;
+    const z = zoomLevel || 1;
+    return `rotate(${rotDeg || 0}deg) scaleX(${(flipX || 1) * sx}) scale(${z}) scaleY(${sy}) skewX(${skx}deg) skewY(${sky}deg)`;
+  }
+
+  function applyMediaScaleX(val) {
+    scaleXPct = parseInt(val, 10) || 100;
+    const lbl = document.getElementById('val-scalex');
+    if (lbl) lbl.textContent = `${scaleXPct}%`;
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) target.style.transform = composeFullTransformP23(scaleXPct);
+  }
+
+  const origOpenEditorP23 = openEditor;
+  openEditor = function(type, src) {
+    scaleXPct = 100;
+    const sxSlider = document.getElementById('adj-scalex');
+    const sxVal = document.getElementById('val-scalex');
+    if (sxSlider) sxSlider.value = 100;
+    if (sxVal) sxVal.textContent = '100%';
+    origOpenEditorP23(type, src);
+  };
+
+  const origPublishContentP23 = publishContent;
+  publishContent = function() {
+    const savedScaleX = scaleXPct;
+    origPublishContentP23();
+    if (camTarget !== 'story' && state.posts.length && savedScaleX !== 100) {
+      const prev = state.posts[0].transform || '';
+      if (!prev.includes('scaleX(')) {
+        state.posts[0].transform = `${prev} scaleX(${savedScaleX / 100})`.trim();
+        saveState();
+        renderAll();
+      }
+    }
+  };
+
+  // 2. Add Delete button on Feed Posts
+  const origRenderFeedP23 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP23();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      const header = card.querySelector('.post-header');
+      if (!p || !header || header.querySelector('.del-post-btn')) return;
+      const delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn del-post-btn';
+      delBtn.title = 'Delete Post';
+      delBtn.style.cssText = 'color:var(--muted); font-size:13px;';
+      delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+      delBtn.onclick = () => {
+        state.posts = state.posts.filter(item => item.id !== p.id);
+        saveState();
+        renderAll();
+      };
+      header.appendChild(delBtn);
+    });
+  };
+
+  renderAll();
+  /* === PART 24: VERTICAL FLIP & FEED MEDIA FILTER CHIPS === */
+
+  let flipYP24 = 1;
+  let feedMediaFilterP24 = 'all';
+
+  // 1. Add Flip Vertical button inside Adjust Panel
+  const adjustPanelP24 = document.getElementById('panel-adjust');
+  if (adjustPanelP24 && !document.getElementById('flip-y-row-p24')) {
+    const flipRow = document.createElement('div');
+    flipRow.id = 'flip-y-row-p24';
+    flipRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    flipRow.innerHTML = `
+      <button class="filter-chip" id="btn-flip-y-p24" style="flex:1;" onclick="toggleFlipVerticalP24()">Flip Vertical: OFF</button>
+    `;
+    adjustPanelP24.insertBefore(flipRow, adjustPanelP24.lastElementChild);
+  }
+
+  function composeFullTransformP24() {
+    const sx = ((typeof scaleXPct !== 'undefined' ? scaleXPct : 100) / 100);
+    const sy = ((typeof scaleYPct !== 'undefined' ? scaleYPct : 100) / 100);
+    const skx = typeof skewDeg !== 'undefined' ? skewDeg : 0;
+    const sky = typeof skewYDeg !== 'undefined' ? skewYDeg : 0;
+    const z = typeof zoomLevel !== 'undefined' ? zoomLevel : 1;
+    const r = typeof rotDeg !== 'undefined' ? rotDeg : 0;
+    const fx = (typeof flipX !== 'undefined' ? flipX : 1) * sx;
+    const fy = flipYP24 * sy;
+    return `rotate(${r}deg) scale(${fx}, ${fy}) scale(${z}) skewX(${skx}deg) skewY(${sky}deg)`;
+  }
+
+  function applyFlipVerticalP24() {
+    const btn = document.getElementById('btn-flip-y-p24');
+    if (btn) {
+      btn.textContent = flipYP24 === -1 ? 'Flip Vertical: ON' : 'Flip Vertical: OFF';
+      btn.classList.toggle('active', flipYP24 === -1);
+    }
+    const target = editMediaType === 'video'
+      ? document.getElementById('edit-video')
+      : document.getElementById('edit-img');
+    if (target) target.style.transform = composeFullTransformP24();
+  }
+
+  function toggleFlipVerticalP24() {
+    flipYP24 = flipYP24 === 1 ? -1 : 1;
+    applyFlipVerticalP24();
+  }
+
+  const origOpenEditorP24 = openEditor;
+  openEditor = function(type, src) {
+    flipYP24 = 1;
+    origOpenEditorP24(type, src);
+    applyFlipVerticalP24();
+  };
+
+  const origPublishContentP24 = publishContent;
+  publishContent = function() {
+    const savedFlipY = flipYP24;
+    origPublishContentP24();
+    if (camTarget !== 'story' && state.posts.length && savedFlipY === -1) {
+      state.posts[0].flipY = -1;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Add All / Photos / Videos filter chips & apply to Feed
+  const origRenderFeedP24 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP24();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let filterBar = feedList.parentElement.querySelector('.feed-media-filter-p24');
+    if (!filterBar) {
+      filterBar = document.createElement('div');
+      filterBar.className = 'feed-media-filter-p24 filter-strip';
+      filterBar.style.cssText = 'padding:4px 14px 8px; gap:6px;';
+      const modes = [
+        { key: 'all', label: 'All' },
+        { key: 'image', label: 'Photos' },
+        { key: 'video', label: 'Videos' }
+      ];
+      filterBar.innerHTML = modes.map(m => `
+        <button class="filter-chip ${feedMediaFilterP24 === m.key ? 'active' : ''}" data-mode="${m.key}">${m.label}</button>
+      `).join('');
+      filterBar.querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
+          feedMediaFilterP24 = b.getAttribute('data-mode');
+          renderFeed();
+        };
+      });
+      const countBadge = feedList.parentElement.querySelector('.feed-count-badge');
+      if (countBadge && countBadge.nextSibling) {
+        feedList.parentElement.insertBefore(filterBar, countBadge.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(filterBar, feedList);
+      }
+    } else {
+      filterBar.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mode') === feedMediaFilterP24);
+      });
+    }
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    const cards = Array.from(feedList.querySelectorAll('.post-card'));
+    let visibleCount = 0;
+
+    cards.forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+      const matches = feedMediaFilterP24 === 'all' || p.type === feedMediaFilterP24;
+      card.style.display = matches ? '' : 'none';
+      if (matches) visibleCount++;
+
+      const wrap = card.querySelector('.post-media-wrap');
+      const mediaEl = wrap && wrap.querySelector('img, video');
+      if (mediaEl && p.flipY === -1) {
+        const cur = mediaEl.style.transform || '';
+        if (!cur.includes('scaleY(-1)') && !cur.includes(', -1)')) {
+          mediaEl.style.transform = `${cur} scaleY(-1)`.trim();
+        }
+      }
+    });
+
+    const countBadge = feedList.parentElement.querySelector('.feed-count-badge');
+    if (countBadge) {
+      countBadge.textContent = `Feed Posts (${visibleCount} / ${feedPosts.length})`;
+    }
+  };
+
+  renderAll();
+  /* === PART 25: CIRCLE CROP TOGGLE & FEED SORT ORDER === */
+
+  let circleCropP25 = false;
+  let feedNewestFirstP25 = true;
+
+  // 1. Add Circle Crop button inside Adjust Panel
+  const adjustPanelP25 = document.getElementById('panel-adjust');
+  if (adjustPanelP25 && !document.getElementById('circle-crop-row-p25')) {
+    const cropRow = document.createElement('div');
+    cropRow.id = 'circle-crop-row-p25';
+    cropRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    cropRow.innerHTML = `
+      <button class="filter-chip" id="btn-circle-crop-p25" style="flex:1;" onclick="toggleCircleCropP25()">Circle Crop: OFF</button>
+    `;
+    adjustPanelP25.insertBefore(cropRow, adjustPanelP25.lastElementChild);
+  }
+
+  function applyCircleCropP25() {
+    const btn = document.getElementById('btn-circle-crop-p25');
+    if (btn) {
+      btn.textContent = circleCropP25 ? 'Circle Crop: ON' : 'Circle Crop: OFF';
+      btn.classList.toggle('active', circleCropP25);
+    }
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    const radiusVal = circleCropP25 ? '50%' : (typeof roundedOn !== 'undefined' && roundedOn ? '24px' : '0px');
+    if (img) img.style.borderRadius = radiusVal;
+    if (vid) vid.style.borderRadius = radiusVal;
+  }
+
+  function toggleCircleCropP25() {
+    circleCropP25 = !circleCropP25;
+    applyCircleCropP25();
+  }
+
+  const origOpenEditorP25 = openEditor;
+  openEditor = function(type, src) {
+    circleCropP25 = false;
+    origOpenEditorP25(type, src);
+    applyCircleCropP25();
+  };
+
+  const origPublishContentP25 = publishContent;
+  publishContent = function() {
+    const savedCircle = circleCropP25;
+    origPublishContentP25();
+    if (camTarget !== 'story' && state.posts.length && savedCircle) {
+      state.posts[0].circleCrop = true;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Add Newest / Oldest Sort toggle on Feed & apply Circle Crop on render
+  const origRenderFeedP25 = renderFeed;
+  renderFeed = function() {
+    let sortBtn = document.getElementById('feed-sort-btn-p25');
+    if (!sortBtn) {
+      const feedList = document.getElementById('feed-list');
+      if (feedList && feedList.parentElement) {
+        sortBtn = document.createElement('button');
+        sortBtn.id = 'feed-sort-btn-p25';
+        sortBtn.className = 'filter-chip';
+        sortBtn.style.cssText = 'margin:0 0 8px 14px; font-size:11px;';
+        sortBtn.onclick = () => {
+          feedNewestFirstP25 = !feedNewestFirstP25;
+          state.posts.reverse();
+          renderFeed();
+        };
+        const filterBar = feedList.parentElement.querySelector('.feed-media-filter-p24');
+        if (filterBar && filterBar.nextSibling) {
+          feedList.parentElement.insertBefore(sortBtn, filterBar.nextSibling);
+        } else {
+          feedList.parentElement.insertBefore(sortBtn, feedList);
+        }
+      }
+    }
+    if (sortBtn) {
+      sortBtn.textContent = feedNewestFirstP25 ? 'Order: Newest First' : 'Order: Oldest First';
+    }
+
+    origRenderFeedP25();
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-media-wrap').forEach((wrap, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.circleCrop) return;
+      const mediaEl = wrap.querySelector('img, video');
+      if (mediaEl) {
+        mediaEl.style.borderRadius = '50%';
+        mediaEl.style.aspectRatio = '1 / 1';
+        mediaEl.style.objectFit = 'cover';
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 26: BORDER SLIDER & MOVE POST TO TOP === */
+
+  let borderPxP26 = 0;
+
+  // 1. Add Border Slider inside Adjust Panel
+  const adjustPanelP26 = document.getElementById('panel-adjust');
+  if (adjustPanelP26 && !document.getElementById('border-slider-row-p26')) {
+    const borderRow = document.createElement('div');
+    borderRow.id = 'border-slider-row-p26';
+    borderRow.className = 'slider-row';
+    borderRow.innerHTML = `
+      <span>Border</span>
+      <input type="range" id="adj-border-p26" min="0" max="16" value="0" oninput="applyMediaBorderP26(this.value)">
+      <span id="val-border-p26">0px</span>
+    `;
+    adjustPanelP26.insertBefore(borderRow, adjustPanelP26.lastElementChild);
+  }
+
+  function applyMediaBorderP26(val) {
+    borderPxP26 = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-border-p26');
+    if (lbl) lbl.textContent = `${borderPxP26}px`;
+    const styleVal = borderPxP26 > 0 ? `${borderPxP26}px solid #ff8c00` : '';
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.border = styleVal;
+    if (vid) vid.style.border = styleVal;
+  }
+
+  const origOpenEditorP26 = openEditor;
+  openEditor = function(type, src) {
+    borderPxP26 = 0;
+    const bSlider = document.getElementById('adj-border-p26');
+    const bVal = document.getElementById('val-border-p26');
+    if (bSlider) bSlider.value = 0;
+    if (bVal) bVal.textContent = '0px';
+    origOpenEditorP26(type, src);
+    document.getElementById('edit-img').style.border = '';
+    document.getElementById('edit-video').style.border = '';
+  };
+
+  const origPublishContentP26 = publishContent;
+  publishContent = function() {
+    const savedBorder = borderPxP26;
+    origPublishContentP26();
+    if (camTarget !== 'story' && state.posts.length && savedBorder > 0) {
+      state.posts[0].borderPx = savedBorder;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Border & Add Move-to-Top button on Feed Posts
+  const origRenderFeedP26 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP26();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.borderPx) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) mediaEl.style.border = `${p.borderPx}px solid #ff8c00`;
+      }
+
+      const header = card.querySelector('.post-header');
+      if (header && !header.querySelector('.pin-top-btn-p26')) {
+        const pinBtn = document.createElement('button');
+        pinBtn.className = 'icon-btn pin-top-btn-p26';
+        pinBtn.title = 'Move to Top';
+        pinBtn.style.cssText = 'color:var(--muted); font-size:12px; margin-right:4px;';
+        pinBtn.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+        pinBtn.onclick = () => {
+          const idx = state.posts.findIndex(item => item.id === p.id);
+          if (idx > 0) {
+            const [moved] = state.posts.splice(idx, 1);
+            state.posts.unshift(moved);
+            saveState();
+            renderAll();
+          }
+        };
+        const delBtn = header.querySelector('.del-post-btn');
+        if (delBtn) {
+          header.insertBefore(pinBtn, delBtn);
+        } else {
+          header.appendChild(pinBtn);
+        }
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 27: CORNER RADIUS SLIDER & DUPLICATE POST === */
+
+  let radiusPxP27 = 0;
+
+  // 1. Add Corner Radius Slider inside Adjust Panel
+  const adjustPanelP27 = document.getElementById('panel-adjust');
+  if (adjustPanelP27 && !document.getElementById('radius-slider-row-p27')) {
+    const radRow = document.createElement('div');
+    radRow.id = 'radius-slider-row-p27';
+    radRow.className = 'slider-row';
+    radRow.innerHTML = `
+      <span>Radius</span>
+      <input type="range" id="adj-radius-p27" min="0" max="48" value="0" oninput="applyMediaRadiusP27(this.value)">
+      <span id="val-radius-p27">0px</span>
+    `;
+    adjustPanelP27.insertBefore(radRow, adjustPanelP27.lastElementChild);
+  }
+
+  function applyMediaRadiusP27(val) {
+    radiusPxP27 = parseInt(val, 10) || 0;
+    const lbl = document.getElementById('val-radius-p27');
+    if (lbl) lbl.textContent = `${radiusPxP27}px`;
+    const isCircle = typeof circleCropP25 !== 'undefined' && circleCropP25;
+    const radVal = isCircle ? '50%' : `${radiusPxP27}px`;
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.borderRadius = radVal;
+    if (vid) vid.style.borderRadius = radVal;
+  }
+
+  const origOpenEditorP27 = openEditor;
+  openEditor = function(type, src) {
+    radiusPxP27 = 0;
+    const rSlider = document.getElementById('adj-radius-p27');
+    const rVal = document.getElementById('val-radius-p27');
+    if (rSlider) rSlider.value = 0;
+    if (rVal) rVal.textContent = '0px';
+    origOpenEditorP27(type, src);
+    document.getElementById('edit-img').style.borderRadius = '';
+    document.getElementById('edit-video').style.borderRadius = '';
+  };
+
+  const origPublishContentP27 = publishContent;
+  publishContent = function() {
+    const savedRadius = radiusPxP27;
+    origPublishContentP27();
+    if (camTarget !== 'story' && state.posts.length && savedRadius > 0) {
+      state.posts[0].radiusPx = savedRadius;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Radius & Add Duplicate button on Feed Posts
+  const origRenderFeedP27 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP27();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.radiusPx && !p.circleCrop) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) mediaEl.style.borderRadius = `${p.radiusPx}px`;
+      }
+
+      const header = card.querySelector('.post-header');
+      if (header && !header.querySelector('.dup-post-btn-p27')) {
+        const dupBtn = document.createElement('button');
+        dupBtn.className = 'icon-btn dup-post-btn-p27';
+        dupBtn.title = 'Duplicate Post';
+        dupBtn.style.cssText = 'color:var(--muted); font-size:12px; margin-right:4px;';
+        dupBtn.innerHTML = '<i class="fa-regular fa-clone"></i>';
+        dupBtn.onclick = () => {
+          const copy = Object.assign({}, p, {
+            id: `post_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            timeLabel: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          state.posts.unshift(copy);
+          saveState();
+          renderAll();
+        };
+        const pinBtn = header.querySelector('.pin-top-btn-p26');
+        const delBtn = header.querySelector('.del-post-btn');
+        const anchor = pinBtn || delBtn;
+        if (anchor) {
+          header.insertBefore(dupBtn, anchor);
+        } else {
+          header.appendChild(dupBtn);
+        }
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 28: OPACITY SLIDER & EDIT CAPTION === */
+
+  let opacityPctP28 = 100;
+
+  // 1. Add Opacity Slider inside Adjust Panel
+  const adjustPanelP28 = document.getElementById('panel-adjust');
+  if (adjustPanelP28 && !document.getElementById('opacity-slider-row-p28')) {
+    const opRow = document.createElement('div');
+    opRow.id = 'opacity-slider-row-p28';
+    opRow.className = 'slider-row';
+    opRow.innerHTML = `
+      <span>Opacity</span>
+      <input type="range" id="adj-opacity-p28" min="25" max="100" value="100" oninput="applyMediaOpacityP28(this.value)">
+      <span id="val-opacity-p28">100%</span>
+    `;
+    adjustPanelP28.insertBefore(opRow, adjustPanelP28.lastElementChild);
+  }
+
+  function applyMediaOpacityP28(val) {
+    opacityPctP28 = Math.min(100, Math.max(25, parseInt(val, 10) || 100));
+    const lbl = document.getElementById('val-opacity-p28');
+    if (lbl) lbl.textContent = `${opacityPctP28}%`;
+    const opVal = (opacityPctP28 / 100).toFixed(2);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.opacity = opVal;
+    if (vid) vid.style.opacity = opVal;
+  }
+
+  const origOpenEditorP28 = openEditor;
+  openEditor = function(type, src) {
+    opacityPctP28 = 100;
+    const opSlider = document.getElementById('adj-opacity-p28');
+    const opVal = document.getElementById('val-opacity-p28');
+    if (opSlider) opSlider.value = 100;
+    if (opVal) opVal.textContent = '100%';
+    origOpenEditorP28(type, src);
+    document.getElementById('edit-img').style.opacity = '';
+    document.getElementById('edit-video').style.opacity = '';
+  };
+
+  const origPublishContentP28 = publishContent;
+  publishContent = function() {
+    const savedOpacity = opacityPctP28;
+    origPublishContentP28();
+    if (camTarget !== 'story' && state.posts.length && savedOpacity < 100) {
+      state.posts[0].opacityPct = savedOpacity;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Opacity & Add Edit Caption button on Feed Posts
+  const origRenderFeedP28 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP28();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.opacityPct && p.opacityPct < 100) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) mediaEl.style.opacity = (p.opacityPct / 100).toFixed(2);
+      }
+
+      const header = card.querySelector('.post-header');
+      if (header && !header.querySelector('.edit-cap-btn-p28')) {
+        const editBtn = document.createElement('button');
+        editBtn.className = 'icon-btn edit-cap-btn-p28';
+        editBtn.title = 'Edit Caption';
+        editBtn.style.cssText = 'color:var(--muted); font-size:12px; margin-right:4px;';
+        editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        editBtn.onclick = () => {
+          const nextCap = prompt('नया कैप्शन लिखें:', p.caption || '');
+          if (nextCap !== null) {
+            p.caption = nextCap.trim();
+            saveState();
+            renderAll();
+          }
+        };
+        const dupBtn = header.querySelector('.dup-post-btn-p27');
+        const pinBtn = header.querySelector('.pin-top-btn-p26');
+        const delBtn = header.querySelector('.del-post-btn');
+        const anchor = dupBtn || pinBtn || delBtn;
+        if (anchor) {
+          header.insertBefore(editBtn, anchor);
+        } else {
+          header.appendChild(editBtn);
+        }
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 29: VIGNETTE SLIDER & FEED CAPTION SEARCH === */
+
+  let vignettePctP29 = 0;
+  let feedSearchQueryP29 = '';
+
+  // 1. Add Vignette Slider inside Adjust Panel
+  const adjustPanelP29 = document.getElementById('panel-adjust');
+  if (adjustPanelP29 && !document.getElementById('vignette-slider-row-p29')) {
+    const vigRow = document.createElement('div');
+    vigRow.id = 'vignette-slider-row-p29';
+    vigRow.className = 'slider-row';
+    vigRow.innerHTML = `
+      <span>Vignette</span>
+      <input type="range" id="adj-vignette-p29" min="0" max="70" value="0" oninput="applyMediaVignetteP29(this.value)">
+      <span id="val-vignette-p29">0%</span>
+    `;
+    adjustPanelP29.insertBefore(vigRow, adjustPanelP29.lastElementChild);
+  }
+
+  function applyMediaVignetteP29(val) {
+    vignettePctP29 = Math.min(70, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-vignette-p29');
+    if (lbl) lbl.textContent = `${vignettePctP29}%`;
+    const insetPx = Math.round((vignettePctP29 / 70) * 65);
+    const alpha = ((vignettePctP29 / 70) * 0.85).toFixed(2);
+    const shadowVal = vignettePctP29 > 0 ? `inset 0 0 ${insetPx}px rgba(0, 0, 0, ${alpha})` : '';
+    const stage = document.querySelector('.editor-stage, .edit-preview-wrap, .edit-canvas-wrap');
+    if (stage) stage.style.boxShadow = shadowVal;
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.boxShadow = shadowVal || (typeof glowPx !== 'undefined' && glowPx > 0 ? `0 0 ${glowPx}px rgba(255, 140, 0, 0.85)` : '');
+    if (vid) vid.style.boxShadow = shadowVal || (typeof glowPx !== 'undefined' && glowPx > 0 ? `0 0 ${glowPx}px rgba(255, 140, 0, 0.85)` : '');
+  }
+
+  const origOpenEditorP29 = openEditor;
+  openEditor = function(type, src) {
+    vignettePctP29 = 0;
+    const vSlider = document.getElementById('adj-vignette-p29');
+    const vVal = document.getElementById('val-vignette-p29');
+    if (vSlider) vSlider.value = 0;
+    if (vVal) vVal.textContent = '0%';
+    origOpenEditorP29(type, src);
+    const stage = document.querySelector('.editor-stage, .edit-preview-wrap, .edit-canvas-wrap');
+    if (stage) stage.style.boxShadow = '';
+  };
+
+  const origPublishContentP29 = publishContent;
+  publishContent = function() {
+    const savedVig = vignettePctP29;
+    origPublishContentP29();
+    if (camTarget !== 'story' && state.posts.length && savedVig > 0) {
+      state.posts[0].vignettePct = savedVig;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Add Feed Search Input & Apply Vignette + Search Filter
+  const origRenderFeedP29 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP29();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let searchWrap = feedList.parentElement.querySelector('.feed-search-wrap-p29');
+    if (!searchWrap) {
+      searchWrap = document.createElement('div');
+      searchWrap.className = 'feed-search-wrap-p29';
+      searchWrap.style.cssText = 'padding:0 14px 8px;';
+      searchWrap.innerHTML = `
+        <input type="text" id="feed-search-input-p29" placeholder="कैप्शन या नाम से पोस्ट खोजें..."
+          style="width:100%; padding:7px 12px; border-radius:10px; border:1px solid var(--border, #333); background:var(--card, #181818); color:var(--text, #fff); font-size:12px; outline:none; box-sizing:border-box;">
+      `;
+      const input = searchWrap.querySelector('input');
+      input.value = feedSearchQueryP29;
+      input.oninput = (e) => {
+        feedSearchQueryP29 = e.target.value.trim().toLowerCase();
+        renderFeed();
+      };
+      feedList.parentElement.insertBefore(searchWrap, feedList);
+    } else {
+      const input = searchWrap.querySelector('input');
+      if (input && input.value.toLowerCase() !== feedSearchQueryP29) {
+        input.value = feedSearchQueryP29;
+      }
+    }
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    const cards = Array.from(feedList.querySelectorAll('.post-card'));
+    let shown = 0;
+
+    cards.forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.vignettePct > 0) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        const insetPx = Math.round((p.vignettePct / 70) * 65);
+        const alpha = ((p.vignettePct / 70) * 0.85).toFixed(2);
+        if (mediaEl) mediaEl.style.boxShadow = `inset 0 0 ${insetPx}px rgba(0, 0, 0, ${alpha})`;
+      }
+
+      if (card.style.display !== 'none' && feedSearchQueryP29) {
+        const hay = `${p.caption || ''} ${p.user || ''}`.toLowerCase();
+        if (!hay.includes(feedSearchQueryP29)) {
+          card.style.display = 'none';
+        }
+      }
+      if (card.style.display !== 'none') shown++;
+    });
+
+    const countBadge = feedList.parentElement.querySelector('.feed-count-badge');
+    if (countBadge) {
+      countBadge.textContent = `Feed Posts (${shown} / ${feedPosts.length})`;
+    }
+  };
+
+  renderAll();
+  /* === PART 30: FRAME PADDING SLIDER & RESET FEED FILTERS === */
+
+  let paddingPxP30 = 0;
+
+  // 1. Add Frame Padding Slider inside Adjust Panel
+  const adjustPanelP30 = document.getElementById('panel-adjust');
+  if (adjustPanelP30 && !document.getElementById('padding-slider-row-p30')) {
+    const padRow = document.createElement('div');
+    padRow.id = 'padding-slider-row-p30';
+    padRow.className = 'slider-row';
+    padRow.innerHTML = `
+      <span>Padding</span>
+      <input type="range" id="adj-padding-p30" min="0" max="24" value="0" oninput="applyMediaPaddingP30(this.value)">
+      <span id="val-padding-p30">0px</span>
+    `;
+    adjustPanelP30.insertBefore(padRow, adjustPanelP30.lastElementChild);
+  }
+
+  function applyMediaPaddingP30(val) {
+    paddingPxP30 = Math.min(24, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-padding-p30');
+    if (lbl) lbl.textContent = `${paddingPxP30}px`;
+    const padVal = paddingPxP30 > 0 ? `${paddingPxP30}px` : '';
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) {
+      img.style.padding = padVal;
+      img.style.boxSizing = 'border-box';
+    }
+    if (vid) {
+      vid.style.padding = padVal;
+      vid.style.boxSizing = 'border-box';
+    }
+  }
+
+  const origOpenEditorP30 = openEditor;
+  openEditor = function(type, src) {
+    paddingPxP30 = 0;
+    const pSlider = document.getElementById('adj-padding-p30');
+    const pVal = document.getElementById('val-padding-p30');
+    if (pSlider) pSlider.value = 0;
+    if (pVal) pVal.textContent = '0px';
+    origOpenEditorP30(type, src);
+    document.getElementById('edit-img').style.padding = '';
+    document.getElementById('edit-video').style.padding = '';
+  };
+
+  const origPublishContentP30 = publishContent;
+  publishContent = function() {
+    const savedPad = paddingPxP30;
+    origPublishContentP30();
+    if (camTarget !== 'story' && state.posts.length && savedPad > 0) {
+      state.posts[0].paddingPx = savedPad;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Frame Padding & Add Reset Filters button next to Search
+  const origRenderFeedP30 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP30();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const searchWrap = feedList.parentElement.querySelector('.feed-search-wrap-p29');
+    if (searchWrap && !searchWrap.querySelector('#reset-feed-filters-p30')) {
+      searchWrap.style.display = 'flex';
+      searchWrap.style.gap = '6px';
+      searchWrap.style.alignItems = 'center';
+
+      const resetBtn = document.createElement('button');
+      resetBtn.id = 'reset-feed-filters-p30';
+      resetBtn.className = 'filter-chip';
+      resetBtn.title = 'Reset Search & Filter';
+      resetBtn.style.cssText = 'white-space:nowrap; font-size:11px; padding:7px 10px;';
+      resetBtn.textContent = 'Reset';
+      resetBtn.onclick = () => {
+        if (typeof feedSearchQueryP29 !== 'undefined') feedSearchQueryP29 = '';
+        if (typeof feedMediaFilterP24 !== 'undefined') feedMediaFilterP24 = 'all';
+        const inp = document.getElementById('feed-search-input-p29');
+        if (inp) inp.value = '';
+        renderFeed();
+      };
+      searchWrap.appendChild(resetBtn);
+    }
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.paddingPx) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        mediaEl.style.padding = `${p.paddingPx}px`;
+        mediaEl.style.boxSizing = 'border-box';
+      }
+    });
+  };
+
+  renderAll();
+    /* === PART 31: FRAME BG COLOR & CAPTION CHAR COUNT === */
+
+  let frameBgColorP31 = '';
+
+  // 1. Add Frame BG Color Picker inside Adjust Panel
+  const adjustPanelP31 = document.getElementById('panel-adjust');
+  if (adjustPanelP31 && !document.getElementById('frame-bg-row-p31')) {
+    const bgRow = document.createElement('div');
+    bgRow.id = 'frame-bg-row-p31';
+    bgRow.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; align-items:center;';
+    bgRow.innerHTML = `
+      <span style="font-size:12px; color:var(--muted); margin-right:2px;">Frame BG:</span>
+      <button class="filter-chip active" data-bg="" onclick="setFrameBgP31('', this)">None</button>
+      <button class="filter-chip" data-bg="#000000" onclick="setFrameBgP31('#000000', this)">Black</button>
+      <button class="filter-chip" data-bg="#ffffff" onclick="setFrameBgP31('#ffffff', this)">White</button>
+      <button class="filter-chip" data-bg="#ff8c00" onclick="setFrameBgP31('#ff8c00', this)">Orange</button>
+    `;
+    adjustPanelP31.insertBefore(bgRow, adjustPanelP31.lastElementChild);
+  }
+
+  function setFrameBgP31(colorVal, btnEl) {
+    frameBgColorP31 = colorVal || '';
+    const row = document.getElementById('frame-bg-row-p31');
+    if (row) {
+      row.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    }
+    if (btnEl) btnEl.classList.add('active');
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.backgroundColor = frameBgColorP31;
+    if (vid) vid.style.backgroundColor = frameBgColorP31;
+  }
+
+  const origOpenEditorP31 = openEditor;
+  openEditor = function(type, src) {
+    frameBgColorP31 = '';
+    const row = document.getElementById('frame-bg-row-p31');
+    if (row) {
+      row.querySelectorAll('button').forEach((b, idx) => {
+        b.classList.toggle('active', idx === 0);
+      });
+    }
+    origOpenEditorP31(type, src);
+    document.getElementById('edit-img').style.backgroundColor = '';
+    document.getElementById('edit-video').style.backgroundColor = '';
+  };
+
+  const origPublishContentP31 = publishContent;
+  publishContent = function() {
+    const savedBg = frameBgColorP31;
+    origPublishContentP31();
+    if (camTarget !== 'story' && state.posts.length && savedBg) {
+      state.posts[0].frameBgColor = savedBg;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Frame BG Color & Show Caption Character Count on Feed Posts
+  const origRenderFeedP31 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP31();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.frameBgColor) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) mediaEl.style.backgroundColor = p.frameBgColor;
+      }
+
+      const capEl = card.querySelector('.post-caption, .caption-text, p');
+      if (capEl && !capEl.querySelector('.cap-len-p31')) {
+        const lenSpan = document.createElement('span');
+        lenSpan.className = 'cap-len-p31';
+        lenSpan.style.cssText = 'font-size:10px; color:var(--muted); margin-left:6px;';
+        const txt = (p.caption || '').trim();
+        lenSpan.textContent = `(${txt.length} chars)`;
+        capEl.appendChild(lenSpan);
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 32: ONE-CLICK EDITOR RESET & FEED MEDIA BREAKDOWN === */
+
+  // 1. Add Reset All Edits button inside Adjust Panel
+  const adjustPanelP32 = document.getElementById('panel-adjust');
+  if (adjustPanelP32 && !document.getElementById('reset-all-edits-row-p32')) {
+    const resetRow = document.createElement('div');
+    resetRow.id = 'reset-all-edits-row-p32';
+    resetRow.style.cssText = 'display:flex; gap:8px; margin-top:6px; margin-bottom:8px;';
+    resetRow.innerHTML = `
+      <button class="filter-chip" id="btn-reset-all-edits-p32" style="flex:1;" onclick="resetAllMediaEditsP32()">Reset All Edits</button>
+    `;
+    adjustPanelP32.insertBefore(resetRow, adjustPanelP32.lastElementChild);
+  }
+
+  function setSliderAndLabelP32(sliderId, labelId, val, suffix) {
+    const sl = document.getElementById(sliderId);
+    const lb = document.getElementById(labelId);
+    if (sl) sl.value = val;
+    if (lb) lb.textContent = `${val}${suffix}`;
+  }
+
+  function resetAllMediaEditsP32() {
+    if (typeof glowPx !== 'undefined') glowPx = 0;
+    if (typeof skewDeg !== 'undefined') skewDeg = 0;
+    if (typeof skewYDeg !== 'undefined') skewYDeg = 0;
+    if (typeof scaleYPct !== 'undefined') scaleYPct = 100;
+    if (typeof scaleXPct !== 'undefined') scaleXPct = 100;
+    if (typeof flipYP24 !== 'undefined') flipYP24 = 1;
+    if (typeof circleCropP25 !== 'undefined') circleCropP25 = false;
+    if (typeof borderPxP26 !== 'undefined') borderPxP26 = 0;
+    if (typeof radiusPxP27 !== 'undefined') radiusPxP27 = 0;
+    if (typeof opacityPctP28 !== 'undefined') opacityPctP28 = 100;
+    if (typeof vignettePctP29 !== 'undefined') vignettePctP29 = 0;
+    if (typeof paddingPxP30 !== 'undefined') paddingPxP30 = 0;
+    if (typeof frameBgColorP31 !== 'undefined') frameBgColorP31 = '';
+
+    setSliderAndLabelP32('adj-glow', 'val-glow', 0, 'px');
+    setSliderAndLabelP32('adj-skew', 'val-skew', 0, '°');
+    setSliderAndLabelP32('adj-skewy', 'val-skewy', 0, '°');
+    setSliderAndLabelP32('adj-scaley', 'val-scaley', 100, '%');
+    setSliderAndLabelP32('adj-scalex', 'val-scalex', 100, '%');
+    setSliderAndLabelP32('adj-border-p26', 'val-border-p26', 0, 'px');
+    setSliderAndLabelP32('adj-radius-p27', 'val-radius-p27', 0, 'px');
+    setSliderAndLabelP32('adj-opacity-p28', 'val-opacity-p28', 100, '%');
+    setSliderAndLabelP32('adj-vignette-p29', 'val-vignette-p29', 0, '%');
+    setSliderAndLabelP32('adj-padding-p30', 'val-padding-p30', 0, 'px');
+
+    const flipBtn = document.getElementById('btn-flip-y-p24');
+    if (flipBtn) {
+      flipBtn.textContent = 'Flip Vertical: OFF';
+      flipBtn.classList.remove('active');
+    }
+
+    const cropBtn = document.getElementById('btn-circle-crop-p25');
+    if (cropBtn) {
+      cropBtn.textContent = 'Circle Crop: OFF';
+      cropBtn.classList.remove('active');
+    }
+
+    const bgRow = document.getElementById('frame-bg-row-p31');
+    if (bgRow) {
+      bgRow.querySelectorAll('button').forEach((b, idx) => {
+        b.classList.toggle('active', idx === 0);
+      });
+    }
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.transform = '';
+      el.style.borderRadius = '';
+      el.style.border = '';
+      el.style.opacity = '';
+      el.style.boxShadow = '';
+      el.style.padding = '';
+      el.style.backgroundColor = '';
+    });
+
+    const stage = document.querySelector('.editor-stage, .edit-preview-wrap, .edit-canvas-wrap');
+    if (stage) stage.style.boxShadow = '';
+  }
+
+  // 2. Show Photos & Videos count alongside Feed Count Badge
+  const origRenderFeedP32 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP32();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+    const countBadge = feedList.parentElement.querySelector('.feed-count-badge');
+    if (!countBadge) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    const photoCount = feedPosts.filter(p => p.type === 'image').length;
+    const videoCount = feedPosts.filter(p => p.type === 'video').length;
+    const currentText = countBadge.textContent || '';
+    if (!currentText.includes('Photos:')) {
+      countBadge.textContent = `${currentText} • Photos: ${photoCount} | Videos: ${videoCount}`;
+    }
+  };
+
+  renderAll();
+  /* === PART 33: COPY EDIT SUMMARY & HIDE/UNHIDE FEED POSTS === */
+
+  let hiddenPostIdsP33 = [];
+
+  // 1. Add Copy Edit Summary button inside Adjust Panel
+  const adjustPanelP33 = document.getElementById('panel-adjust');
+  if (adjustPanelP33 && !document.getElementById('copy-edit-summary-row-p33')) {
+    const sumRow = document.createElement('div');
+    sumRow.id = 'copy-edit-summary-row-p33';
+    sumRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    sumRow.innerHTML = `
+      <button class="filter-chip" id="btn-copy-summary-p33" style="flex:1;" onclick="copyCurrentEditSummaryP33()">Copy Edit Summary</button>
+    `;
+    adjustPanelP33.insertBefore(sumRow, adjustPanelP33.lastElementChild);
+  }
+
+  function copyCurrentEditSummaryP33() {
+    const parts = [];
+    if (typeof glowPx !== 'undefined' && glowPx > 0) parts.push(`Glow:${glowPx}px`);
+    if (typeof skewDeg !== 'undefined' && skewDeg !== 0) parts.push(`SkewX:${skewDeg}°`);
+    if (typeof skewYDeg !== 'undefined' && skewYDeg !== 0) parts.push(`SkewY:${skewYDeg}°`);
+    if (typeof scaleXPct !== 'undefined' && scaleXPct !== 100) parts.push(`ScaleX:${scaleXPct}%`);
+    if (typeof scaleYPct !== 'undefined' && scaleYPct !== 100) parts.push(`ScaleY:${scaleYPct}%`);
+    if (typeof flipYP24 !== 'undefined' && flipYP24 === -1) parts.push('FlipY:ON');
+    if (typeof circleCropP25 !== 'undefined' && circleCropP25) parts.push('Circle:ON');
+    if (typeof borderPxP26 !== 'undefined' && borderPxP26 > 0) parts.push(`Border:${borderPxP26}px`);
+    if (typeof radiusPxP27 !== 'undefined' && radiusPxP27 > 0) parts.push(`Radius:${radiusPxP27}px`);
+    if (typeof opacityPctP28 !== 'undefined' && opacityPctP28 < 100) parts.push(`Opacity:${opacityPctP28}%`);
+    if (typeof vignettePctP29 !== 'undefined' && vignettePctP29 > 0) parts.push(`Vignette:${vignettePctP29}%`);
+    if (typeof paddingPxP30 !== 'undefined' && paddingPxP30 > 0) parts.push(`Padding:${paddingPxP30}px`);
+    if (typeof frameBgColorP31 !== 'undefined' && frameBgColorP31) parts.push(`BG:${frameBgColorP31}`);
+
+    const summaryText = parts.length ? parts.join(' | ') : 'Default (No extra edits)';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(summaryText).catch(() => {});
+    }
+    const btn = document.getElementById('btn-copy-summary-p33');
+    if (btn) {
+      const oldTxt = btn.textContent;
+      btn.textContent = `Copied: ${summaryText}`;
+      setTimeout(() => {
+        btn.textContent = oldTxt;
+      }, 1800);
+    }
+  }
+
+  // 2. Add Hide Post button on Feed Cards & Unhide All button on Feed
+  const origRenderFeedP33 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP33();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    const cards = Array.from(feedList.querySelectorAll('.post-card'));
+
+    cards.forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      const header = card.querySelector('.post-header');
+      if (header && !header.querySelector('.hide-post-btn-p33')) {
+        const hideBtn = document.createElement('button');
+        hideBtn.className = 'icon-btn hide-post-btn-p33';
+        hideBtn.title = 'Hide Post';
+        hideBtn.style.cssText = 'color:var(--muted); font-size:12px; margin-right:4px;';
+        hideBtn.innerHTML = '<i class="fa-regular fa-eye-slash"></i>';
+        hideBtn.onclick = () => {
+          if (!hiddenPostIdsP33.includes(p.id)) {
+            hiddenPostIdsP33.push(p.id);
+            renderFeed();
+          }
+        };
+        const editBtn = header.querySelector('.edit-cap-btn-p28');
+        const dupBtn = header.querySelector('.dup-post-btn-p27');
+        const pinBtn = header.querySelector('.pin-top-btn-p26');
+        const delBtn = header.querySelector('.del-post-btn');
+        const anchor = editBtn || dupBtn || pinBtn || delBtn;
+        if (anchor) {
+          header.insertBefore(hideBtn, anchor);
+        } else {
+          header.appendChild(hideBtn);
+        }
+      }
+
+      if (hiddenPostIdsP33.includes(p.id)) {
+        card.style.display = 'none';
+      }
+    });
+
+    let unhideBtn = document.getElementById('unhide-posts-btn-p33');
+    if (hiddenPostIdsP33.length > 0) {
+      if (!unhideBtn) {
+        unhideBtn = document.createElement('button');
+        unhideBtn.id = 'unhide-posts-btn-p33';
+        unhideBtn.className = 'filter-chip active';
+        unhideBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+        unhideBtn.onclick = () => {
+          hiddenPostIdsP33 = [];
+          renderFeed();
+        };
+        const sortBtn = document.getElementById('feed-sort-btn-p25');
+        if (sortBtn && sortBtn.parentElement) {
+          sortBtn.parentElement.insertBefore(unhideBtn, sortBtn.nextSibling);
+        } else {
+          feedList.parentElement.insertBefore(unhideBtn, feedList);
+        }
+      }
+      unhideBtn.style.display = '';
+      unhideBtn.textContent = `Unhide (${hiddenPostIdsP33.length})`;
+    } else if (unhideBtn) {
+      unhideBtn.style.display = 'none';
+    }
+  };
+
+  renderAll();
+  /* === PART 34: HORIZONTAL FLIP BUTTON & COPY POST TEXT === */
+
+  let flipXP34 = 1;
+
+  // 1. Add Flip Horizontal button inside Adjust Panel
+  const adjustPanelP34 = document.getElementById('panel-adjust');
+  if (adjustPanelP34 && !document.getElementById('flip-x-row-p34')) {
+    const flipXRow = document.createElement('div');
+    flipXRow.id = 'flip-x-row-p34';
+    flipXRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    flipXRow.innerHTML = `
+      <button class="filter-chip" id="btn-flip-x-p34" style="flex:1;" onclick="toggleFlipHorizontalP34()">Flip Horizontal: OFF</button>
+    `;
+    adjustPanelP34.insertBefore(flipXRow, adjustPanelP34.lastElementChild);
+  }
+
+  function applyFlipHorizontalP34() {
+    const btn = document.getElementById('btn-flip-x-p34');
+    if (btn) {
+      btn.textContent = flipXP34 === -1 ? 'Flip Horizontal: ON' : 'Flip Horizontal: OFF';
+      btn.classList.toggle('active', flipXP34 === -1);
+    }
+    const sx = ((typeof scaleXPct !== 'undefined' ? scaleXPct : 100) / 100);
+    const sy = ((typeof scaleYPct !== 'undefined' ? scaleYPct : 100) / 100);
+    const skx = typeof skewDeg !== 'undefined' ? skewDeg : 0;
+    const sky = typeof skewYDeg !== 'undefined' ? skewYDeg : 0;
+    const z = typeof zoomLevel !== 'undefined' ? zoomLevel : 1;
+    const r = typeof rotDeg !== 'undefined' ? rotDeg : 0;
+    const fy = (typeof flipYP24 !== 'undefined' ? flipYP24 : 1) * sy;
+    const fx = flipXP34 * sx;
+
+    const transformVal = `rotate(${r}deg) scale(${fx}, ${fy}) scale(${z}) skewX(${skx}deg) skewY(${sky}deg)`;
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.transform = transformVal;
+    if (vid) vid.style.transform = transformVal;
+  }
+
+  function toggleFlipHorizontalP34() {
+    flipXP34 = flipXP34 === 1 ? -1 : 1;
+    applyFlipHorizontalP34();
+  }
+
+  const origOpenEditorP34 = openEditor;
+  openEditor = function(type, src) {
+    flipXP34 = 1;
+    origOpenEditorP34(type, src);
+    applyFlipHorizontalP34();
+  };
+
+  const origPublishContentP34 = publishContent;
+  publishContent = function() {
+    const savedFlipX = flipXP34;
+    origPublishContentP34();
+    if (camTarget !== 'story' && state.posts.length && savedFlipX === -1) {
+      state.posts[0].flipX = -1;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Flip X & Add Copy Caption button on Feed Posts
+  const origRenderFeedP34 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP34();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.flipX === -1) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          const cur = mediaEl.style.transform || '';
+          if (!cur.includes('scaleX(-1)') && !cur.includes('scale(-1')) {
+            mediaEl.style.transform = `${cur} scaleX(-1)`.trim();
+          }
+        }
+      }
+
+      const header = card.querySelector('.post-header');
+      if (header && !header.querySelector('.copy-cap-btn-p34')) {
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'icon-btn copy-cap-btn-p34';
+        copyBtn.title = 'Copy Caption';
+        copyBtn.style.cssText = 'color:var(--muted); font-size:12px; margin-right:4px;';
+        copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+        copyBtn.onclick = () => {
+          const textToCopy = p.caption || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(textToCopy).catch(() => {});
+          }
+          copyBtn.style.color = '#ff8c00';
+          setTimeout(() => {
+            copyBtn.style.color = 'var(--muted)';
+          }, 1200);
+        };
+        const hideBtn = header.querySelector('.hide-post-btn-p33');
+        const editBtn = header.querySelector('.edit-cap-btn-p28');
+        const dupBtn = header.querySelector('.dup-post-btn-p27');
+        const pinBtn = header.querySelector('.pin-top-btn-p26');
+        const delBtn = header.querySelector('.del-post-btn');
+        const anchor = hideBtn || editBtn || dupBtn || pinBtn || delBtn;
+        if (anchor) {
+          header.insertBefore(copyBtn, anchor);
+        } else {
+          header.appendChild(copyBtn);
+        }
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 35: ROTATE +90 BUTTON & SCROLL TO TOP === */
+
+  let rot90DegP35 = 0;
+
+  // 1. Add Rotate +90° button inside Adjust Panel
+  const adjustPanelP35 = document.getElementById('panel-adjust');
+  if (adjustPanelP35 && !document.getElementById('rot90-row-p35')) {
+    const rotRow = document.createElement('div');
+    rotRow.id = 'rot90-row-p35';
+    rotRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+    rotRow.innerHTML = `
+      <button class="filter-chip" id="btn-rot90-p35" style="flex:1;" onclick="rotateMedia90P35()">Rotate +90° (0°)</button>
+    `;
+    adjustPanelP35.insertBefore(rotRow, adjustPanelP35.lastElementChild);
+  }
+
+  function composeMediaTransformP35(extraRot) {
+    const r = extraRot !== undefined ? extraRot : rot90DegP35;
+    const sx = ((typeof scaleXPct !== 'undefined' ? scaleXPct : 100) / 100);
+    const sy = ((typeof scaleYPct !== 'undefined' ? scaleYPct : 100) / 100);
+    const skx = typeof skewDeg !== 'undefined' ? skewDeg : 0;
+    const sky = typeof skewYDeg !== 'undefined' ? skewYDeg : 0;
+    const z = typeof zoomLevel !== 'undefined' ? zoomLevel : 1;
+    const fx = (typeof flipXP34 !== 'undefined' ? flipXP34 : 1) * sx;
+    const fy = (typeof flipYP24 !== 'undefined' ? flipYP24 : 1) * sy;
+    return `rotate(${r}deg) scale(${fx}, ${fy}) scale(${z}) skewX(${skx}deg) skewY(${sky}deg)`;
+  }
+
+  function rotateMedia90P35() {
+    rot90DegP35 = (rot90DegP35 + 90) % 360;
+    const btn = document.getElementById('btn-rot90-p35');
+    if (btn) {
+      btn.textContent = `Rotate +90° (${rot90DegP35}°)`;
+      btn.classList.toggle('active', rot90DegP35 !== 0);
+    }
+    const transformVal = composeMediaTransformP35(rot90DegP35);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.transform = transformVal;
+    if (vid) vid.style.transform = transformVal;
+  }
+
+  const origOpenEditorP35 = openEditor;
+  openEditor = function(type, src) {
+    rot90DegP35 = 0;
+    const btn = document.getElementById('btn-rot90-p35');
+    if (btn) {
+      btn.textContent = 'Rotate +90° (0°)';
+      btn.classList.remove('active');
+    }
+    origOpenEditorP35(type, src);
+  };
+
+  const origPublishContentP35 = publishContent;
+  publishContent = function() {
+    const savedRot = rot90DegP35;
+    origPublishContentP35();
+    if (camTarget !== 'story' && state.posts.length && savedRot !== 0) {
+      state.posts[0].rot90Deg = savedRot;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Rotation & Add Scroll-to-Top button on Feed
+  const origRenderFeedP35 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP35();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.rot90Deg) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const cur = mediaEl.style.transform || '';
+        if (!cur.includes('rotate(')) {
+          mediaEl.style.transform = `${cur} rotate(${p.rot90Deg}deg)`.trim();
+        }
+      }
+    });
+
+    let topBtn = document.getElementById('feed-scroll-top-p35');
+    if (!topBtn) {
+      topBtn = document.createElement('button');
+      topBtn.id = 'feed-scroll-top-p35';
+      topBtn.className = 'filter-chip';
+      topBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      topBtn.textContent = 'Top ↑';
+      topBtn.onclick = () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        feedList.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      const sortBtn = document.getElementById('feed-sort-btn-p25');
+      if (sortBtn && sortBtn.parentElement) {
+        sortBtn.parentElement.insertBefore(topBtn, sortBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(topBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
+  /* === PART 36: ZOOM SLIDER & QUICK HASHTAG FILTER === */
+
+  let zoomPctP36 = 100;
+
+  // 1. Add Zoom Slider inside Adjust Panel
+  const adjustPanelP36 = document.getElementById('panel-adjust');
+  if (adjustPanelP36 && !document.getElementById('zoom-slider-row-p36')) {
+    const zoomRow = document.createElement('div');
+    zoomRow.id = 'zoom-slider-row-p36';
+    zoomRow.className = 'slider-row';
+    zoomRow.innerHTML = `
+      <span>Zoom</span>
+      <input type="range" id="adj-zoom-p36" min="100" max="200" value="100" oninput="applyMediaZoomP36(this.value)">
+      <span id="val-zoom-p36">100%</span>
+    `;
+    adjustPanelP36.insertBefore(zoomRow, adjustPanelP36.lastElementChild);
+  }
+
+  function applyMediaZoomP36(val) {
+    zoomPctP36 = Math.min(200, Math.max(100, parseInt(val, 10) || 100));
+    const lbl = document.getElementById('val-zoom-p36');
+    if (lbl) lbl.textContent = `${zoomPctP36}%`;
+
+    const z = zoomPctP36 / 100;
+    const r = typeof rot90DegP35 !== 'undefined' ? rot90DegP35 : (typeof rotDeg !== 'undefined' ? rotDeg : 0);
+    const sx = ((typeof scaleXPct !== 'undefined' ? scaleXPct : 100) / 100);
+    const sy = ((typeof scaleYPct !== 'undefined' ? scaleYPct : 100) / 100);
+    const skx = typeof skewDeg !== 'undefined' ? skewDeg : 0;
+    const sky = typeof skewYDeg !== 'undefined' ? skewYDeg : 0;
+    const fx = (typeof flipXP34 !== 'undefined' ? flipXP34 : 1) * sx;
+    const fy = (typeof flipYP24 !== 'undefined' ? flipYP24 : 1) * sy;
+
+    const transformVal = `rotate(${r}deg) scale(${fx}, ${fy}) scale(${z}) skewX(${skx}deg) skewY(${sky}deg)`;
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    if (img) img.style.transform = transformVal;
+    if (vid) vid.style.transform = transformVal;
+  }
+
+  const origOpenEditorP36 = openEditor;
+  openEditor = function(type, src) {
+    zoomPctP36 = 100;
+    const zSlider = document.getElementById('adj-zoom-p36');
+    const zVal = document.getElementById('val-zoom-p36');
+    if (zSlider) zSlider.value = 100;
+    if (zVal) zVal.textContent = '100%';
+    origOpenEditorP36(type, src);
+  };
+
+  const origPublishContentP36 = publishContent;
+  publishContent = function() {
+    const savedZoom = zoomPctP36;
+    origPublishContentP36();
+    if (camTarget !== 'story' && state.posts.length && savedZoom > 100) {
+      state.posts[0].zoomPct = savedZoom;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Zoom & Add Quick '#' Filter button next to Search
+  const origRenderFeedP36 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP36();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.zoomPct || p.zoomPct <= 100) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const cur = mediaEl.style.transform || '';
+        const zFactor = (p.zoomPct / 100).toFixed(2);
+        if (!cur.includes(`scale(${zFactor})`)) {
+          mediaEl.style.transform = `${cur} scale(${zFactor})`.trim();
+        }
+      }
+    });
+
+    const searchWrap = feedList.parentElement.querySelector('.feed-search-wrap-p29');
+    if (searchWrap && !searchWrap.querySelector('#hashtag-quick-btn-p36')) {
+      const hashBtn = document.createElement('button');
+      hashBtn.id = 'hashtag-quick-btn-p36';
+      hashBtn.className = 'filter-chip';
+      hashBtn.title = 'Filter Hashtag Posts';
+      hashBtn.style.cssText = 'white:nowrap; font-size:12px; padding:7px 10px;';
+      hashBtn.textContent = '#';
+      hashBtn.onclick = () => {
+        const inp = document.getElementById('feed-search-input-p29');
+        if (typeof feedSearchQueryP29 !== 'undefined') {
+          feedSearchQueryP29 = feedSearchQueryP29 === '#' ? '' : '#';
+          if (inp) inp.value = feedSearchQueryP29;
+          renderFeed();
+        }
+      };
+      const resetBtn = searchWrap.querySelector('#reset-feed-filters-p30');
+      if (resetBtn) {
+        searchWrap.insertBefore(hashBtn, resetBtn);
+      } else {
+        searchWrap.appendChild(hashBtn);
+      }
+    }
+  };
+
+  renderAll();
+  /* === PART 37: SOFT BLUR SLIDER & POST MEDIA TYPE TAG === */
+
+  let blurPxP37 = 0;
+
+  // 1. Add Blur Slider inside Adjust Panel
+  const adjustPanelP37 = document.getElementById('panel-adjust');
+  if (adjustPanelP37 && !document.getElementById('blur-slider-row-p37')) {
+    const blurRow = document.createElement('div');
+    blurRow.id = 'blur-slider-row-p37';
+    blurRow.className = 'slider-row';
+    blurRow.innerHTML = `
+      <span>Blur</span>
+      <input type="range" id="adj-blur-p37" min="0" max="8" step="0.5" value="0" oninput="applyMediaBlurP37(this.value)">
+      <span id="val-blur-p37">0px</span>
+    `;
+    adjustPanelP37.insertBefore(blurRow, adjustPanelP37.lastElementChild);
+  }
+
+  function applyMediaBlurP37(val) {
+    blurPxP37 = Math.min(8, Math.max(0, parseFloat(val) || 0));
+    const lbl = document.getElementById('val-blur-p37');
+    if (lbl) lbl.textContent = `${blurPxP37}px`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/blur\([^)]*\)/g, '').trim();
+      el.style.filter = blurPxP37 > 0 ? `${baseFilter} blur(${blurPxP37}px)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP37 = openEditor;
+  openEditor = function(type, src) {
+    blurPxP37 = 0;
+    const bSlider = document.getElementById('adj-blur-p37');
+    const bVal = document.getElementById('val-blur-p37');
+    if (bSlider) bSlider.value = 0;
+    if (bVal) bVal.textContent = '0px';
+    origOpenEditorP37(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/blur\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP37 = publishContent;
+  publishContent = function() {
+    const savedBlur = blurPxP37;
+    origPublishContentP37();
+    if (camTarget !== 'story' && state.posts.length && savedBlur > 0) {
+      state.posts[0].blurPx = savedBlur;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Blur & Show IMG/VID Badge on Feed Posts
+  const origRenderFeedP37 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP37();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.blurPx > 0) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          const curFilter = (mediaEl.style.filter || '').replace(/blur\([^)]*\)/g, '').trim();
+          mediaEl.style.filter = `${curFilter} blur(${p.blurPx}px)`.trim();
+        }
+      }
+
+      const header = card.querySelector('.post-header');
+      if (header && !header.querySelector('.media-type-badge-p37')) {
+        const badge = document.createElement('span');
+        badge.className = 'media-type-badge-p37';
+        const isVid = p.type === 'video';
+        badge.textContent = isVid ? 'VID' : 'IMG';
+        badge.style.cssText = 'font-size:10px; font-weight:600; padding:2px 6px; border-radius:6px; margin-right:6px; background:rgba(255,140,0,0.14); color:#ff8c00; border:1px solid rgba(255,140,0,0.35);';
+        const copyBtn = header.querySelector('.copy-cap-btn-p34');
+        const hideBtn = header.querySelector('.hide-post-btn-p33');
+        const editBtn = header.querySelector('.edit-cap-btn-p28');
+        const dupBtn = header.querySelector('.dup-post-btn-p27');
+        const pinBtn = header.querySelector('.pin-top-btn-p26');
+        const delBtn = header.querySelector('.del-post-btn');
+        const anchor = copyBtn || hideBtn || editBtn || dupBtn || pinBtn || delBtn;
+        if (anchor) {
+          header.insertBefore(badge, anchor);
+        } else {
+          header.appendChild(badge);
+        }
+      }
+    });
+  };
+
+  renderAll();
+  /* === PART 38: HUE ROTATE SLIDER & RANDOM POST JUMP === */
+
+  let hueDegP38 = 0;
+
+  // 1. Add Hue Shift Slider inside Adjust Panel
+  const adjustPanelP38 = document.getElementById('panel-adjust');
+  if (adjustPanelP38 && !document.getElementById('hue-slider-row-p38')) {
+    const hueRow = document.createElement('div');
+    hueRow.id = 'hue-slider-row-p38';
+    hueRow.className = 'slider-row';
+    hueRow.innerHTML = `
+      <span>Hue</span>
+      <input type="range" id="adj-hue-p38" min="0" max="360" step="5" value="0" oninput="applyMediaHueP38(this.value)">
+      <span id="val-hue-p38">0°</span>
+    `;
+    adjustPanelP38.insertBefore(hueRow, adjustPanelP38.lastElementChild);
+  }
+
+  function applyMediaHueP38(val) {
+    hueDegP38 = Math.min(360, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-hue-p38');
+    if (lbl) lbl.textContent = `${hueDegP38}°`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/hue-rotate\([^)]*\)/g, '').trim();
+      el.style.filter = hueDegP38 > 0 ? `${baseFilter} hue-rotate(${hueDegP38}deg)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP38 = openEditor;
+  openEditor = function(type, src) {
+    hueDegP38 = 0;
+    const hSlider = document.getElementById('adj-hue-p38');
+    const hVal = document.getElementById('val-hue-p38');
+    if (hSlider) hSlider.value = 0;
+    if (hVal) hVal.textContent = '0°';
+    origOpenEditorP38(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/hue-rotate\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP38 = publishContent;
+  publishContent = function() {
+    const savedHue = hueDegP38;
+    origPublishContentP38();
+    if (camTarget !== 'story' && state.posts.length && savedHue > 0) {
+      state.posts[0].hueDeg = savedHue;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Hue & Add Random Post Jump button on Feed
+  const origRenderFeedP38 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP38();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    const cards = Array.from(feedList.querySelectorAll('.post-card'));
+
+    cards.forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.hueDeg) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const curFilter = (mediaEl.style.filter || '').replace(/hue-rotate\([^)]*\)/g, '').trim();
+        mediaEl.style.filter = `${curFilter} hue-rotate(${p.hueDeg}deg)`.trim();
+      }
+    });
+
+    let randBtn = document.getElementById('feed-random-jump-p38');
+    if (!randBtn) {
+      randBtn = document.createElement('button');
+      randBtn.id = 'feed-random-jump-p38';
+      randBtn.className = 'filter-chip';
+      randBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      randBtn.textContent = 'Random 🎲';
+      randBtn.onclick = () => {
+        const visibleCards = Array.from(feedList.querySelectorAll('.post-card')).filter(c => c.style.display !== 'none');
+        if (!visibleCards.length) return;
+        const pick = visibleCards[Math.floor(Math.random() * visibleCards.length)];
+        pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        pick.style.outline = '2px solid #ff8c00';
+        setTimeout(() => {
+          pick.style.outline = '';
+        }, 1200);
+      };
+      const topBtn = document.getElementById('feed-scroll-top-p35');
+      if (topBtn && topBtn.parentElement) {
+        topBtn.parentElement.insertBefore(randBtn, topBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(randBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
+  /* === PART 39: SATURATION SLIDER & CAPTION WORD COUNT === */
+
+  let satPctP39 = 100;
+
+  // 1. Add Saturation Slider inside Adjust Panel
+  const adjustPanelP39 = document.getElementById('panel-adjust');
+  if (adjustPanelP39 && !document.getElementById('sat-slider-row-p39')) {
+    const satRow = document.createElement('div');
+    satRow.id = 'sat-slider-row-p39';
+    satRow.className = 'slider-row';
+    satRow.innerHTML = `
+      <span>Saturation</span>
+      <input type="range" id="adj-sat-p39" min="0" max="200" step="5" value="100" oninput="applyMediaSaturationP39(this.value)">
+      <span id="val-sat-p39">100%</span>
+    `;
+    adjustPanelP39.insertBefore(satRow, adjustPanelP39.lastElementChild);
+  }
+
+  function applyMediaSaturationP39(val) {
+    satPctP39 = Math.min(200, Math.max(0, parseInt(val, 10) || 100));
+    const lbl = document.getElementById('val-sat-p39');
+    if (lbl) lbl.textContent = `${satPctP39}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/saturate\([^)]*\)/g, '').trim();
+      el.style.filter = satPctP39 !== 100 ? `${baseFilter} saturate(${satPctP39}%)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP39 = openEditor;
+  openEditor = function(type, src) {
+    satPctP39 = 100;
+    const sSlider = document.getElementById('adj-sat-p39');
+    const sVal = document.getElementById('val-sat-p39');
+    if (sSlider) sSlider.value = 100;
+    if (sVal) sVal.textContent = '100%';
+    origOpenEditorP39(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/saturate\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP39 = publishContent;
+  publishContent = function() {
+    const savedSat = satPctP39;
+    origPublishContentP39();
+    if (camTarget !== 'story' && state.posts.length && savedSat !== 100) {
+      state.posts[0].satPct = savedSat;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Saturation & Show Word Count on Feed Posts
+  const origRenderFeedP39 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP39();
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.satPct !== undefined && p.satPct !== 100) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          const curFilter = (mediaEl.style.filter || '').replace(/saturate\([^)]*\)/g, '').trim();
+          mediaEl.style.filter = `${curFilter} saturate(${p.satPct}%)`.trim();
+        }
+      }
+
+      const capEl = card.querySelector('.post-caption, .caption-text, p');
+      if (capEl && !capEl.querySelector('.cap-words-p39')) {
+        const wordsSpan = document.createElement('span');
+        wordsSpan.className = 'cap-words-p39';
+        wordsSpan.style.cssText = 'font-size:10px; color:var(--muted); margin-left:4px;';
+        const cleanTxt = (p.caption || '').trim();
+        const wordCount = cleanTxt ? cleanTxt.split(/\s+/).length : 0;
+        wordsSpan.textContent = `• ${wordCount}w`;
+        capEl.appendChild(wordsSpan);
+      }
+    });
+  };
+
+  renderAll();
+    /* === PART 40: CONTRAST SLIDER & FEED SHUFFLE BUTTON === */
+
+  let contrastPctP40 = 100;
+
+  // 1. Add Contrast Slider inside Adjust Panel
+  const adjustPanelP40 = document.getElementById('panel-adjust');
+  if (adjustPanelP40 && !document.getElementById('contrast-slider-row-p40')) {
+    const conRow = document.createElement('div');
+    conRow.id = 'contrast-slider-row-p40';
+    conRow.className = 'slider-row';
+    conRow.innerHTML = `
+      <span>Contrast</span>
+      <input type="range" id="adj-contrast-p40" min="50" max="150" step="5" value="100" oninput="applyMediaContrastP40(this.value)">
+      <span id="val-contrast-p40">100%</span>
+    `;
+    adjustPanelP40.insertBefore(conRow, adjustPanelP40.lastElementChild);
+  }
+
+  function applyMediaContrastP40(val) {
+    contrastPctP40 = Math.min(150, Math.max(50, parseInt(val, 10) || 100));
+    const lbl = document.getElementById('val-contrast-p40');
+    if (lbl) lbl.textContent = `${contrastPctP40}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/contrast\([^)]*\)/g, '').trim();
+      el.style.filter = contrastPctP40 !== 100 ? `${baseFilter} contrast(${contrastPctP40}%)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP40 = openEditor;
+  openEditor = function(type, src) {
+    contrastPctP40 = 100;
+    const cSlider = document.getElementById('adj-contrast-p40');
+    const cVal = document.getElementById('val-contrast-p40');
+    if (cSlider) cSlider.value = 100;
+    if (cVal) cVal.textContent = '100%';
+    origOpenEditorP40(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/contrast\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP40 = publishContent;
+  publishContent = function() {
+    const savedContrast = contrastPctP40;
+    origPublishContentP40();
+    if (camTarget !== 'story' && state.posts.length && savedContrast !== 100) {
+      state.posts[0].contrastPct = savedContrast;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Contrast & Add Shuffle Button on Feed
+  const origRenderFeedP40 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP40();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || p.contrastPct === undefined || p.contrastPct === 100) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const curFilter = (mediaEl.style.filter || '').replace(/contrast\([^)]*\)/g, '').trim();
+        mediaEl.style.filter = `${curFilter} contrast(${p.contrastPct}%)`.trim();
+      }
+    });
+
+    let shufBtn = document.getElementById('feed-shuffle-btn-p40');
+    if (!shufBtn) {
+      shufBtn = document.createElement('button');
+      shufBtn.id = 'feed-shuffle-btn-p40';
+      shufBtn.className = 'filter-chip';
+      shufBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      shufBtn.textContent = 'Shuffle 🔀';
+      shufBtn.onclick = () => {
+        for (let i = state.posts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.posts[i], state.posts[j]] = [state.posts[j], state.posts[i]];
+        }
+        renderFeed();
+      };
+      const randBtn = document.getElementById('feed-random-jump-p38');
+      if (randBtn && randBtn.parentElement) {
+        randBtn.parentElement.insertBefore(shufBtn, randBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(shufBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
+</script>
+</body>
+</html>
+
 
