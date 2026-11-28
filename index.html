@@ -5223,9 +5223,135 @@
   };
 
   renderAll();
+    /* === PART 45: DROP SHADOW SLIDER & CAPTION PRESENCE FILTER === */
+
+  let shadowPxP45 = 0;
+  let captionFilterModeP45 = 'all'; // 'all' | 'has_cap' | 'no_cap'
+
+  // 1. Add Drop Shadow Slider inside Adjust Panel
+  const adjustPanelP45 = document.getElementById('panel-adjust');
+  if (adjustPanelP45 && !document.getElementById('shadow-slider-row-p45')) {
+    const shRow = document.createElement('div');
+    shRow.id = 'shadow-slider-row-p45';
+    shRow.className = 'slider-row';
+    shRow.innerHTML = `
+      <span>Shadow</span>
+      <input type="range" id="adj-shadow-p45" min="0" max="20" step="2" value="0" oninput="applyMediaShadowP45(this.value)">
+      <span id="val-shadow-p45">0px</span>
+    `;
+    adjustPanelP45.insertBefore(shRow, adjustPanelP45.lastElementChild);
+  }
+
+  function applyMediaShadowP45(val) {
+    shadowPxP45 = Math.min(20, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-shadow-p45');
+    if (lbl) lbl.textContent = `${shadowPxP45}px`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    const shadowVal = shadowPxP45 > 0 ? `0 ${Math.ceil(shadowPxP45 / 2)}px ${shadowPxP45}px rgba(0,0,0,0.65)` : '';
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.boxShadow = shadowVal;
+    });
+  }
+
+  const origOpenEditorP45 = openEditor;
+  openEditor = function(type, src) {
+    shadowPxP45 = 0;
+    const sSlider = document.getElementById('adj-shadow-p45');
+    const sVal = document.getElementById('val-shadow-p45');
+    if (sSlider) sSlider.value = 0;
+    if (sVal) sVal.textContent = '0px';
+    origOpenEditorP45(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.boxShadow = '';
+    });
+  };
+
+  const origPublishContentP45 = publishContent;
+  publishContent = function() {
+    const savedShadow = shadowPxP45;
+    origPublishContentP45();
+    if (camTarget !== 'story' && state.posts.length && savedShadow > 0) {
+      state.posts[0].shadowPx = savedShadow;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Shadow & Add Caption Filter Cycle Button
+  const origRenderFeedP45 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP45();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let capModeBtn = document.getElementById('feed-cap-filter-p45');
+    if (!capModeBtn) {
+      capModeBtn = document.createElement('button');
+      capModeBtn.id = 'feed-cap-filter-p45';
+      capModeBtn.className = 'filter-chip';
+      capModeBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      capModeBtn.onclick = () => {
+        if (captionFilterModeP45 === 'all') captionFilterModeP45 = 'has_cap';
+        else if (captionFilterModeP45 === 'has_cap') captionFilterModeP45 = 'no_cap';
+        else captionFilterModeP45 = 'all';
+        renderFeed();
+      };
+      const revBtn = document.getElementById('feed-reverse-btn-p44');
+      if (revBtn && revBtn.parentElement) {
+        revBtn.parentElement.insertBefore(capModeBtn, revBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(capModeBtn, feedList);
+      }
+    }
+
+    capModeBtn.textContent =
+      captionFilterModeP45 === 'has_cap'
+        ? 'Cap: With Text'
+        : captionFilterModeP45 === 'no_cap'
+          ? 'Cap: Empty'
+          : 'Cap: All';
+    capModeBtn.classList.toggle('active', captionFilterModeP45 !== 'all');
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visAfterCap = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.shadowPx > 0) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          mediaEl.style.boxShadow = `0 ${Math.ceil(p.shadowPx / 2)}px ${p.shadowPx}px rgba(0,0,0,0.65)`;
+        }
+      }
+
+      const hasText = Boolean((p.caption || '').trim());
+      if (card.style.display !== 'none') {
+        if (captionFilterModeP45 === 'has_cap' && !hasText) {
+          card.style.display = 'none';
+        } else if (captionFilterModeP45 === 'no_cap' && hasText) {
+          card.style.display = 'none';
+        }
+      }
+
+      if (card.style.display !== 'none') {
+        visAfterCap++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visAfterCap})`;
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
-
 
 
