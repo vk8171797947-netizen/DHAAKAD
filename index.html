@@ -4924,5 +4924,308 @@
   };
 
   renderAll();
+    /* === PART 42: SEPIA SLIDER & FEED FILTER STATUS BADGE === */
+
+  let sepiaPctP42 = 0;
+
+  // 1. Add Sepia Slider inside Adjust Panel
+  const adjustPanelP42 = document.getElementById('panel-adjust');
+  if (adjustPanelP42 && !document.getElementById('sepia-slider-row-p42')) {
+    const sepiaRow = document.createElement('div');
+    sepiaRow.id = 'sepia-slider-row-p42';
+    sepiaRow.className = 'slider-row';
+    sepiaRow.innerHTML = `
+      <span>Sepia</span>
+      <input type="range" id="adj-sepia-p42" min="0" max="100" step="5" value="0" oninput="applyMediaSepiaP42(this.value)">
+      <span id="val-sepia-p42">0%</span>
+    `;
+    adjustPanelP42.insertBefore(sepiaRow, adjustPanelP42.lastElementChild);
+  }
+
+  function applyMediaSepiaP42(val) {
+    sepiaPctP42 = Math.min(100, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-sepia-p42');
+    if (lbl) lbl.textContent = `${sepiaPctP42}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/sepia\([^)]*\)/g, '').trim();
+      el.style.filter = sepiaPctP42 > 0 ? `${baseFilter} sepia(${sepiaPctP42}%)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP42 = openEditor;
+  openEditor = function(type, src) {
+    sepiaPctP42 = 0;
+    const sSlider = document.getElementById('adj-sepia-p42');
+    const sVal = document.getElementById('val-sepia-p42');
+    if (sSlider) sSlider.value = 0;
+    if (sVal) sVal.textContent = '0%';
+    origOpenEditorP42(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/sepia\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP42 = publishContent;
+  publishContent = function() {
+    const savedSepia = sepiaPctP42;
+    origPublishContentP42();
+    if (camTarget !== 'story' && state.posts.length && savedSepia > 0) {
+      state.posts[0].sepiaPct = savedSepia;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Sepia & Show Feed Filter Status Badge
+  const origRenderFeedP42 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP42();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.sepiaPct) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const curFilter = (mediaEl.style.filter || '').replace(/sepia\([^)]*\)/g, '').trim();
+        mediaEl.style.filter = `${curFilter} sepia(${p.sepiaPct}%)`.trim();
+      }
+    });
+
+    let statusPill = document.getElementById('feed-filter-status-p42');
+    if (!statusPill) {
+      statusPill = document.createElement('span');
+      statusPill.id = 'feed-filter-status-p42';
+      statusPill.style.cssText = 'font-size:10px; color:#ff8c00; margin-left:6px; font-weight:600;';
+      const copyAllBtn = document.getElementById('feed-copy-captions-p41');
+      if (copyAllBtn && copyAllBtn.parentElement) {
+        copyAllBtn.parentElement.insertBefore(statusPill, copyAllBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(statusPill, feedList);
+      }
+    }
+
+    const q = typeof feedSearchQueryP29 !== 'undefined' ? feedSearchQueryP29.trim() : '';
+    const mFilter = typeof feedMediaFilterP24 !== 'undefined' ? feedMediaFilterP24 : 'all';
+    const hiddenCnt = typeof hiddenPostIdsP33 !== 'undefined' ? hiddenPostIdsP33.length : 0;
+    const tags = [];
+    if (q) tags.push(`Search: "${q}"`);
+    if (mFilter !== 'all') tags.push(`Type: ${mFilter}`);
+    if (hiddenCnt > 0) tags.push(`Hidden: ${hiddenCnt}`);
+    statusPill.textContent = tags.length ? `[${tags.join(' • ')}]` : '[All Feed]';
+  };
+
+  renderAll();
+  /* === PART 43: GRAYSCALE SLIDER & VISIBLE POSTS COUNTER === */
+
+  let grayscalePctP43 = 0;
+
+  // 1. Add Grayscale Slider inside Adjust Panel
+  const adjustPanelP43 = document.getElementById('panel-adjust');
+  if (adjustPanelP43 && !document.getElementById('grayscale-slider-row-p43')) {
+    const grayRow = document.createElement('div');
+    grayRow.id = 'grayscale-slider-row-p43';
+    grayRow.className = 'slider-row';
+    grayRow.innerHTML = `
+      <span>Grayscale</span>
+      <input type="range" id="adj-grayscale-p43" min="0" max="100" step="5" value="0" oninput="applyMediaGrayscaleP43(this.value)">
+      <span id="val-grayscale-p43">0%</span>
+    `;
+    adjustPanelP43.insertBefore(grayRow, adjustPanelP43.lastElementChild);
+  }
+
+  function applyMediaGrayscaleP43(val) {
+    grayscalePctP43 = Math.min(100, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-grayscale-p43');
+    if (lbl) lbl.textContent = `${grayscalePctP43}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/grayscale\([^)]*\)/g, '').trim();
+      el.style.filter = grayscalePctP43 > 0 ? `${baseFilter} grayscale(${grayscalePctP43}%)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP43 = openEditor;
+  openEditor = function(type, src) {
+    grayscalePctP43 = 0;
+    const gSlider = document.getElementById('adj-grayscale-p43');
+    const gVal = document.getElementById('val-grayscale-p43');
+    if (gSlider) gSlider.value = 0;
+    if (gVal) gVal.textContent = '0%';
+    origOpenEditorP43(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/grayscale\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP43 = publishContent;
+  publishContent = function() {
+    const savedGray = grayscalePctP43;
+    origPublishContentP43();
+    if (camTarget !== 'story' && state.posts.length && savedGray > 0) {
+      state.posts[0].grayscalePct = savedGray;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Grayscale & Show Visible Posts Count on Feed
+  const origRenderFeedP43 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP43();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    const cards = Array.from(feedList.querySelectorAll('.post-card'));
+    let visibleCount = 0;
+
+    cards.forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.grayscalePct > 0) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          const curFilter = (mediaEl.style.filter || '').replace(/grayscale\([^)]*\)/g, '').trim();
+          mediaEl.style.filter = `${curFilter} grayscale(${p.grayscalePct}%)`.trim();
+        }
+      }
+
+      if (card.style.display !== 'none') {
+        visibleCount++;
+      }
+    });
+
+    let visBadge = document.getElementById('feed-visible-count-p43');
+    if (!visBadge) {
+      visBadge = document.createElement('span');
+      visBadge.id = 'feed-visible-count-p43';
+      visBadge.style.cssText = 'font-size:10px; color:var(--muted); margin-left:6px;';
+      const statusPill = document.getElementById('feed-filter-status-p42');
+      if (statusPill && statusPill.parentElement) {
+        statusPill.parentElement.insertBefore(visBadge, statusPill.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(visBadge, feedList);
+      }
+    }
+    visBadge.textContent = `(Showing ${visibleCount})`;
+  };
+
+  renderAll();
+  /* === PART 44: INVERT COLOR SLIDER & REVERSE FEED ORDER === */
+
+  let invertPctP44 = 0;
+
+  // 1. Add Invert Slider inside Adjust Panel
+  const adjustPanelP44 = document.getElementById('panel-adjust');
+  if (adjustPanelP44 && !document.getElementById('invert-slider-row-p44')) {
+    const invRow = document.createElement('div');
+    invRow.id = 'invert-slider-row-p44';
+    invRow.className = 'slider-row';
+    invRow.innerHTML = `
+      <span>Invert</span>
+      <input type="range" id="adj-invert-p44" min="0" max="100" step="5" value="0" oninput="applyMediaInvertP44(this.value)">
+      <span id="val-invert-p44">0%</span>
+    `;
+    adjustPanelP44.insertBefore(invRow, adjustPanelP44.lastElementChild);
+  }
+
+  function applyMediaInvertP44(val) {
+    invertPctP44 = Math.min(100, Math.max(0, parseInt(val, 10) || 0));
+    const lbl = document.getElementById('val-invert-p44');
+    if (lbl) lbl.textContent = `${invertPctP44}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      const baseFilter = (el.style.filter || '').replace(/invert\([^)]*\)/g, '').trim();
+      el.style.filter = invertPctP44 > 0 ? `${baseFilter} invert(${invertPctP44}%)`.trim() : baseFilter;
+    });
+  }
+
+  const origOpenEditorP44 = openEditor;
+  openEditor = function(type, src) {
+    invertPctP44 = 0;
+    const iSlider = document.getElementById('adj-invert-p44');
+    const iVal = document.getElementById('val-invert-p44');
+    if (iSlider) iSlider.value = 0;
+    if (iVal) iVal.textContent = '0%';
+    origOpenEditorP44(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.filter = (el.style.filter || '').replace(/invert\([^)]*\)/g, '').trim();
+    });
+  };
+
+  const origPublishContentP44 = publishContent;
+  publishContent = function() {
+    const savedInvert = invertPctP44;
+    origPublishContentP44();
+    if (camTarget !== 'story' && state.posts.length && savedInvert > 0) {
+      state.posts[0].invertPct = savedInvert;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Invert & Add Reverse Feed Button
+  const origRenderFeedP44 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP44();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p || !p.invertPct) return;
+      const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+      if (mediaEl) {
+        const curFilter = (mediaEl.style.filter || '').replace(/invert\([^)]*\)/g, '').trim();
+        mediaEl.style.filter = `${curFilter} invert(${p.invertPct}%)`.trim();
+      }
+    });
+
+    let revBtn = document.getElementById('feed-reverse-btn-p44');
+    if (!revBtn) {
+      revBtn = document.createElement('button');
+      revBtn.id = 'feed-reverse-btn-p44';
+      revBtn.className = 'filter-chip';
+      revBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      revBtn.textContent = 'Reverse ↕';
+      revBtn.onclick = () => {
+        state.posts.reverse();
+        renderFeed();
+      };
+      const copyAllBtn = document.getElementById('feed-copy-captions-p41');
+      if (copyAllBtn && copyAllBtn.parentElement) {
+        copyAllBtn.parentElement.insertBefore(revBtn, copyAllBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(revBtn, feedList);
+      }
+    }
+  };
+
+  renderAll();
+</script>
+</body>
+</html>
+
 
 
