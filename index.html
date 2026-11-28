@@ -6223,8 +6223,126 @@
   };
 
   renderAll();
+  /* === PART 53: OPACITY SLIDER & FX ONLY FILTER === */
+
+  let opacityPctP53 = 100;
+  let fxOnlyP53 = false;
+
+  // 1. Add Opacity Slider inside Adjust Panel
+  const adjustPanelP53 = document.getElementById('panel-adjust');
+  if (adjustPanelP53 && !document.getElementById('opacity-slider-row-p53')) {
+    const opRow = document.createElement('div');
+    opRow.id = 'opacity-slider-row-p53';
+    opRow.className = 'slider-row';
+    opRow.innerHTML = `
+      <span>Opacity</span>
+      <input type="range" id="adj-opacity-p53" min="20" max="100" step="5" value="100" oninput="applyMediaOpacityP53(this.value)">
+      <span id="val-opacity-p53">100%</span>
+    `;
+    adjustPanelP53.insertBefore(opRow, adjustPanelP53.lastElementChild);
+  }
+
+  function applyMediaOpacityP53(val) {
+    opacityPctP53 = Math.min(100, Math.max(20, parseInt(val, 10) || 100));
+    const lbl = document.getElementById('val-opacity-p53');
+    if (lbl) lbl.textContent = `${opacityPctP53}%`;
+
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (!el) return;
+      el.style.opacity = opacityPctP53 !== 100 ? (opacityPctP53 / 100).toFixed(2) : '';
+    });
+  }
+
+  const origOpenEditorP53 = openEditor;
+  openEditor = function(type, src) {
+    opacityPctP53 = 100;
+    const oSlider = document.getElementById('adj-opacity-p53');
+    const oVal = document.getElementById('val-opacity-p53');
+    if (oSlider) oSlider.value = 100;
+    if (oVal) oVal.textContent = '100%';
+    origOpenEditorP53(type, src);
+    const img = document.getElementById('edit-img');
+    const vid = document.getElementById('edit-video');
+    [img, vid].forEach(el => {
+      if (el) el.style.opacity = '';
+    });
+  };
+
+  const origPublishContentP53 = publishContent;
+  publishContent = function() {
+    const savedOpacity = opacityPctP53;
+    origPublishContentP53();
+    if (camTarget !== 'story' && state.posts.length && savedOpacity !== 100) {
+      state.posts[0].opacityPctP53 = savedOpacity;
+      saveState();
+      renderAll();
+    }
+  };
+
+  // 2. Apply Saved Opacity & Add FX Only Filter Button
+  const origRenderFeedP53 = renderFeed;
+  renderFeed = function() {
+    origRenderFeedP53();
+    const feedList = document.getElementById('feed-list');
+    if (!feedList || !feedList.parentElement) return;
+
+    let fxBtn = document.getElementById('feed-fx-only-p53');
+    if (!fxBtn) {
+      fxBtn = document.createElement('button');
+      fxBtn.id = 'feed-fx-only-p53';
+      fxBtn.className = 'filter-chip';
+      fxBtn.style.cssText = 'margin:0 0 8px 6px; font-size:11px;';
+      fxBtn.textContent = 'FX Only';
+      fxBtn.onclick = () => {
+        fxOnlyP53 = !fxOnlyP53;
+        renderFeed();
+      };
+      const vidBtn = document.getElementById('feed-videos-only-p49');
+      if (vidBtn && vidBtn.parentElement) {
+        vidBtn.parentElement.insertBefore(fxBtn, vidBtn.nextSibling);
+      } else {
+        feedList.parentElement.insertBefore(fxBtn, feedList);
+      }
+    }
+    fxBtn.classList.toggle('active', fxOnlyP53);
+
+    const feedPosts = state.posts.filter(p => !p.isReel);
+    let visCount = 0;
+
+    document.querySelectorAll('#feed-list .post-card').forEach((card, i) => {
+      const p = feedPosts[i];
+      if (!p) return;
+
+      if (p.opacityPctP53 !== undefined && p.opacityPctP53 !== 100) {
+        const mediaEl = card.querySelector('.post-media-wrap img, .post-media-wrap video');
+        if (mediaEl) {
+          mediaEl.style.opacity = (p.opacityPctP53 / 100).toFixed(2);
+        }
+      }
+
+      const hasFx =
+        (typeof hasAnyCustomFxP52 === 'function' && hasAnyCustomFxP52(p)) ||
+        (p.opacityPctP53 !== undefined && p.opacityPctP53 !== 100);
+
+      if (card.style.display !== 'none' && fxOnlyP53 && !hasFx) {
+        card.style.display = 'none';
+      }
+
+      if (card.style.display !== 'none') {
+        visCount++;
+      }
+    });
+
+    const visBadge = document.getElementById('feed-visible-count-p43');
+    if (visBadge) visBadge.textContent = `(Showing ${visCount})`;
+  };
+
+  renderAll();
 </script>
 </body>
 </html>
+
 
 
