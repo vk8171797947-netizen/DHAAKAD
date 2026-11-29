@@ -7257,8 +7257,74 @@
   })();
 
   renderAll();     
+(() => {
+  try {
+    if (window.__dhaakadP63Ready) return;
+    window.__dhaakadP63Ready = true;
+
+    const audioEl = new Audio();
+    audioEl.preload = "metadata";
+    let currentTrack = null;
+
+    function notifyAudio(status, extra = {}) {
+      window.dispatchEvent(new CustomEvent("dhaakad:p63-audio", {
+        detail: { status, track: currentTrack, ...extra }
+      }));
+    }
+
+    window.dhaakadPlayTrack = async function (track) {
+      if (!track || !track.url) {
+        notifyAudio("no-url", { message: "ऑडियो URL उपलब्ध नहीं है" });
+        return false;
+      }
+
+      if (currentTrack && currentTrack.url === track.url && audioEl.src) {
+        if (audioEl.paused) {
+          await audioEl.play();
+          notifyAudio("playing");
+        } else {
+          audioEl.pause();
+          notifyAudio("paused");
+        }
+        return true;
+      }
+
+      currentTrack = {
+        id: track.id || track.title || String(Date.now()),
+        title: track.title || "Track",
+        artist: track.artist || "",
+        url: track.url
+      };
+
+      audioEl.src = currentTrack.url;
+      audioEl.currentTime = 0;
+      notifyAudio("loading");
+
+      try {
+        await audioEl.play();
+        notifyAudio("playing");
+        return true;
+      } catch (err) {
+        notifyAudio("error", { error: err });
+        return false;
+      }
+    };
+
+    window.dhaakadStopTrack = function () {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      notifyAudio("stopped");
+    };
+
+    audioEl.addEventListener("ended", () => notifyAudio("ended"));
+    audioEl.addEventListener("error", () => notifyAudio("error", { message: "ऑडियो प्ले नहीं हो सका" }));
+  } catch (err) {
+    console.warn("P63 init skipped:", err);
+  }
+})();
 </script>
 </body>
 </html>
+
 
 
