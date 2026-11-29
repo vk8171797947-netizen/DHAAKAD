@@ -7715,6 +7715,72 @@
       renderAll();
     }
   })();
+<script>
+const dhaakadAudioPlayer = new Audio();
+let dhaakadCurrentSongId = null;
+let dhaakadCurrentSongUrl = "";
+
+function emitDhaakadAudioState(status, detail = {}) {
+  window.dispatchEvent(new CustomEvent("dhaakad:audio-state", {
+    detail: {
+      status,
+      songId: dhaakadCurrentSongId,
+      url: dhaakadCurrentSongUrl,
+      ...detail
+    }
+  }));
+}
+
+function toggleDhaakadPlayPause() {
+  if (!dhaakadAudioPlayer.src) return false;
+  if (dhaakadAudioPlayer.paused) {
+    dhaakadAudioPlayer.play().catch((err) => {
+      emitDhaakadAudioState("error", { error: err });
+    });
+    return true;
+  } else {
+    dhaakadAudioPlayer.pause();
+    return false;
+  }
+}
+
+async function playDhaakadSong({ id = null, url = "", title = "" } = {}) {
+  if (!url) {
+    emitDhaakadAudioState("error", { message: "Missing audio URL" });
+    return;
+  }
+
+  if (id && id === dhaakadCurrentSongId && dhaakadAudioPlayer.src) {
+    toggleDhaakadPlayPause();
+    return;
+  }
+
+  dhaakadCurrentSongId = id;
+  dhaakadCurrentSongUrl = url;
+  dhaakadAudioPlayer.src = url;
+  dhaakadAudioPlayer.currentTime = 0;
+
+  emitDhaakadAudioState("loading", { title });
+
+  try {
+    await dhaakadAudioPlayer.play();
+    emitDhaakadAudioState("playing", { title });
+  } catch (err) {
+    emitDhaakadAudioState("error", { title, error: err });
+  }
+}
+
+dhaakadAudioPlayer.addEventListener("pause", () => {
+  if (!dhaakadAudioPlayer.ended) emitDhaakadAudioState("paused");
+});
+
+dhaakadAudioPlayer.addEventListener("ended", () => {
+  emitDhaakadAudioState("ended");
+});
+
+dhaakadAudioPlayer.addEventListener("error", () => {
+  emitDhaakadAudioState("error", { message: "Playback failed" });
+});
 </script>
 </body>
 </html>
