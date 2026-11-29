@@ -7323,6 +7323,294 @@
   }
 })();
 </script>
+(() => {
+  try {
+    if (window.__dhaakadFullSongEngineReady) return;
+    window.__dhaakadFullSongEngineReady = true;
+
+    const songsCatalog = [
+      { id: "hr-1", title: "52 Gaj Ka Daman Beat", mood: "Haryanvi", artist: "Dhaakad Beats", freq: 220, url: "" },
+      { id: "hr-2", title: "Desi Swag Anthem", mood: "Haryanvi", artist: "Desi Crew", freq: 246.94, url: "" },
+      { id: "fl-1", title: "Filmi Dhun Remix", mood: "Filmi", artist: "DJ Dhaakad", freq: 293.66, url: "" },
+      { id: "fl-2", title: "Dil Se Filmi Vibe", mood: "Filmi", artist: "Studio Mix", freq: 329.63, url: "" },
+      { id: "sd-1", title: "Raat Ki Sad Dhun", mood: "Sad", artist: "Soul Note", freq: 196.0, url: "" },
+      { id: "rm-1", title: "Pyaar Bhari Romantic Tune", mood: "Romantic", artist: "Melody Lab", freq: 261.63, url: "" }
+    ];
+
+    const pool =
+      Array.isArray(window.songs) && window.songs.length ? window.songs :
+      Array.isArray(window.musicList) && window.musicList.length ? window.musicList :
+      songsCatalog;
+
+    const audioEl = new Audio();
+    audioEl.preload = "metadata";
+
+    let audioCtx = null;
+    let synthTimer = null;
+    let isSynthPlaying = false;
+    let currentSong = null;
+    let activeTag = "All";
+
+    function notifySongState(status, extra = {}) {
+      window.dispatchEvent(new CustomEvent("dhaakad:song-state", {
+        detail: {
+          status,
+          song: currentSong,
+          ...extra
+        }
+      }));
+    }
+
+    function stopSynth() {
+      if (synthTimer) {
+        clearInterval(synthTimer);
+        synthTimer = null;
+      }
+      isSynthPlaying = false;
+    }
+
+    function startSynthBeat(baseFreq = 240) {
+      stopSynth();
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return false;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const notes = [1, 1.25, 1.5, 1.25, 1.33, 1.5, 1.66, 1.5];
+        let step = 0;
+        isSynthPlaying = true;
+
+        const playStep = () => {
+          if (!isSynthPlaying || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(baseFreq * notes[step % notes.length], now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+          step++;
+        };
+
+        playStep();
+        synthTimer = setInterval(playStep, 320);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function pauseCurrentPlayback() {
+      audioEl.pause();
+      stopSynth();
+      notifySongState("paused");
+    }
+
+    window.dhaakadPlaySong = async function (songItem) {
+      if (!songItem) return false;
+
+      const songTitle = songItem.title || songItem.name || "Track";
+      const songUrl = (songItem.url || "").trim();
+      const songFreq = Number(songItem.freq) || 240;
+
+      const sameAsCurrent =
+        currentSong &&
+        currentSong.title === songTitle &&
+        currentSong.url === songUrl;
+
+      if (sameAsCurrent) {
+        const currentlyPlaying = (!audioEl.paused && !!audioEl.src) || isSynthPlaying;
+        if (currentlyPlaying) {
+          pauseCurrentPlayback();
+          return false;
+        }
+      }
+
+      currentSong = {
+        id: songItem.id || songTitle,
+        title: songTitle,
+        mood: songItem.mood || songItem.tag || "",
+        artist: songItem.artist || "",
+        url: songUrl,
+        freq: songFreq
+      };
+
+      stopSynth();
+      audioEl.pause();
+      notifySongState("loading");
+
+      if (songUrl) {
+        try {
+          audioEl.src = songUrl;
+          audioEl.currentTime = 0;
+          await audioEl.play();
+          notifySongState("playing", { mode: "audio" });
+          return true;
+        } catch (err) {
+          const startedSynth = startSynthBeat(songFreq);
+          notifySongState(startedSynth ? "playing" : "error", {
+            mode: startedSynth ? "synth" : "none",
+            error: err
+          });
+          return startedSynth;
+        }
+      } else {
+        const startedSynth = startSynthBeat(songFreq);
+        notifySongState(startedSynth ? "playing" : "error", {
+          mode: startedSynth ? "synth" : "none"
+        });
+        return startedSynth;
+      }
+    };
+
+    window.dhaakadStopSong = function () {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      stopSynth();
+      notifySongState("stopped");
+    };
+
+    audioEl.addEventListener("ended", () => {
+      stopSynth();
+      notifySongState("ended");
+    });
+
+    const searchInput =
+      document.querySelector(
+        "#musicSearchInput, #songSearch, #dhaakadSongSearch, [data-music-search], input[placeholder*='song' i], input[placeholder*='music' i], input[placeholder*='search' i], input[placeholder*='गाना' i]"
+      );
+
+    let resultsBox =
+      document.querySelector(
+        "#musicResults, #songResults, #dhaakadSongResults, [data-music-results], .music-results, .song-list"
+      );
+
+    if (!resultsBox && searchInput && searchInput.parentElement) {
+      resultsBox = document.createElement("div");
+      resultsBox.id = "dhaakadAutoSongResults";
+      resultsBox.style.cssText = "margin-top:8px;max-height:220px;overflow-y:auto;border-radius:10px;background:rgba(255,255,255,0.04);";
+      searchInput.parentElement.appendChild(resultsBox);
+    }
+
+    const statusBanner = document.createElement("div");
+    statusBanner.id = "dhaakadNowPlayingBar";
+    statusBanner.style.cssText = "display:none;padding:8px 12px;margin:8px 0;border-radius:10px;background:rgba(255,90,40,0.16);border:1px solid rgba(255,90,40,0.4);font-size:13px;align-items:center;justify-content:space-between;gap:8px;";
+
+    if (resultsBox && resultsBox.parentElement) {
+      resultsBox.parentElement.insertBefore(statusBanner, resultsBox);
+    }
+
+    function updateStatusUI(detail) {
+      if (!statusBanner || !detail || !detail.song) return;
+      const label = detail.song.title;
+      if (detail.status === "playing") {
+        statusBanner.style.display = "flex";
+        statusBanner.innerHTML = `<span>▶ बज रहा है: <b>${label}</b></span><button type="button" id="dhaakadPauseBtn" style="padding:4px 10px;border-radius:6px;border:none;cursor:pointer;">Pause</button>`;
+      } else if (detail.status === "paused" || detail.status === "stopped" || detail.status === "ended") {
+        statusBanner.style.display = "flex";
+        statusBanner.innerHTML = `<span>⏸ रुका हुआ: <b>${label}</b></span><button type="button" id="dhaakadResumeBtn" style="padding:4px 10px;border-radius:6px;border:none;cursor:pointer;">Play</button>`;
+      }
+    }
+
+    window.addEventListener("dhaakad:song-state", (ev) => updateStatusUI(ev.detail));
+
+    function renderSongs(queryVal = "") {
+      if (!resultsBox) return;
+      const q = String(queryVal || "").trim().toLowerCase();
+
+      const matches = pool.filter((item) => {
+        const title = String(item.title || item.name || "").toLowerCase();
+        const mood = String(item.mood || item.tag || item.category || "").toLowerCase();
+        const artist = String(item.artist || "").toLowerCase();
+        const tagOk =
+          activeTag === "All" ||
+          mood.includes(activeTag.toLowerCase()) ||
+          title.includes(activeTag.toLowerCase());
+        const textOk =
+          !q ||
+          title.includes(q) ||
+          mood.includes(q) ||
+          artist.includes(q);
+        return tagOk && textOk;
+      });
+
+      resultsBox.innerHTML = matches.length
+        ? matches.map((item, idx) => {
+            const title = String(item.title || item.name || "Track");
+            const mood = String(item.mood || item.tag || "");
+            const url = String(item.url || "");
+            const freq = Number(item.freq) || (200 + idx * 24);
+            const isActive = currentSong && currentSong.title === title;
+
+            return `
+              <div
+                class="dhaakad-song-row"
+                data-song-title="${title.replace(/"/g, "&quot;")}"
+                data-song-mood="${mood.replace(/"/g, "&quot;")}"
+                data-song-url="${url.replace(/"/g, "&quot;")}"
+                data-song-freq="${freq}"
+                style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);cursor:pointer;${isActive ? "background:rgba(255,255,255,0.08);" : ""}"
+              >
+                <div>
+                  <div style="font-weight:600;font-size:14px;">${title}</div>
+                  ${mood ? `<div style="font-size:12px;opacity:0.72;">${mood}</div>` : ""}
+                </div>
+                <span style="font-size:12px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.12);">Play / Pause</span>
+              </div>
+            `;
+          }).join("")
+        : `<div style="padding:12px;opacity:0.75;font-size:13px;">कोई गाना नहीं मिला</div>`;
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        renderSongs(e.target.value);
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#dhaakadPauseBtn") || e.target.closest("#dhaakadResumeBtn")) {
+        if (currentSong) {
+          window.dhaakadPlaySong(currentSong);
+        }
+        return;
+      }
+
+      const tagEl = e.target.closest("[data-music-tag], .music-tag, .song-tag, .mood-tag");
+      if (tagEl) {
+        const rawTag = (tagEl.dataset.musicTag || tagEl.textContent || "All").trim();
+        activeTag = rawTag.toLowerCase().includes("all") ? "All" : rawTag;
+        renderSongs(searchInput ? searchInput.value : "");
+        return;
+      }
+
+      const row = e.target.closest(".dhaakad-song-row");
+      if (row) {
+        const picked = {
+          title: row.dataset.songTitle || "Track",
+          mood: row.dataset.songMood || "",
+          url: row.dataset.songUrl || "",
+          freq: Number(row.dataset.songFreq) || 240
+        };
+        window.dhaakadPlaySong(picked);
+        renderSongs(searchInput ? searchInput.value : "");
+      }
+    });
+
+    renderSongs("");
+  } catch (err) {
+    console.warn("Dhaakad full song engine error:", err);
+  }
+})();
+</script>
 </body>
 </html>
 
