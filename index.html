@@ -8706,6 +8706,136 @@
   }, 1500);
 })();
 </script>
+<!-- ===== कोड नंबर 19 (कोड नंबर 18 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: म्यूज़िक बैज को ऑडियो की असली स्थिति से सिंक करना ---
+  function dkOptionSyncBadgeWithAudioState() {
+    var badge = document.getElementById('dkC5SongBadge');
+    if (!badge || badge.style.display === 'none') return;
+
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!song || !song.trackName) return;
+
+    var isMuted = false;
+    var isPlaying = false;
+    document.querySelectorAll('audio').forEach(function(aud) {
+      if (aud.src === song.previewUrl) {
+        if (aud.muted) isMuted = true;
+        if (!aud.paused && !aud.muted) isPlaying = true;
+      }
+    });
+
+    var prefix = isMuted ? '🔇 ' : (isPlaying ? '♪ ' : '⏸ ');
+    var targetText = prefix + song.trackName;
+    if (badge.textContent !== targetText) {
+      badge.textContent = targetText;
+    }
+  }
+
+  // --- ऑप्शन 2: डेटा खाली होने पर ओवरले तुरंत साफ़ करना ---
+  function dkOptionClearOverlaysIfEmpty() {
+    var hasSong = false;
+    var hasMulti = false;
+    try {
+      hasSong = !!localStorage.getItem('dk_c2_song');
+      var pRaw = localStorage.getItem('dk_c3_multi_photos');
+      if (pRaw) {
+        var pack = JSON.parse(pRaw);
+        hasMulti = !!(pack && Array.isArray(pack.items) && pack.items.length > 1);
+      }
+    } catch (e) {}
+
+    if (!hasSong) {
+      var badge = document.getElementById('dkC5SongBadge');
+      if (badge) badge.style.display = 'none';
+    }
+    if (!hasMulti) {
+      ['dkC11NextPhotoBtn', 'dkC12PrevPhotoBtn', 'dkC13PhotoCount'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    }
+  }
+
+  setInterval(function() {
+    dkOptionSyncBadgeWithAudioState();
+    dkOptionClearOverlaysIfEmpty();
+  }, 900);
+})();
+</script>
+<!-- ===== कोड नंबर 20 (कोड नंबर 19 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: endSec सीमा पर तुरंत startSec पर वापस लाना ---
+  function dkOptionStrictEndSecLoop() {
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!song || !song.previewUrl) return;
+    if (typeof song.endSec !== 'number' || isNaN(song.endSec) || song.endSec <= 0) return;
+
+    var startAt = (typeof song.startSec === 'number' && song.startSec > 0) ? song.startSec : 0;
+
+    document.querySelectorAll('audio').forEach(function(aud) {
+      if (aud.src === song.previewUrl && !aud.paused && aud.currentTime >= song.endSec) {
+        try {
+          aud.currentTime = startAt;
+          if (aud.paused && !aud.muted) {
+            aud.play().catch(function() {});
+          }
+        } catch (err) {}
+      }
+    });
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो फ़ोटो बदलते ही काउंटर व फ़ोटो तुरंत अपडेट करना ---
+  function dkOptionInstantPhotoSync() {
+    var countBadge = document.getElementById('dkC13PhotoCount');
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      var idx = pack.index || 0;
+      if (countBadge && countBadge.style.display !== 'none') {
+        countBadge.textContent = 'फ़ोटो ' + (idx + 1) + '/' + pack.items.length;
+      }
+
+      var curItem = pack.items[idx];
+      if (!curItem || !curItem.src) return;
+
+      var imgs = Array.from(document.querySelectorAll('img'));
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        var r = img.getBoundingClientRect();
+        var st = window.getComputedStyle(img);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        if (r.width >= window.innerWidth * 0.7 && r.height >= window.innerHeight * 0.35) {
+          if (img.src !== curItem.src) {
+            img.src = curItem.src;
+          }
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dkOptionStrictEndSecLoop();
+    dkOptionInstantPhotoSync();
+  }, 600);
+})();
+</script>
     
 </body>
 </html>
