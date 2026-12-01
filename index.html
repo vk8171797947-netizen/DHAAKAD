@@ -7934,6 +7934,74 @@
   }, 1500);
 })();
 </script>
+<!-- ===== कोड नंबर 7 (कोड नंबर 6 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var storyMutedByUser = false;
+
+  // --- ऑप्शन 1: गाना व स्टोरी डेटा साफ़ करने का पक्का हेल्पर ---
+  function dkOptionClearAllStoryMusic() {
+    storyMutedByUser = false;
+    try {
+      localStorage.removeItem('dk_c2_song');
+      localStorage.removeItem('dk_c3_multi_photos');
+      localStorage.removeItem('dk_c4_story_sync');
+    } catch (e) {}
+
+    document.querySelectorAll('audio').forEach(function(a) {
+      try {
+        a.pause();
+        a.currentTime = 0;
+        a.removeAttribute('src');
+        a.src = '';
+        a.load();
+      } catch (e) {}
+    });
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch (e) {}
+    }
+  }
+
+  window.dkClearStoryMusicAndPhotos = dkOptionClearAllStoryMusic;
+
+  // --- ऑप्शन 2: स्टोरी ऑडियो म्यूट/अनम्यूट टॉगल ---
+  function dkOptionToggleStoryMute() {
+    storyMutedByUser = !storyMutedByUser;
+    document.querySelectorAll('audio').forEach(function(a) {
+      a.muted = storyMutedByUser;
+    });
+    var badge = document.getElementById('dkC5SongBadge');
+    if (badge && badge.style.display !== 'none') {
+      var cur = badge.textContent || '';
+      var clean = cur.replace(/^🔇\s*/, '').replace(/^♪\s*/, '');
+      badge.textContent = (storyMutedByUser ? '🔇 ' : '♪ ') + clean;
+    }
+  }
+
+  document.addEventListener('click', function(e) {
+    var el = e.target.closest('button, a, div, span');
+    if (!el) return;
+    var txt = (el.innerText || '').trim().toLowerCase();
+    if (txt === 'गाना हटाएं' || txt === 'remove music' || txt === 'clear music') {
+      dkOptionClearAllStoryMusic();
+    }
+  });
+
+  var existingBadge = document.getElementById('dkC5SongBadge');
+  if (existingBadge) {
+    existingBadge.style.pointerEvents = 'auto';
+    existingBadge.style.cursor = 'pointer';
+    existingBadge.addEventListener('click', function(e) {
+      e.stopPropagation();
+      dkOptionToggleStoryMute();
+    });
+  }
+})();
+</script>
     
 </body>
 </html>
