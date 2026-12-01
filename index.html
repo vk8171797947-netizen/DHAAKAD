@@ -7258,6 +7258,353 @@
 
   renderAll();    
 </script>
+<script>
+(function() {
+  // --- ऑप्शन 1: बंद / बैक करने पर ऑडियो और शटर प्लेयर तुरंत रोकना ---
+  function dkStopAudioOption() {
+    document.querySelectorAll('audio').forEach(function(a) {
+      try {
+        a.pause();
+        a.currentTime = 0;
+        a.removeAttribute('src');
+        a.src = '';
+        a.load();
+      } catch (e) {}
+    });
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch (e) {}
+    }
+  }
+
+  // --- ऑप्शन 2: फ़ाइल चुनने में एक साथ कई फ़ाइल (multiple) चालू करना ---
+  function dkMultiFileOption() {
+    document.querySelectorAll('input[type="file"]').forEach(function(inp) {
+      inp.setAttribute('multiple', 'multiple');
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button, a, span, div');
+    if (!btn) return;
+    var t = (btn.innerText || '').trim().toLowerCase();
+    if (t === 'बंद करें ✕' || t === '✕' || t === '×' || t === 'close' || t === 'back' || t === 'बंद') {
+      dkStopAudioOption();
+    }
+  });
+
+  window.addEventListener('popstate', dkStopAudioOption);
+  window.addEventListener('pagehide', dkStopAudioOption);
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) dkStopAudioOption();
+  });
+
+  dkMultiFileOption();
+  setInterval(dkMultiFileOption, 1500);
+})();
+</script>
+<!-- ===== कोड नंबर 2 (कोड नंबर 1 के ठीक नीचे लगाएं) ===== -->
+<style>
+  #dkC2Modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: rgba(0,0,0,0.92);
+    padding: 12px;
+    overflow-y: auto;
+    color: #fff;
+    font-family: sans-serif;
+  }
+  #dkC2Box {
+    max-width: 520px;
+    margin: 10px auto;
+    background: #141418;
+    border: 1px solid #2c2c35;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  #dkC2Sticky {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #141418;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #262630;
+    margin-bottom: 10px;
+  }
+  #dkC2Row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #dkC2Input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #3a3a46;
+    background: #1f1f26;
+    color: #fff;
+    font-size: 14px;
+  }
+  #dkC2SearchBtn, #dkC2CloseBtn {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #dkC2SearchBtn { background: #22c55e; color: #000; }
+  #dkC2CloseBtn { background: #33333d; color: #fff; }
+  .dkC2Card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: #1e1e26;
+    border-radius: 10px;
+  }
+  .dkC2Meta { flex: 1; min-width: 0; }
+  .dkC2Title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dkC2Artist { font-size: 11px; color: #b5b5c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dkC2Btn {
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dkC2Play { background: #3b82f6; color: #fff; }
+  .dkC2Pick { background: #f59e0b; color: #000; }
+  #dkC2PickedBar {
+    display: none;
+    margin-top: 8px;
+    padding: 9px 10px;
+    background: #17251e;
+    border: 1px solid #254d38;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+</style>
+
+<div id="dkC2Modal">
+  <div id="dkC2Box">
+    <div id="dkC2Sticky">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>गाना सर्च (कोड 2)</strong>
+        <button id="dkC2CloseBtn" type="button">बंद करें ✕</button>
+      </div>
+      <div id="dkC2Row">
+        <input id="dkC2Input" type="text" placeholder="गाना या मूवी लिखें..." />
+        <button id="dkC2SearchBtn" type="button">खोजें</button>
+      </div>
+      <div id="dkC2PickedBar">
+        <div id="dkC2PickedText" style="margin-bottom:7px;font-weight:700;"></div>
+        <button id="dkC2AttachBtn" class="dkC2Btn dkC2Pick" type="button">स्टोरी पर लगाएं</button>
+      </div>
+    </div>
+    <div id="dkC2Status" style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">कोई गाना लिखकर "खोजें" दबाएं</div>
+    <div id="dkC2Results"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var modal = document.getElementById('dkC2Modal');
+  var closeBtn = document.getElementById('dkC2CloseBtn');
+  var input = document.getElementById('dkC2Input');
+  var searchBtn = document.getElementById('dkC2SearchBtn');
+  var statusEl = document.getElementById('dkC2Status');
+  var resultsEl = document.getElementById('dkC2Results');
+  var pickedBar = document.getElementById('dkC2PickedBar');
+  var pickedText = document.getElementById('dkC2PickedText');
+  var attachBtn = document.getElementById('dkC2AttachBtn');
+
+  var previewAudio = document.createElement('audio');
+  previewAudio.preload = 'none';
+
+  var storyPlayer = document.createElement('audio');
+  storyPlayer.preload = 'none';
+  storyPlayer.loop = true;
+
+  var chosen = null;
+  var wasOpen = false;
+
+  // --- ऑप्शन 1: गाना सर्च करना, सुनना और चुनना ---
+  function dkOptionSearchMusic() {
+    var q = (input.value || '').trim();
+    if (!q) {
+      statusEl.textContent = 'पहले गाने का नाम लिखें।';
+      return;
+    }
+    statusEl.textContent = 'खोज रहे हैं...';
+    resultsEl.innerHTML = '';
+
+    fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&media=music&entity=song&country=IN&limit=12')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var list = (data.results || []).filter(function(t) { return !!t.previewUrl; });
+        if (!list.length) {
+          statusEl.textContent = 'कोई गाना नहीं मिला।';
+          return;
+        }
+        statusEl.textContent = list.length + ' गाने मिले:';
+        list.forEach(function(item) {
+          var card = document.createElement('div');
+          card.className = 'dkC2Card';
+
+          var meta = document.createElement('div');
+          meta.className = 'dkC2Meta';
+          meta.innerHTML = '<div class="dkC2Title"></div><div class="dkC2Artist"></div>';
+          meta.querySelector('.dkC2Title').textContent = item.trackName || 'Song';
+          meta.querySelector('.dkC2Artist').textContent = item.artistName || '';
+
+          var playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'dkC2Btn dkC2Play';
+          playBtn.textContent = 'सुनें';
+
+          var pickBtn = document.createElement('button');
+          pickBtn.type = 'button';
+          pickBtn.className = 'dkC2Btn dkC2Pick';
+          pickBtn.textContent = 'चुनें';
+
+          playBtn.onclick = function() {
+            if (!previewAudio.paused && previewAudio.src === item.previewUrl) {
+              previewAudio.pause();
+              playBtn.textContent = 'सुनें';
+            } else {
+              try { storyPlayer.pause(); } catch (e) {}
+              previewAudio.src = item.previewUrl;
+              previewAudio.currentTime = 0;
+              previewAudio.play().catch(function() {});
+              resultsEl.querySelectorAll('.dkC2Play').forEach(function(b) { b.textContent = 'सुनें'; });
+              playBtn.textContent = 'रोकें';
+            }
+          };
+
+          pickBtn.onclick = function() {
+            chosen = item;
+            try {
+              localStorage.setItem('dk_c2_song', JSON.stringify({
+                trackName: item.trackName || '',
+                artistName: item.artistName || '',
+                previewUrl: item.previewUrl || ''
+              }));
+            } catch (e) {}
+            pickedBar.style.display = 'block';
+            pickedText.textContent = 'चुना गया: ' + (item.trackName || '') + ' - ' + (item.artistName || '');
+          };
+
+          card.appendChild(meta);
+          card.appendChild(playBtn);
+          card.appendChild(pickBtn);
+          resultsEl.appendChild(card);
+        });
+      })
+      .catch(function() {
+        statusEl.textContent = 'सर्च में दिक्कत आई, दोबारा कोशिश करें।';
+      });
+  }
+
+  // --- ऑप्शन 2: स्टोरी खुलते ही गाना हमेशा शुरू से (0:00) चलाना ---
+  function dkOptionPlayStoryFromStart() {
+    var track = chosen;
+    if (!track) {
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) track = JSON.parse(raw);
+      } catch (e) {}
+    }
+
+    var isOpen = false;
+    if (modal.style.display !== 'block') {
+      var els = document.querySelectorAll('div, section, article');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.id === 'dkC2Modal') continue;
+        var st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+        var r = el.getBoundingClientRect();
+        if (
+          r.width >= window.innerWidth * 0.85 &&
+          r.height >= window.innerHeight * 0.65 &&
+          r.top < window.innerHeight * 0.35 &&
+          (st.position === 'fixed' || st.position === 'absolute' || parseInt(st.zIndex || '0', 10) >= 20) &&
+          el.querySelector('img, video')
+        ) {
+          isOpen = true;
+          break;
+        }
+      }
+    }
+
+    if (isOpen && track && track.previewUrl) {
+      document.querySelectorAll('video').forEach(function(v) { v.muted = true; });
+      var srcChanged = storyPlayer.src !== track.previewUrl;
+      if (srcChanged) storyPlayer.src = track.previewUrl;
+      if (!wasOpen || srcChanged) {
+        try { storyPlayer.currentTime = 0; } catch (e) {}
+      }
+      if (storyPlayer.paused) storyPlayer.play().catch(function() {});
+      wasOpen = true;
+    } else {
+      if (wasOpen || !storyPlayer.paused) {
+        try { storyPlayer.pause(); storyPlayer.currentTime = 0; } catch (e) {}
+      }
+      wasOpen = false;
+    }
+  }
+
+  window.dkOpenMusicPicker = function() {
+    try { previewAudio.pause(); } catch (e) {}
+    modal.style.display = 'block';
+    setTimeout(function() { try { input.focus(); } catch (e) {} }, 50);
+  };
+
+  searchBtn.onclick = dkOptionSearchMusic;
+  input.onkeydown = function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      dkOptionSearchMusic();
+    }
+  };
+
+  closeBtn.onclick = function() {
+    modal.style.display = 'none';
+    try { previewAudio.pause(); previewAudio.currentTime = 0; } catch (e) {}
+    wasOpen = false;
+    dkOptionPlayStoryFromStart();
+  };
+
+  attachBtn.onclick = function() {
+    if (!chosen) return;
+    try { previewAudio.pause(); previewAudio.currentTime = 0; } catch (e) {}
+    modal.style.display = 'none';
+    wasOpen = false;
+    dkOptionPlayStoryFromStart();
+    alert('गाना लग गया: ' + (chosen.trackName || ''));
+  };
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button, a, div, span');
+    if (!btn || btn.closest('#dkC2Modal')) return;
+    var t = (btn.innerText || '').trim().toLowerCase();
+    if (t === 'music' || t === 'गाना' || t === 'add music' || t === 'गाना जोड़ें' || t === 'audio') {
+      window.dkOpenMusicPicker();
+    }
+    setTimeout(dkOptionPlayStoryFromStart, 120);
+  });
+
+  setInterval(dkOptionPlayStoryFromStart, 800);
+})();
+            </script>
+    
 </body>
 </html>
 
