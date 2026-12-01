@@ -7604,7 +7604,131 @@
   setInterval(dkOptionPlayStoryFromStart, 800);
 })();
             </script>
-    
+  <!-- ===== कोड नंबर 3 (कोड नंबर 2 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+
+  // --- ऑप्शन 1: 24 घंटे पूरे होने पर स्टोरी गाना/डेटा अपने आप एक्सपायर करना ---
+  function dkOption24HourExpiry() {
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!data) return;
+
+      if (!data.savedAt) {
+        data.savedAt = Date.now();
+        localStorage.setItem('dk_c2_song', JSON.stringify(data));
+        return;
+      }
+
+      if (Date.now() - data.savedAt >= TWENTY_FOUR_HOURS) {
+        localStorage.removeItem('dk_c2_song');
+        localStorage.removeItem('dk_c3_multi_photos');
+        if (typeof window.dkStopAudioOption === 'function') {
+          window.dkStopAudioOption();
+        }
+      }
+    } catch (e) {}
+  }
+
+  // --- ऑप्शन 2: एक साथ कई फ़ोटो चुनने पर लिस्ट सेव करना और स्टोरी में क्रम से दिखाना ---
+  function dkSaveSelectedPhotos(files) {
+    if (!files || !files.length) return;
+    var list = [];
+    var total = Math.min(files.length, 10);
+    var loaded = 0;
+
+    for (var i = 0; i < total; i++) {
+      (function(file) {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+          loaded++;
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          list.push({
+            src: ev.target.result,
+            createdAt: Date.now()
+          });
+          loaded++;
+          if (loaded === total && list.length) {
+            try {
+              localStorage.setItem('dk_c3_multi_photos', JSON.stringify({
+                items: list,
+                index: 0,
+                savedAt: Date.now()
+              }));
+            } catch (e) {}
+          }
+        };
+        reader.onerror = function() {
+          loaded++;
+        };
+        reader.readAsDataURL(file);
+      })(files[i]);
+    }
+  }
+
+  document.addEventListener('change', function(e) {
+    var inp = e.target;
+    if (inp && inp.tagName === 'INPUT' && inp.type === 'file' && inp.files && inp.files.length > 1) {
+      dkSaveSelectedPhotos(inp.files);
+    }
+  }, true);
+
+  function dkOptionMultiPhotoStep() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      if (pack.savedAt && (Date.now() - pack.savedAt >= TWENTY_FOUR_HOURS)) {
+        localStorage.removeItem('dk_c3_multi_photos');
+        return;
+      }
+
+      var idx = pack.index || 0;
+      var current = pack.items[idx];
+      if (!current || !current.src) return;
+
+      var imgs = Array.from(document.querySelectorAll('img'));
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        var r = img.getBoundingClientRect();
+        var st = window.getComputedStyle(img);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        if (r.width >= window.innerWidth * 0.7 && r.height >= window.innerHeight * 0.35) {
+          if (img.getAttribute('data-dk-multi') !== '1') {
+            img.setAttribute('data-dk-multi', '1');
+            img.addEventListener('click', function() {
+              try {
+                var curRaw = localStorage.getItem('dk_c3_multi_photos');
+                if (!curRaw) return;
+                var curPack = JSON.parse(curRaw);
+                curPack.index = ((curPack.index || 0) + 1) % curPack.items.length;
+                localStorage.setItem('dk_c3_multi_photos', JSON.stringify(curPack));
+                if (curPack.items[curPack.index] && curPack.items[curPack.index].src) {
+                  img.src = curPack.items[curPack.index].src;
+                }
+              } catch (err) {}
+            });
+          }
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+
+  dkOption24HourExpiry();
+  setInterval(function() {
+    dkOption24HourExpiry();
+    dkOptionMultiPhotoStep();
+  }, 1200);
+})();
+</script>
 </body>
 </html>
 
