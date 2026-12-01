@@ -8394,6 +8394,73 @@
   }, 1000);
 })();
 </script>
+<!-- ===== कोड नंबर 14 (कोड नंबर 13 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: गाने के समय को एक क्लिक में 0:00 (शुरू से) रीसेट करना ---
+  function dkOptionInjectResetTrimBtn() {
+    var trimBox = document.getElementById('dkC13TrimBox');
+    if (!trimBox || document.getElementById('dkC14ResetTrim')) return;
+
+    var resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'dkC14ResetTrim';
+    resetBtn.textContent = '0:00 रीसेट';
+    resetBtn.style.cssText = 'padding:4px 8px;border-radius:6px;border:none;background:#f59e0b;color:#000;font-weight:700;cursor:pointer;';
+
+    resetBtn.addEventListener('click', function() {
+      var sInp = document.getElementById('dkC13Start');
+      var eInp = document.getElementById('dkC13End');
+      if (sInp) sInp.value = '0';
+      if (eInp) eInp.value = '';
+
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) {
+          var song = JSON.parse(raw);
+          song.startSec = 0;
+          delete song.endSec;
+          localStorage.setItem('dk_c2_song', JSON.stringify(song));
+        }
+      } catch (e) {}
+
+      document.querySelectorAll('audio').forEach(function(aud) {
+        try { aud.currentTime = 0; } catch (e) {}
+      });
+    });
+
+    trimBox.appendChild(resetBtn);
+  }
+
+  // --- ऑप्शन 2: स्टोरी व्यूअर खुलने या टैप होने पर सेव गाना शुरू करना ---
+  function dkOptionKickSongOnStoryTap(e) {
+    var target = e.target;
+    if (!target || target.closest('#dkC2Modal')) return;
+
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (err) {}
+
+    if (!song || !song.previewUrl) return;
+
+    var startAt = (typeof song.startSec === 'number' && song.startSec > 0) ? song.startSec : 0;
+    document.querySelectorAll('audio').forEach(function(aud) {
+      if (aud.src === song.previewUrl && aud.paused && !aud.muted) {
+        try {
+          aud.currentTime = startAt;
+          aud.play().catch(function() {});
+        } catch (err) {}
+      }
+    });
+  }
+
+  document.addEventListener('click', dkOptionKickSongOnStoryTap, true);
+
+  setInterval(dkOptionInjectResetTrimBtn, 1000);
+})();
+</script>
     
 </body>
 </html>
