@@ -8093,6 +8093,55 @@
   }, 1500);
 })();
 </script>
+ <!-- ===== कोड नंबर 10 (कोड नंबर 9 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var DAY_MS = 24 * 60 * 60 * 1000;
+
+  // --- ऑप्शन 1: 24 घंटे पूरे होने पर पुराना डेटा साफ करना ---
+  function dkOptionPurgeExpiredStory() {
+    try {
+      var songRaw = localStorage.getItem('dk_c2_song');
+      if (songRaw) {
+        var song = JSON.parse(songRaw);
+        if (song && song.savedAt && (Date.now() - song.savedAt >= DAY_MS)) {
+          localStorage.removeItem('dk_c2_song');
+        }
+      }
+
+      var photoRaw = localStorage.getItem('dk_c3_multi_photos');
+      if (photoRaw) {
+        var pack = JSON.parse(photoRaw);
+        if (pack && pack.savedAt && (Date.now() - pack.savedAt >= DAY_MS)) {
+          localStorage.removeItem('dk_c3_multi_photos');
+        }
+      }
+    } catch (e) {}
+  }
+
+  // --- ऑप्शन 2: स्टोरी फ़ीड स्टेटस अपडेट व सेफ़्टी चेक ---
+  function dkOptionRefreshFeedStatus() {
+    try {
+      var hasSong = !!localStorage.getItem('dk_c2_song');
+      var hasPhotos = !!localStorage.getItem('dk_c3_multi_photos');
+      localStorage.setItem('dk_c10_feed_ready', JSON.stringify({
+        ready: true,
+        hasSong: hasSong,
+        hasPhotos: hasPhotos,
+        checkedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  dkOptionPurgeExpiredStory();
+  dkOptionRefreshFeedStatus();
+
+  setInterval(function() {
+    dkOptionPurgeExpiredStory();
+    dkOptionRefreshFeedStatus();
+  }, 2500);
+})();
+</script>
     
 </body>
 </html>
