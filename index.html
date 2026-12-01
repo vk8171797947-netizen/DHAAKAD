@@ -10639,7 +10639,57 @@
   }, 700);
 })();
 </script>
-  
+<script>
+const storyAudio = document.getElementById('storyAudio'); // अपना <audio> ID डालें
+const storyImg = document.getElementById('storyImg');     // अपना <img> ID डालें
+const storyModal = document.getElementById('storyModal'); // अपना स्टोरी बॉक्स ID डालें
+
+function stopStoryMusic() {
+  if (!storyAudio) return;
+  storyAudio.pause();
+  storyAudio.currentTime = 0;
+  storyAudio.removeAttribute('src');
+  storyAudio.load();
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.playbackState = 'none';
+    navigator.mediaSession.metadata = null;
+  }
+}
+
+function openStoryView(story) {
+  stopStoryMusic();
+
+  if (storyImg) {
+    storyImg.src = story.photo || story.image || '';
+    storyImg.style.display = 'block';
+  }
+
+  if (storyModal) {
+    storyModal.style.display = 'block';
+    storyModal.classList.remove('hidden');
+  }
+
+  const musicUrl = story.musicUrl || story.audio || (story.music && story.music.url);
+  if (storyAudio && musicUrl) {
+    storyAudio.src = musicUrl;
+    storyAudio.play().catch(() => {});
+  }
+}
+
+function closeStoryView() {
+  stopStoryMusic();
+  if (storyModal) {
+    storyModal.style.display = 'none';
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopStoryMusic();
+  }
+});
+</script>
 </body>
 </html>
 
