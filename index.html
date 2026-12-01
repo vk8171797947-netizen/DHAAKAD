@@ -7258,35 +7258,137 @@
 
   renderAll();     
 </script>
-<!-- ===== पार्ट 2H: शटर का ऑडियो पूरी तरह बंद करना + स्टोरी ऑडियो कंट्रोल ===== -->
+<!-- ===== पार्ट 2J: हल्का और सीधा गाना सर्च + ऑडियो स्टॉप ===== -->
+<style>
+  #dk2Modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: rgba(0,0,0,0.92);
+    padding: 12px;
+    overflow-y: auto;
+    color: #fff;
+    font-family: sans-serif;
+  }
+  #dk2Box {
+    max-width: 520px;
+    margin: 10px auto;
+    background: #141418;
+    border: 1px solid #2c2c35;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  #dk2TopSticky {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #141418;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #262630;
+    margin-bottom: 10px;
+  }
+  #dk2Row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #dk2SearchInput {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #3a3a46;
+    background: #1f1f26;
+    color: #fff;
+    font-size: 14px;
+  }
+  #dk2SearchBtn, #dk2CloseBtn {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #dk2SearchBtn { background: #22c55e; color: #000; }
+  #dk2CloseBtn { background: #33333d; color: #fff; }
+  .dk2SongCard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: #1e1e26;
+    border-radius: 10px;
+  }
+  .dk2SongInfo { flex: 1; min-width: 0; }
+  .dk2Title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dk2Artist { font-size: 11px; color: #b5b5c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dk2Btn {
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dk2Play { background: #3b82f6; color: #fff; }
+  .dk2Pick { background: #f59e0b; color: #000; }
+  #dk2PickedBar {
+    display: none;
+    margin-top: 8px;
+    padding: 9px 10px;
+    background: #17251e;
+    border: 1px solid #254d38;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+</style>
+
+<div id="dk2Modal">
+  <div id="dk2Box">
+    <div id="dk2TopSticky">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>गाना सर्च (स्टोरी / वीडियो)</strong>
+        <button id="dk2CloseBtn" type="button">बंद करें ✕</button>
+      </div>
+      <div id="dk2Row">
+        <input id="dk2SearchInput" type="text" placeholder="गाना या मूवी लिखें..." />
+        <button id="dk2SearchBtn" type="button">खोजें</button>
+      </div>
+      <div id="dk2PickedBar">
+        <div id="dk2PickedText" style="margin-bottom:7px;font-weight:700;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="dk2AttachBtn" class="dk2Btn dk2Pick" type="button">स्टोरी पर लगाएं</button>
+          <button id="dk2ClearBtn" class="dk2Btn dk2Play" type="button">गाना हटाएं</button>
+        </div>
+      </div>
+    </div>
+    <div id="dk2Status" style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">कोई गाना लिखकर "खोजें" दबाएं</div>
+    <div id="dk2Results"></div>
+  </div>
+</div>
+
 <script>
 (function() {
-  const modal = document.getElementById('dk2Modal');
-  const closeBtn = document.getElementById('dk2CloseBtn');
-  const input = document.getElementById('dk2SearchInput');
-  const searchBtn = document.getElementById('dk2SearchBtn');
-  const statusEl = document.getElementById('dk2Status');
-  const resultsEl = document.getElementById('dk2Results');
-  const pickedBar = document.getElementById('dk2PickedBar');
-  const pickedText = document.getElementById('dk2PickedText');
-  const attachBtn = document.getElementById('dk2AttachBtn');
-  const clearBtn = document.getElementById('dk2ClearBtn');
+  var modal = document.getElementById('dk2Modal');
+  var closeBtn = document.getElementById('dk2CloseBtn');
+  var input = document.getElementById('dk2SearchInput');
+  var searchBtn = document.getElementById('dk2SearchBtn');
+  var statusEl = document.getElementById('dk2Status');
+  var resultsEl = document.getElementById('dk2Results');
+  var pickedBar = document.getElementById('dk2PickedBar');
+  var pickedText = document.getElementById('dk2PickedText');
+  var attachBtn = document.getElementById('dk2AttachBtn');
+  var clearBtn = document.getElementById('dk2ClearBtn');
 
-  if (!modal || !input || !searchBtn) return;
+  var aud = document.createElement('audio');
+  aud.preload = 'none';
 
-  const previewAud = document.createElement('audio');
-  previewAud.preload = 'none';
+  var chosenTrack = null;
+  var activeUrl = '';
 
-  const storyAud = document.createElement('audio');
-  storyAud.preload = 'none';
-  storyAud.loop = true;
-
-  let chosenTrack = null;
-  let savedTrack = null;
-  let playingUrl = '';
-  let storyWasOpen = false;
-
-  function killAudioElement(aud) {
+  function stopAud() {
     try {
       aud.pause();
       aud.currentTime = 0;
@@ -7294,236 +7396,158 @@
       aud.src = '';
       aud.load();
     } catch (e) {}
-  }
-
-  function stopAllAud() {
-    killAudioElement(previewAud);
-    killAudioElement(storyAud);
-    playingUrl = '';
+    activeUrl = '';
     if (resultsEl) {
-      resultsEl.querySelectorAll('.dk2Play').forEach(b => { b.textContent = 'सुनें'; });
+      resultsEl.querySelectorAll('.dk2Play').forEach(function(b) { b.textContent = 'सुनें'; });
     }
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.playbackState = 'none';
         navigator.mediaSession.metadata = null;
-        navigator.mediaSession.setActionHandler('play', null);
-        navigator.mediaSession.setActionHandler('pause', null);
       } catch (e) {}
     }
   }
 
-  window.dkStopAllAudioNow = stopAllAud;
-
   window.dkOpenMusicPicker = function() {
-    stopAllAud();
+    stopAud();
     modal.style.display = 'block';
-    setTimeout(() => { try { input.focus(); } catch (e) {} }, 50);
+    setTimeout(function() { try { input.focus(); } catch (e) {} }, 60);
   };
 
-  function getTrack() {
-    if (savedTrack && savedTrack.previewUrl) return savedTrack;
-    if (chosenTrack && chosenTrack.previewUrl) return chosenTrack;
-    try {
-      const r = localStorage.getItem('dk2_story_song');
-      if (r) return JSON.parse(r);
-    } catch (e) {}
-    return null;
-  }
-
-  function saveTrack(t) {
-    if (!t || !t.previewUrl) return;
-    try {
-      localStorage.setItem('dk2_story_song', JSON.stringify({
-        trackName: t.trackName || '',
-        artistName: t.artistName || '',
-        previewUrl: t.previewUrl
-      }));
-    } catch (e) {}
-  }
-
-  function isStoryShowing() {
-    const divs = Array.from(document.querySelectorAll('div, section, article'));
-    for (const el of divs) {
-      if (el.id === 'dk2Modal') continue;
-      const st = window.getComputedStyle(el);
-      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
-      const r = el.getBoundingClientRect();
-      if (
-        r.width >= window.innerWidth * 0.85 &&
-        r.height >= window.innerHeight * 0.65 &&
-        r.top < window.innerHeight * 0.35 &&
-        (st.position === 'fixed' || st.position === 'absolute' || parseInt(st.zIndex || '0', 10) >= 20)
-      ) {
-        if (el.querySelector('img, video')) return true;
-      }
+  function renderTracks(tracks) {
+    resultsEl.innerHTML = '';
+    if (!tracks || !tracks.length) {
+      statusEl.textContent = 'कोई गाना नहीं मिला।';
+      return;
     }
-    return false;
-  }
+    statusEl.textContent = tracks.length + ' गाने मिले:';
+    tracks.forEach(function(item) {
+      var card = document.createElement('div');
+      card.className = 'dk2SongCard';
 
-  function syncStory() {
-    document.querySelectorAll('input[type="file"]').forEach(inp => {
-      const acc = (inp.getAttribute('accept') || '').toLowerCase();
-      if (!acc || acc.includes('image') || acc.includes('video')) {
-        inp.setAttribute('multiple', 'multiple');
-      }
+      var info = document.createElement('div');
+      info.className = 'dk2SongInfo';
+      var tDiv = document.createElement('div');
+      tDiv.className = 'dk2Title';
+      tDiv.textContent = item.trackName || 'Song';
+      var aDiv = document.createElement('div');
+      aDiv.className = 'dk2Artist';
+      aDiv.textContent = item.artistName || '';
+      info.appendChild(tDiv);
+      info.appendChild(aDiv);
+
+      var playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'dk2Btn dk2Play';
+      playBtn.textContent = 'सुनें';
+
+      var pickBtn = document.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.className = 'dk2Btn dk2Pick';
+      pickBtn.textContent = 'चुनें';
+
+      playBtn.onclick = function() {
+        if (activeUrl === item.previewUrl && !aud.paused) {
+          stopAud();
+        } else {
+          stopAud();
+          aud.src = item.previewUrl;
+          aud.currentTime = 0;
+          aud.play().catch(function() {
+            statusEl.textContent = 'ऑडियो चलाने में दिक्कत आई।';
+          });
+          activeUrl = item.previewUrl;
+          playBtn.textContent = 'रोकें';
+        }
+      };
+
+      pickBtn.onclick = function() {
+        chosenTrack = item;
+        try {
+          localStorage.setItem('dk2_story_song', JSON.stringify({
+            trackName: item.trackName || '',
+            artistName: item.artistName || '',
+            previewUrl: item.previewUrl || ''
+          }));
+        } catch (e) {}
+        pickedBar.style.display = 'block';
+        pickedText.textContent = 'चुना गया: ' + (item.trackName || '') + ' - ' + (item.artistName || '');
+      };
+
+      card.appendChild(info);
+      card.appendChild(playBtn);
+      card.appendChild(pickBtn);
+      resultsEl.appendChild(card);
     });
-
-    const tr = getTrack();
-    const open = isStoryShowing() && modal.style.display !== 'block';
-
-    if (open && tr && tr.previewUrl) {
-      document.querySelectorAll('video').forEach(v => { v.muted = true; });
-      const changed = storyAud.src !== tr.previewUrl;
-      if (changed) {
-        storyAud.src = tr.previewUrl;
-      }
-      if (!storyWasOpen || changed) {
-        try { storyAud.currentTime = 0; } catch (e) {}
-      }
-      if (storyAud.paused) {
-        storyAud.play().catch(() => {});
-      }
-      storyWasOpen = true;
-    } else {
-      if (storyWasOpen || !storyAud.paused || storyAud.src) {
-        killAudioElement(storyAud);
-      }
-      storyWasOpen = false;
-    }
   }
 
-  async function doSearch() {
-    const val = (input.value || '').trim();
-    if (!val) {
+  function searchSongs() {
+    var q = (input.value || '').trim();
+    if (!q) {
       statusEl.textContent = 'पहले गाने का नाम लिखें।';
       return;
     }
     statusEl.textContent = 'खोज रहे हैं...';
     resultsEl.innerHTML = '';
 
-    try {
-      const apiUrl = 'https://itunes.apple.com/search?term=' + encodeURIComponent(val) + '&media=music&entity=song&country=IN&limit=12';
-      const resp = await fetch(apiUrl);
-      const json = await resp.json();
-      const list = (json.results || []).filter(item => item.previewUrl);
+    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&media=music&entity=song&country=IN&limit=12';
 
-      if (!list.length) {
-        statusEl.textContent = 'कोई गाना नहीं मिला।';
-        return;
-      }
-
-      statusEl.textContent = list.length + ' गाने मिले:';
-      list.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'dk2SongCard';
-
-        const info = document.createElement('div');
-        info.className = 'dk2SongInfo';
-        info.innerHTML = '<div class="dk2Title"></div><div class="dk2Artist"></div>';
-        info.querySelector('.dk2Title').textContent = item.trackName || 'Song';
-        info.querySelector('.dk2Artist').textContent = item.artistName || '';
-
-        const playBtn = document.createElement('button');
-        playBtn.type = 'button';
-        playBtn.className = 'dk2Btn dk2Play';
-        playBtn.textContent = 'सुनें';
-
-        const pickBtn = document.createElement('button');
-        pickBtn.type = 'button';
-        pickBtn.className = 'dk2Btn dk2Pick';
-        pickBtn.textContent = 'चुनें';
-
-        playBtn.addEventListener('click', () => {
-          if (playingUrl === item.previewUrl && !previewAud.paused) {
-            killAudioElement(previewAud);
-            playingUrl = '';
-            playBtn.textContent = 'सुनें';
-          } else {
-            killAudioElement(storyAud);
-            previewAud.src = item.previewUrl;
-            previewAud.currentTime = 0;
-            previewAud.play().catch(() => {});
-            playingUrl = item.previewUrl;
-            resultsEl.querySelectorAll('.dk2Play').forEach(b => { b.textContent = 'सुनें'; });
-            playBtn.textContent = 'रोकें';
-          }
-        });
-
-        pickBtn.addEventListener('click', () => {
-          chosenTrack = item;
-          saveTrack(item);
-          pickedBar.style.display = 'block';
-          pickedText.textContent = 'चुना गया: ' + (item.trackName || '') + ' - ' + (item.artistName || '');
-        });
-
-        card.appendChild(info);
-        card.appendChild(playBtn);
-        card.appendChild(pickBtn);
-        resultsEl.appendChild(card);
+    fetch(url)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var list = (data.results || []).filter(function(x) { return !!x.previewUrl; });
+        renderTracks(list);
+      })
+      .catch(function() {
+        statusEl.textContent = 'नेट/सर्च में दिक्कत आई—दोबारा "खोजें" दबाएं।';
       });
-    } catch (e) {
-      statusEl.textContent = 'सर्च में दिक्कत आई: ' + (e.message || 'नेट चेक करें');
-    }
   }
 
-  searchBtn.addEventListener('click', doSearch);
-  input.addEventListener('keydown', e => {
+  searchBtn.onclick = searchSongs;
+  input.onkeydown = function(e) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      doSearch();
+      searchSongs();
     }
-  });
+  };
 
-  closeBtn.addEventListener('click', () => {
+  closeBtn.onclick = function() {
     modal.style.display = 'none';
-    stopAllAud();
-  });
+    stopAud();
+  };
 
-  attachBtn.addEventListener('click', () => {
-    if (!chosenTrack || !chosenTrack.previewUrl) return;
-    killAudioElement(previewAud);
-    playingUrl = '';
-    savedTrack = chosenTrack;
-    saveTrack(savedTrack);
+  attachBtn.onclick = function() {
+    if (!chosenTrack) return;
+    stopAud();
     modal.style.display = 'none';
-    storyWasOpen = false;
-    syncStory();
-    alert('गाना स्टोरी पर लग गया!');
-  });
+    alert('गाना स्टोरी के लिए सेव हो गया: ' + (chosenTrack.trackName || ''));
+  };
 
-  clearBtn.addEventListener('click', () => {
+  clearBtn.onclick = function() {
     chosenTrack = null;
-    savedTrack = null;
     try { localStorage.removeItem('dk2_story_song'); } catch (e) {}
-    stopAllAud();
-    document.querySelectorAll('video').forEach(v => { v.muted = false; });
+    stopAud();
     pickedBar.style.display = 'none';
     alert('गाना हटा दिया गया।');
-  });
+  };
 
-  document.addEventListener('click', e => {
-    const btn = e.target.closest('button, a, div, span');
-    if (!btn || btn.closest('#dk2Modal')) return;
-    const t = (btn.innerText || '').trim().toLowerCase();
-    if (t === 'music' || t === 'गाना' || t === 'add music' || t === 'गाना जोड़ें' || t === 'audio') {
+  document.addEventListener('click', function(e) {
+    var el = e.target.closest('button, a, div, span');
+    if (!el || el.closest('#dk2Modal')) return;
+    var txt = (el.innerText || '').trim().toLowerCase();
+    if (txt === 'music' || txt === 'गाना' || txt === 'add music' || txt === 'गाना जोड़ें' || txt === 'audio') {
       window.dkOpenMusicPicker();
     }
-    if (t === '×' || t === '✕' || t === 'close' || t === 'back' || t === 'बंद') {
-      storyWasOpen = false;
-      killAudioElement(storyAud);
+    if (txt === '×' || txt === '✕' || txt === 'close' || txt === 'back' || txt === 'बंद') {
+      stopAud();
     }
-    setTimeout(syncStory, 120);
   });
 
-  window.addEventListener('popstate', stopAllAud);
-  window.addEventListener('hashchange', stopAllAud);
-  window.addEventListener('pagehide', stopAllAud);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopAllAud();
+  window.addEventListener('popstate', stopAud);
+  window.addEventListener('pagehide', stopAud);
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) stopAud();
   });
-
-  setInterval(syncStory, 800);
 })();
 </script>
 </body>
