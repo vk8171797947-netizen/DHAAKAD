@@ -8142,6 +8142,78 @@
   }, 2500);
 })();
 </script>
+ <!-- ===== कोड नंबर 11 (कोड नंबर 10 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: ऑडियो खत्म होने या अटकने पर साफ रीसेट ---
+  function dkOptionCleanEndedAudio() {
+    document.querySelectorAll('audio').forEach(function(aud) {
+      if (aud.ended) {
+        try {
+          aud.currentTime = 0;
+          aud.play().catch(function() {});
+        } catch (e) {}
+      }
+    });
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो स्टोरी में अगली फ़ोटो पर जाने का बटन ---
+  var nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.id = 'dkC11NextPhotoBtn';
+  nextBtn.textContent = 'अगली फ़ोटो ›';
+  nextBtn.style.cssText = [
+    'position:fixed',
+    'bottom:22px',
+    'right:16px',
+    'z-index:99999',
+    'display:none',
+    'padding:8px 12px',
+    'border-radius:999px',
+    'border:1px solid rgba(255,255,255,0.28)',
+    'background:rgba(15,15,20,0.85)',
+    'color:#fff',
+    'font-size:12px',
+    'font-weight:700',
+    'cursor:pointer'
+  ].join(';');
+  document.body.appendChild(nextBtn);
+
+  nextBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+      pack.index = ((pack.index || 0) + 1) % pack.items.length;
+      localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+    } catch (err) {}
+  });
+
+  function dkOptionSyncNextBtn() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) {
+        nextBtn.style.display = 'none';
+        return;
+      }
+      var pack = JSON.parse(raw);
+      var hasMulti = !!(pack && Array.isArray(pack.items) && pack.items.length > 1);
+      var c2Modal = document.getElementById('dkC2Modal');
+      var modalOpen = c2Modal && c2Modal.style.display === 'block';
+      nextBtn.style.display = (hasMulti && !modalOpen) ? 'block' : 'none';
+    } catch (e) {
+      nextBtn.style.display = 'none';
+    }
+  }
+
+  setInterval(function() {
+    dkOptionCleanEndedAudio();
+    dkOptionSyncNextBtn();
+  }, 1000);
+})();
+</script>
     
 </body>
 </html>
