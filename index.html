@@ -10640,16 +10640,50 @@
 })();
 </script>
 <script>
-const storyAudio = document.getElementById('storyAudio'); // अपना <audio> ID डालें
-const storyImg = document.getElementById('storyImg');     // अपना <img> ID डालें
-const storyModal = document.getElementById('storyModal'); // अपना स्टोरी बॉक्स ID डालें
+const storyAudio = document.getElementById('storyAudio');
+const storyImg = document.getElementById('storyImg');
+const storyModal = document.getElementById('storyModal');
+const storyCounter = document.getElementById('storyCounter');
+
+let currentStoryList = [];
+let currentStoryIndex = 0;
+
+function hideCameraOverlay() {
+  // जो भी कैमरा/फ़िल्टर एलिमेंट्स मौजूद हों, उन्हें छिपा दें
+  const selectors = [
+    '#cameraModal',
+    '#cameraView',
+    '#cameraBox',
+    '.camera-modal',
+    '.camera-overlay',
+    '.filter-bar'
+  ];
+
+  selectors.forEach((sel) => {
+    document.querySelectorAll(sel).forEach((el) => {
+      if (!el.closest('#storyModal')) {
+        el.style.display = 'none';
+        el.classList.add('hidden');
+      }
+    });
+  });
+}
 
 function stopStoryMusic() {
-  if (!storyAudio) return;
-  storyAudio.pause();
-  storyAudio.currentTime = 0;
-  storyAudio.removeAttribute('src');
-  storyAudio.load();
+  if (storyAudio) {
+    storyAudio.pause();
+    storyAudio.currentTime = 0;
+    storyAudio.removeAttribute('src');
+    storyAudio.load();
+  }
+
+  // पेज पर मौजूद बाकी ऑडियो भी रोकें ताकि कोई गाना अटका न रहे
+  document.querySelectorAll('audio').forEach((aud) => {
+    if (aud !== storyAudio) {
+      aud.pause();
+      aud.currentTime = 0;
+    }
+  });
 
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = 'none';
@@ -10657,12 +10691,66 @@ function stopStoryMusic() {
   }
 }
 
-function openStoryView(story) {
+function renderStoryItem(index) {
+  if (!Array.isArray(currentStoryList) || currentStoryList.length === 0) return;
+
+  if (index < 0) index = 0;
+  if (index >= currentStoryList.length) {
+    closeStoryView();
+    return;
+  }
+
+  currentStoryIndex = index;
+  const item = currentStoryList[currentStoryIndex] || {};
+
   stopStoryMusic();
+  hideCameraOverlay();
+
+  const imgSrc =
+    item.photo ||
+    item.image ||
+    item.img ||
+    item.url ||
+    item.src ||
+    (typeof item === 'string' ? item : '');
 
   if (storyImg) {
-    storyImg.src = story.photo || story.image || '';
+    storyImg.src = imgSrc;
     storyImg.style.display = 'block';
+    storyImg.style.visibility = 'visible';
+    storyImg.style.opacity = '1';
+  }
+
+  if (storyCounter) {
+    storyCounter.textContent = `फ़ोटो ${currentStoryIndex + 1}/${currentStoryList.length}`;
+  }
+
+  const musicUrl =
+    item.musicUrl ||
+    item.audio ||
+    item.audioUrl ||
+    (item.music && (item.music.url || item.music.audio || item.music.src)) ||
+    '';
+
+  if (storyAudio && musicUrl) {
+    storyAudio.src = musicUrl;
+    storyAudio.play().catch(() => {});
+  }
+}
+
+function openStoryView(storyOrList, startIndex = 0) {
+  hideCameraOverlay();
+
+  if (Array.isArray(storyOrList)) {
+    currentStoryList = storyOrList;
+  } else if (storyOrList && Array.isArray(storyOrList.items)) {
+    currentStoryList = storyOrList.items;
+  } else if (storyOrList && Array.isArray(storyOrList.photos)) {
+    currentStoryList = storyOrList.photos;
+  } else if (storyOrList) {
+    currentStoryList = [storyOrList];
+  } else {
+    currentStoryList = [];
   }
 
   if (storyModal) {
@@ -10670,17 +10758,25 @@ function openStoryView(story) {
     storyModal.classList.remove('hidden');
   }
 
-  const musicUrl = story.musicUrl || story.audio || (story.music && story.music.url);
-  if (storyAudio && musicUrl) {
-    storyAudio.src = musicUrl;
-    storyAudio.play().catch(() => {});
-  }
+  renderStoryItem(startIndex);
+}
+
+function nextStoryPhoto() {
+  renderStoryItem(currentStoryIndex + 1);
+}
+
+function prevStoryPhoto() {
+  renderStoryItem(currentStoryIndex - 1);
 }
 
 function closeStoryView() {
   stopStoryMusic();
+  currentStoryList = [];
+  currentStoryIndex = 0;
+
   if (storyModal) {
     storyModal.style.display = 'none';
+    storyModal.classList.add('hidden');
   }
 }
 
@@ -10688,6 +10784,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopStoryMusic();
   }
+});
+
+window.addEventListener('pagehide', () => {
+  stopStoryMusic();
 });
 </script>
 </body>
