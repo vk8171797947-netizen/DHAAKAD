@@ -9554,6 +9554,228 @@
   }, 1000);
 })();
 </script>
+<!-- ===== कोड नंबर 31 (कोड नंबर 30 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  function dk31GetMultiPack() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return null;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return null;
+      var idx = parseInt(pack.index, 10);
+      if (isNaN(idx) || idx < 0 || idx >= pack.items.length) idx = 0;
+      pack.index = idx;
+      return pack;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function dk31SaveMultiPack(pack) {
+    try {
+      localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+    } catch (e) {}
+  }
+
+  function dk31FindActiveStoryImage() {
+    var imgs = Array.from(document.querySelectorAll('img'));
+    var bestImg = null;
+    var bestArea = 0;
+
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (!img.src || img.src.indexOf('data:image') === -1 && img.src.indexOf('http') !== 0 && img.src.indexOf('blob:') !== 0) continue;
+      var st = window.getComputedStyle(img);
+      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+
+      var r = img.getBoundingClientRect();
+      if (r.width >= window.innerWidth * 0.55 && r.height >= window.innerHeight * 0.28) {
+        var area = r.width * r.height;
+        if (area > bestArea) {
+          bestArea = area;
+          bestImg = img;
+        }
+      }
+    }
+    return bestImg;
+  }
+
+  function dk31StepPhoto(delta) {
+    var pack = dk31GetMultiPack();
+    if (!pack) return;
+    var len = pack.items.length;
+    pack.index = (pack.index + delta + len) % len;
+    dk31SaveMultiPack(pack);
+    dk31RenderCurrentPhoto();
+  }
+
+  function dk31EnsureControls() {
+    if (!document.getElementById('dkC11NextPhotoBtn')) {
+      var nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.id = 'dkC11NextPhotoBtn';
+      nextBtn.textContent = 'अगली फ़ोटो ›';
+      nextBtn.style.cssText = 'position:fixed;right:12px;bottom:84px;z-index:100000;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(15,23,42,0.85);color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:none;';
+      nextBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dk31StepPhoto(1);
+      });
+      document.body.appendChild(nextBtn);
+    }
+
+    if (!document.getElementById('dkC12PrevPhotoBtn')) {
+      var prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.id = 'dkC12PrevPhotoBtn';
+      prevBtn.textContent = '‹ पिछली फ़ोटो';
+      prevBtn.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:100000;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(15,23,42,0.85);color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:none;';
+      prevBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dk31StepPhoto(-1);
+      });
+      document.body.appendChild(prevBtn);
+    }
+
+    if (!document.getElementById('dkC13PhotoCount')) {
+      var badge = document.createElement('div');
+      badge.type = 'button';
+      badge.id = 'dkC13PhotoCount';
+      badge.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100000;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.82);color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:none;';
+      badge.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dk31StepPhoto(1);
+      });
+      document.body.appendChild(badge);
+    }
+  }
+
+  function dk31RenderCurrentPhoto() {
+    dk31EnsureControls();
+    var nextBtn = document.getElementById('dkC11NextPhotoBtn');
+    var prevBtn = document.getElementById('dkC12PrevPhotoBtn');
+    var countBadge = document.getElementById('dkC13PhotoCount');
+
+    var c2Modal = document.getElementById('dkC2Modal');
+    var modalOpen = c2Modal && c2Modal.style.display === 'block';
+    var pack = dk31GetMultiPack();
+    var targetImg = dk31FindActiveStoryImage();
+
+    if (!pack || modalOpen || !targetImg) {
+      if (nextBtn) nextBtn.style.display = 'none';
+      if (prevBtn) prevBtn.style.display = 'none';
+      if (countBadge) countBadge.style.display = 'none';
+      return;
+    }
+
+    var currentItem = pack.items[pack.index];
+    if (currentItem && currentItem.src && targetImg.src !== currentItem.src) {
+      targetImg.src = currentItem.src;
+    }
+
+    if (nextBtn) nextBtn.style.display = 'block';
+    if (prevBtn) prevBtn.style.display = 'block';
+    if (countBadge) {
+      countBadge.style.display = 'block';
+      countBadge.textContent = 'फ़ोटो ' + (pack.index + 1) + '/' + pack.items.length;
+    }
+  }
+
+  dk31EnsureControls();
+  dk31RenderCurrentPhoto();
+  setInterval(dk31RenderCurrentPhoto, 400);
+})();
+</script>
+<!-- ===== कोड नंबर 32 (कोड नंबर 31 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  function dk32GetPack() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return null;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return null;
+      var idx = parseInt(pack.index, 10);
+      if (isNaN(idx) || idx < 0 || idx >= pack.items.length) idx = 0;
+      pack.index = idx;
+      return pack;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function dk32SaveAndStep(delta) {
+    var pack = dk32GetPack();
+    if (!pack) return;
+    var len = pack.items.length;
+    pack.index = (pack.index + delta + len) % len;
+    try {
+      localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+    } catch (e) {}
+  }
+
+  // --- ऑप्शन 1: स्टोरी फ़ोटो के बाएँ/दाएँ किनारे पर टैप करके फ़ोटो बदलना ---
+  document.addEventListener('click', function(e) {
+    var countBadge = document.getElementById('dkC13PhotoCount');
+    if (!countBadge || countBadge.style.display === 'none') return;
+
+    var t = e.target;
+    if (!t) return;
+    if (
+      t.id === 'dkC11NextPhotoBtn' ||
+      t.id === 'dkC12PrevPhotoBtn' ||
+      t.id === 'dkC13PhotoCount' ||
+      t.id === 'dkC5SongBadge'
+    ) return;
+
+    var w = window.innerWidth || 360;
+    var x = e.clientX || 0;
+    if (x >= w * 0.78) {
+      dk32SaveAndStep(1);
+    } else if (x <= w * 0.22) {
+      dk32SaveAndStep(-1);
+    }
+  }, false);
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो इंडेक्स के साथ प्रोग्रेस बार को सटीक रखना ---
+  function dk32SyncProgressSegments() {
+    var prog = document.getElementById('dkC22PhotoProgress');
+    var pack = dk32GetPack();
+    var countBadge = document.getElementById('dkC13PhotoCount');
+
+    if (!prog) return;
+    if (!pack || !countBadge || countBadge.style.display === 'none') {
+      prog.style.display = 'none';
+      return;
+    }
+
+    var total = pack.items.length;
+    var cur = pack.index;
+    prog.style.display = 'flex';
+
+    if (prog.children.length !== total) {
+      prog.innerHTML = '';
+      for (var i = 0; i < total; i++) {
+        var seg = document.createElement('div');
+        seg.style.cssText = 'flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,0.28);overflow:hidden;';
+        var fill = document.createElement('div');
+        fill.style.cssText = 'width:0%;height:100%;background:#fff;transition:width 0.18s ease;';
+        seg.appendChild(fill);
+        prog.appendChild(seg);
+      }
+    }
+
+    for (var j = 0; j < prog.children.length; j++) {
+      var child = prog.children[j] && prog.children[j].firstChild;
+      if (child) {
+        child.style.width = j <= cur ? '100%' : '0%';
+      }
+    }
+  }
+
+  setInterval(dk32SyncProgressSegments, 500);
+})();
+  </script>
     
 </body>
 </html>
