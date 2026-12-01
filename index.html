@@ -10502,6 +10502,143 @@
   }, 650);
 })();
 </script>
+<!-- ===== कोड नंबर 41 (कोड नंबर 40 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: मल्टी-फ़ोटो फ़ोटो बदलने पर हल्का स्लाइड/ओपैसिटी इफ़ेक्ट ---
+  var lastRenderedPhotoIndex = null;
+
+  function dk41AnimateOnPhotoIndexChange() {
+    var m = document.getElementById('dkC2Modal');
+    if (m && m.style.display === 'block') return;
+
+    var pack = null;
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (raw) pack = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) {
+      lastRenderedPhotoIndex = null;
+      return;
+    }
+
+    var curIdx = parseInt(pack.index, 10) || 0;
+    if (lastRenderedPhotoIndex !== null && lastRenderedPhotoIndex !== curIdx) {
+      var dir = curIdx > lastRenderedPhotoIndex ? 1 : -1;
+      var imgs = Array.from(document.querySelectorAll('img'));
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        var st = window.getComputedStyle(img);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        var r = img.getBoundingClientRect();
+        if (r.width >= window.innerWidth * 0.55 && r.height >= window.innerHeight * 0.28) {
+          img.style.transition = 'none';
+          img.style.transform = 'translateX(' + (dir * 14) + 'px)';
+          img.style.opacity = '0.78';
+          requestAnimationFrame(function() {
+            img.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+            img.style.transform = 'translateX(0px)';
+            img.style.opacity = '1';
+          });
+          break;
+        }
+      }
+    }
+    lastRenderedPhotoIndex = curIdx;
+  }
+
+  // --- ऑप्शन 2: स्टार्ट/एंड इनपुट में Enter दबाने पर तुरंत लागू व प्रीव्यू ---
+  function dk41BindEnterApplyOnTrimInputs() {
+    ['dkC13Start', 'dkC13End'].forEach(function(id) {
+      var inp = document.getElementById(id);
+      if (!inp || inp.getAttribute('data-dk41-enter') === '1') return;
+      inp.setAttribute('data-dk41-enter', '1');
+
+      inp.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          inp.blur();
+          var prevBtn = document.getElementById('dkC38PreviewStartBtn');
+          if (prevBtn) prevBtn.click();
+        }
+      });
+    });
+  }
+
+  setInterval(function() {
+    dk41AnimateOnPhotoIndexChange();
+    dk41BindEnterApplyOnTrimInputs();
+  }, 450);
+})();
+</script>
+<!-- ===== कोड नंबर 42 (कोड नंबर 41 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: शुरू से प्रीव्यू दबाने पर ऑडियो को startSec पर लॉक करके चलाना ---
+  function dk42EnhancePreviewStartBehavior() {
+    var btn = document.getElementById('dkC38PreviewStartBtn');
+    if (!btn || btn.getAttribute('data-dk42-start') === '1') return;
+    btn.setAttribute('data-dk42-start', '1');
+
+    btn.addEventListener('click', function() {
+      var song = null;
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) song = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!song || !song.previewUrl) return;
+      var s = parseInt(song.startSec, 10);
+      if (isNaN(s) || s < 0) s = 0;
+
+      document.querySelectorAll('audio').forEach(function(aud) {
+        if (aud.src === song.previewUrl) {
+          try {
+            if (aud.readyState >= 1) {
+              aud.currentTime = s;
+            }
+            aud.muted = false;
+            var p = aud.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(function() {});
+            }
+          } catch (err) {}
+        }
+      });
+    }, true);
+  }
+
+  // --- ऑप्शन 2: विभिन्न स्क्रीन साइज़ में मल्टी-फ़ोटो कंट्रोल की साफ स्थिति ---
+  function dk42KeepMultiPhotoControlsClean() {
+    var nextBtn = document.getElementById('dkC11NextPhotoBtn');
+    var prevBtn = document.getElementById('dkC12PrevPhotoBtn');
+    var dots = document.getElementById('dkC40PhotoDots');
+    var badge = document.getElementById('dkC13PhotoCount');
+
+    var isVisible = !!(badge && badge.style.display !== 'none');
+    if (!isVisible) return;
+
+    var compact = (window.innerWidth || 360) < 380;
+    if (prevBtn && prevBtn.style.display !== 'none') {
+      prevBtn.style.bottom = compact ? '94px' : '84px';
+      prevBtn.style.padding = compact ? '7px 10px' : '8px 12px';
+    }
+    if (nextBtn && nextBtn.style.display !== 'none') {
+      nextBtn.style.bottom = compact ? '94px' : '84px';
+      nextBtn.style.padding = compact ? '7px 10px' : '8px 12px';
+    }
+    if (dots && dots.style.display !== 'none') {
+      dots.style.bottom = compact ? '54px' : '56px';
+    }
+  }
+
+  setInterval(function() {
+    dk42EnhancePreviewStartBehavior();
+    dk42KeepMultiPhotoControlsClean();
+  }, 700);
+})();
+</script>
     
 </body>
 </html>
