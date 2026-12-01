@@ -7729,6 +7729,70 @@
   }, 1200);
 })();
 </script>
+<!-- ===== कोड नंबर 4 (कोड नंबर 3 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var MAX_REEL_BYTES = 25 * 1024 * 1024; // 25 MB चेतावनी सीमा
+
+  // --- ऑप्शन 1: रील / वीडियो फ़ाइल चुनने पर साइज़ और टाइप की जाँच ---
+  function dkOptionReelFileCheck(inputEl) {
+    if (!inputEl || !inputEl.files || !inputEl.files.length) return;
+    var acc = (inputEl.getAttribute('accept') || '').toLowerCase();
+    var isReelInput = acc.includes('video') ||
+      (inputEl.id && inputEl.id.toLowerCase().includes('reel')) ||
+      (inputEl.name && inputEl.name.toLowerCase().includes('reel'));
+
+    for (var i = 0; i < inputEl.files.length; i++) {
+      var f = inputEl.files[i];
+      if (!f) continue;
+      var isVideo = (f.type && f.type.startsWith('video/')) || isReelInput;
+      if (isVideo && f.size > MAX_REEL_BYTES) {
+        var mb = (f.size / (1024 * 1024)).toFixed(1);
+        alert('रील वीडियो का साइज़ ' + mb + ' MB है। बहुत बड़ा वीडियो अपलोड होने में अटक सकता है—छोटा क्लिप चुनें।');
+        break;
+      }
+    }
+  }
+
+  document.addEventListener('change', function(e) {
+    var target = e.target;
+    if (target && target.tagName === 'INPUT' && target.type === 'file') {
+      dkOptionReelFileCheck(target);
+    }
+  }, true);
+
+  // --- ऑप्शन 2: स्टोरी/गाना स्टेटस सिंक और अपडेट ट्रैकिंग ---
+  function dkOptionSyncStoryState() {
+    try {
+      var songRaw = localStorage.getItem('dk_c2_song');
+      var multiRaw = localStorage.getItem('dk_c3_multi_photos');
+      var payload = {
+        hasSong: !!songRaw,
+        hasMultiPhotos: false,
+        photoCount: 0,
+        updatedAt: Date.now()
+      };
+
+      if (multiRaw) {
+        var m = JSON.parse(multiRaw);
+        if (m && Array.isArray(m.items)) {
+          payload.hasMultiPhotos = m.items.length > 1;
+          payload.photoCount = m.items.length;
+        }
+      }
+
+      localStorage.setItem('dk_c4_story_sync', JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  window.addEventListener('storage', function() {
+    dkOptionSyncStoryState();
+  });
+
+  dkOptionSyncStoryState();
+  setInterval(dkOptionSyncStoryState, 2000);
+})();
+</script>
 </body>
 </html>
 
