@@ -7258,120 +7258,7 @@
 
   renderAll();     
 </script>
-<!-- ===== पार्ट 2E: पूरा गाना सर्च + ऊपर चिपका सेव बटन + स्टोरी/वीडियो ऑडियो ===== -->
-<style>
-  #dkMusicModal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 100000;
-    background: rgba(0,0,0,0.88);
-    padding: 12px;
-    overflow-y: auto;
-    color: #fff;
-    font-family: sans-serif;
-  }
-  #dkMusicBox {
-    max-width: 520px;
-    margin: 10px auto;
-    background: #141418;
-    border: 1px solid #2c2c35;
-    border-radius: 14px;
-    padding: 12px;
-  }
-  #dkStickyTopArea {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: #141418;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #262630;
-    margin-bottom: 10px;
-  }
-  #dkMusicRow {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  #dkMusicInput {
-    flex: 1;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid #3a3a46;
-    background: #1f1f26;
-    color: #fff;
-    font-size: 14px;
-  }
-  #dkMusicSearchBtn, #dkMusicCloseBtn {
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: none;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  #dkMusicSearchBtn { background: #22c55e; color: #000; }
-  #dkMusicCloseBtn { background: #33333d; color: #fff; }
-  .dkSongItem {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px;
-    margin-bottom: 8px;
-    background: #1e1e26;
-    border-radius: 10px;
-  }
-  .dkSongMeta { flex: 1; min-width: 0; }
-  .dkSongTitle { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dkSongArtist { font-size: 11px; color: #b5b5c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dkBtnSmall {
-    padding: 7px 10px;
-    border-radius: 7px;
-    border: none;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .dkPlayBtn { background: #3b82f6; color: #fff; }
-  .dkUseBtn { background: #f59e0b; color: #000; }
-  #dkSelectedBar {
-    margin-top: 8px;
-    padding: 9px 10px;
-    background: #17251e;
-    border: 1px solid #254d38;
-    border-radius: 10px;
-    font-size: 12px;
-    display: none;
-  }
-</style>
-
-<div id="dkMusicModal">
-  <div id="dkMusicBox">
-    <div id="dkStickyTopArea">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>गाना सर्च (स्टोरी / वीडियो के लिए)</strong>
-        <button id="dkMusicCloseBtn" type="button">बंद करें ✕</button>
-      </div>
-
-      <div id="dkMusicRow">
-        <input id="dkMusicInput" type="text" placeholder="गाना या मूवी लिखें (जैसे: Haryanvi, Filmi)..." />
-        <button id="dkMusicSearchBtn" type="button">खोजें</button>
-      </div>
-
-      <div id="dkSelectedBar">
-        <div id="dkSelectedText" style="margin-bottom:7px;font-weight:700;"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="dkAttachVideoBtn" class="dkBtnSmall dkUseBtn" type="button">स्टोरी / वीडियो पर लगाएं</button>
-          <button id="dkDetachAudioBtn" class="dkBtnSmall dkPlayBtn" type="button">गाना हटाएं</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="dkMusicStatus" style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">कोई गाना सर्च करें</div>
-    <div id="dkMusicResults"></div>
-  </div>
-</div>
-
+<!-- ===== पार्ट 2F: गाना शुरू से चले + बंद करते ही रुके + मल्टी-फ़ोटो सेलेक्शन ===== -->
 <script>
 (function() {
   const modal = document.getElementById('dkMusicModal');
@@ -7394,6 +7281,17 @@
   let dkSelectedTrack = null;
   let dkActiveTrack = null;
   let dkCurrentPlayingUrl = '';
+  let dkWasStoryOpen = false;
+
+  // सभी फ़ोटो/वीडियो फाइल इनपुट में एक साथ कई फ़ाइल चुनने (multiple) की सुविधा
+  function dkEnableMultiSelect() {
+    document.querySelectorAll('input[type="file"]').forEach(inp => {
+      const acc = (inp.getAttribute('accept') || '').toLowerCase();
+      if (!acc || acc.includes('image') || acc.includes('video')) {
+        inp.setAttribute('multiple', 'multiple');
+      }
+    });
+  }
 
   function dkStopAllAudioNow() {
     try {
@@ -7404,7 +7302,6 @@
     try {
       storyAudio.pause();
       storyAudio.currentTime = 0;
-      storyAudio.src = '';
     } catch (e) {}
     dkCurrentPlayingUrl = '';
     if (resultsEl) {
@@ -7475,19 +7372,32 @@
   }
 
   function dkSyncStoryAudio() {
+    dkEnableMultiSelect();
     const track = dkGetSavedStoryTrack();
-    const storyOpen = dkIsStoryViewerOpen();
+    const storyOpen = dkIsStoryViewerOpen() && modal.style.display !== 'block';
 
-    if (storyOpen && track && track.previewUrl && modal.style.display !== 'block') {
+    if (storyOpen && track && track.previewUrl) {
       document.querySelectorAll('video').forEach(v => { v.muted = true; });
-      if (storyAudio.src !== track.previewUrl) {
+      const srcChanged = storyAudio.src !== track.previewUrl;
+      if (srcChanged) {
         storyAudio.src = track.previewUrl;
+      }
+      // जब स्टोरी अभी-अभी खुली हो (पहले बंद थी), तो गाना हमेशा शुरू से चलाएं
+      if (!dkWasStoryOpen || srcChanged) {
+        try { storyAudio.currentTime = 0; } catch (e) {}
       }
       if (storyAudio.paused) {
         storyAudio.play().catch(() => {});
       }
-    } else if (!storyAudio.paused) {
-      storyAudio.pause();
+      dkWasStoryOpen = true;
+    } else {
+      if (dkWasStoryOpen || !storyAudio.paused) {
+        try {
+          storyAudio.pause();
+          storyAudio.currentTime = 0;
+        } catch (e) {}
+      }
+      dkWasStoryOpen = false;
     }
   }
 
@@ -7521,14 +7431,16 @@
       return;
     }
 
+    // स्टोरी/मोडल बंद या बैक करने पर गाना तुरंत बंद
     if (
       txt === '×' || txt === '✕' || txt === 'close' || txt === 'back' ||
       txt === 'बंद' || txt === 'पीछे' || aria.includes('close') || aria.includes('back')
     ) {
-      setTimeout(dkSyncStoryAudio, 120);
-      if (!dkIsStoryViewerOpen()) {
-        try { storyAudio.pause(); } catch (err) {}
-      }
+      dkWasStoryOpen = false;
+      try {
+        storyAudio.pause();
+        storyAudio.currentTime = 0;
+      } catch (err) {}
     }
 
     if (
@@ -7539,7 +7451,7 @@
       if (t) dkSaveCurrentStoryTrack(t);
     }
 
-    setTimeout(dkSyncStoryAudio, 150);
+    setTimeout(dkSyncStoryAudio, 120);
   });
 
   async function dkSearchItunes(term) {
@@ -7580,8 +7492,9 @@
             previewPlayer.pause();
             playBtn.textContent = 'सुनें';
           } else {
-            storyAudio.pause();
+            try { storyAudio.pause(); storyAudio.currentTime = 0; } catch (e) {}
             previewPlayer.src = track.previewUrl;
+            previewPlayer.currentTime = 0;
             previewPlayer.play().catch(() => {});
             dkCurrentPlayingUrl = track.previewUrl;
             resultsEl.querySelectorAll('.dkPlayBtn').forEach(b => { b.textContent = 'सुनें'; });
@@ -7626,6 +7539,7 @@
     dkActiveTrack = dkSelectedTrack;
     dkSaveCurrentStoryTrack(dkActiveTrack);
     modal.style.display = 'none';
+    dkWasStoryOpen = false;
     dkSyncStoryAudio();
     alert(`"${dkActiveTrack.trackName}" स्टोरी/वीडियो पर लग गया है!`);
   });
@@ -7640,7 +7554,7 @@
     alert('गाना हटा दिया गया है।');
   });
 
-  setInterval(dkSyncStoryAudio, 1000);
+  setInterval(dkSyncStoryAudio, 800);
 })();
 </script>
 </body>
