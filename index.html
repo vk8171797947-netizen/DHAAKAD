@@ -9406,6 +9406,154 @@
   }, 1000);
 })();
 </script>
+ <!-- ===== कोड नंबर 29 (कोड नंबर 28 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: एंड टाइम (endSec) में -1s और +1s बारीक समायोजन ---
+  function dkOptionInjectFineEndNudge() {
+    var endWrap = document.getElementById('dkC24EndNudgeWrap');
+    if (!endWrap || document.getElementById('dkC29FineEndWrap')) return;
+
+    var fineEnd = document.createElement('div');
+    fineEnd.id = 'dkC29FineEndWrap';
+    fineEnd.style.cssText = 'display:flex;gap:3px;margin-left:3px;';
+
+    function makeEndFine(label, delta) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = 'padding:3px 5px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#0f172a;color:#fde68a;font-size:10px;cursor:pointer;';
+      btn.addEventListener('click', function() {
+        var eInp = document.getElementById('dkC13End');
+        var sInp = document.getElementById('dkC13Start');
+        if (!eInp) return;
+
+        var sVal = parseInt(sInp && sInp.value, 10);
+        if (isNaN(sVal) || sVal < 0) sVal = 0;
+
+        var cur = parseInt(eInp.value, 10);
+        if (isNaN(cur) || cur <= sVal) cur = Math.min(30, sVal + 10);
+
+        var nextEnd = Math.max(sVal + 1, Math.min(30, cur + delta));
+        eInp.value = String(nextEnd);
+
+        try {
+          var raw = localStorage.getItem('dk_c2_song');
+          if (raw) {
+            var song = JSON.parse(raw);
+            song.endSec = nextEnd;
+            localStorage.setItem('dk_c2_song', JSON.stringify(song));
+          }
+        } catch (err) {}
+      });
+      return btn;
+    }
+
+    fineEnd.appendChild(makeEndFine('-1s', -1));
+    fineEnd.appendChild(makeEndFine('+1s', 1));
+    endWrap.appendChild(fineEnd);
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो इंडेक्स के साथ प्रोग्रेस बार और काउंटर का पक्का तालमेल ---
+  function dkOptionSyncMultiPhotoVisuals() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      var total = pack.items.length;
+      var idx = parseInt(pack.index, 10);
+      if (isNaN(idx) || idx < 0 || idx >= total) idx = 0;
+
+      var countBadge = document.getElementById('dkC13PhotoCount');
+      if (countBadge && countBadge.style.display !== 'none') {
+        var expected = 'फ़ोटो ' + (idx + 1) + '/' + total;
+        if (countBadge.textContent !== expected) {
+          countBadge.textContent = expected;
+        }
+      }
+
+      var progBar = document.getElementById('dkC22PhotoProgress');
+      if (progBar && progBar.style.display !== 'none' && progBar.children.length === total) {
+        for (var i = 0; i < total; i++) {
+          var fill = progBar.children[i].firstChild;
+          if (fill) {
+            fill.style.width = i <= idx ? '100%' : '0%';
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dkOptionInjectFineEndNudge();
+    dkOptionSyncMultiPhotoVisuals();
+  }, 850);
+})();
+</script>
+<!-- ===== कोड नंबर 30 (कोड नंबर 29 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: गाने के स्टार्ट/एंड टाइम को 0-30s पर रीसेट करने का बटन ---
+  function dkOptionInjectResetTrimBtn() {
+    var presetWrap = document.getElementById('dkC22Presets');
+    if (!presetWrap || document.getElementById('dkC30ResetTrimBtn')) return;
+
+    var resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'dkC30ResetTrimBtn';
+    resetBtn.textContent = 'रीसेट';
+    resetBtn.style.cssText = 'padding:3px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.22);background:#3f1d1d;color:#fca5a5;font-size:10px;cursor:pointer;';
+
+    resetBtn.addEventListener('click', function() {
+      var sInp = document.getElementById('dkC13Start');
+      var eInp = document.getElementById('dkC13End');
+      if (sInp) sInp.value = '0';
+      if (eInp) eInp.value = '30';
+
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) {
+          var song = JSON.parse(raw);
+          song.startSec = 0;
+          song.endSec = 30;
+          localStorage.setItem('dk_c2_song', JSON.stringify(song));
+        }
+      } catch (err) {}
+    });
+
+    presetWrap.appendChild(resetBtn);
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो स्टोरी में इंडेक्स को हमेशा मान्य संख्या में बनाए रखना ---
+  function dkOptionEnsureValidMultiPhotoPack() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      var len = pack.items.length;
+      if (typeof pack.index !== 'number' || isNaN(pack.index)) {
+        pack.index = 0;
+        localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+      } else if (pack.index < 0) {
+        pack.index = len - 1;
+        localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+      } else if (pack.index >= len) {
+        pack.index = 0;
+        localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dkOptionInjectResetTrimBtn();
+    dkOptionEnsureValidMultiPhotoPack();
+  }, 1000);
+})();
+</script>
     
 </body>
 </html>
