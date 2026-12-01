@@ -10165,6 +10165,147 @@
   }, 500);
 })();
 </script>
+<!-- ===== कोड नंबर 37 (कोड नंबर 36 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: चुनी हुई ट्रिम अवधि का साफ सारांश दिखाना ---
+  function dk37SyncTrimDurationSummary() {
+    var trimBox = document.getElementById('dkC13TrimBox');
+    if (!trimBox) return;
+
+    var summary = document.getElementById('dkC37DurationSummary');
+    if (!summary) {
+      summary = document.createElement('div');
+      summary.id = 'dkC37DurationSummary';
+      summary.style.cssText = 'width:100%;font-size:11px;color:#cbd5e1;margin-top:4px;opacity:0.9;';
+      trimBox.appendChild(summary);
+    }
+
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!song || !song.previewUrl) {
+      summary.textContent = '';
+      return;
+    }
+
+    var s = parseInt(song.startSec, 10);
+    var e = parseInt(song.endSec, 10);
+    if (isNaN(s) || s < 0) s = 0;
+    if (isNaN(e) || e <= s) e = Math.min(30, s + 15);
+
+    var dur = Math.max(1, e - s);
+    var text = 'चुना गया हिस्सा: ' + dur + 's (' + s + 's - ' + e + 's)';
+    if (summary.textContent !== text) {
+      summary.textContent = text;
+    }
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो इंडेक्स की सुरक्षित चक्रीय सीमा (1/N <-> N/N) ---
+  function dk37NormalizeCyclicPhotoIndex() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      var len = pack.items.length;
+      var idx = parseInt(pack.index, 10);
+      if (isNaN(idx)) idx = 0;
+      var normalized = ((idx % len) + len) % len;
+
+      if (pack.index !== normalized) {
+        pack.index = normalized;
+        localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dk37SyncTrimDurationSummary();
+    dk37NormalizeCyclicPhotoIndex();
+  }, 700);
+})();
+</script>
+ <!-- ===== कोड नंबर 38 (कोड नंबर 37 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: startSec से तुरंत प्रीव्यू शुरू करने का बटन ---
+  function dk38InjectPreviewFromStartBtn() {
+    var summary = document.getElementById('dkC37DurationSummary');
+    var trimBox = document.getElementById('dkC13TrimBox');
+    var anchor = summary || trimBox;
+    if (!anchor || document.getElementById('dkC38PreviewStartBtn')) return;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'dkC38PreviewStartBtn';
+    btn.textContent = '▶ शुरू से प्रीव्यू';
+    btn.style.cssText = 'margin-top:6px;padding:4px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.22);background:#1d4ed8;color:#fff;font-size:11px;font-weight:700;cursor:pointer;';
+
+    btn.addEventListener('click', function() {
+      var song = null;
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) song = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!song || !song.previewUrl) return;
+      var s = parseInt(song.startSec, 10);
+      if (isNaN(s) || s < 0) s = 0;
+
+      document.querySelectorAll('audio').forEach(function(aud) {
+        if (aud.src === song.previewUrl) {
+          try {
+            aud.muted = false;
+            aud.currentTime = s;
+            aud.play().catch(function() {});
+          } catch (err) {}
+        }
+      });
+    });
+
+    anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो फ़ोटो बदलने पर बैज और प्रोग्रेस बार को ताज़ा रखना ---
+  function dk38RefreshMultiPhotoIndicators() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      var total = pack.items.length;
+      var idx = parseInt(pack.index, 10);
+      if (isNaN(idx) || idx < 0 || idx >= total) idx = 0;
+
+      var badge = document.getElementById('dkC13PhotoCount');
+      if (badge && badge.style.display !== 'none') {
+        badge.textContent = 'फ़ोटो ' + (idx + 1) + '/' + total;
+      }
+
+      var prog = document.getElementById('dkC22PhotoProgress');
+      if (prog && prog.style.display !== 'none' && prog.children.length === total) {
+        for (var i = 0; i < total; i++) {
+          var fill = prog.children[i] && prog.children[i].firstChild;
+          if (fill) {
+            fill.style.width = i <= idx ? '100%' : '0%';
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dk38InjectPreviewFromStartBtn();
+    dk38RefreshMultiPhotoIndicators();
+  }, 750);
+})();
+</script>
     
 </body>
 </html>
