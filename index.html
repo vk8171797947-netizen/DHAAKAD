@@ -8604,6 +8604,108 @@
   }, 900);
 })();
 </script>
+<!-- ===== कोड नंबर 17 (कोड नंबर 16 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: मोडल में गाने का नाम और तय समय (startSec / endSec) साफ़ दिखाना ---
+  function dkOptionSyncPickedSummary() {
+    var pickedText = document.getElementById('dkC2PickedText');
+    if (!pickedText) return;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      if (!song || !song.trackName) return;
+      var s = (typeof song.startSec === 'number' && song.startSec > 0) ? song.startSec : 0;
+      var e = (typeof song.endSec === 'number' && song.endSec > s) ? song.endSec : null;
+      var rangeTxt = ' [' + s + 's' + (e ? (' - ' + e + 's') : ' - अंत') + ']';
+      pickedText.textContent = 'चुना गया: ' + song.trackName + (song.artistName ? (' - ' + song.artistName) : '') + rangeTxt;
+    } catch (err) {}
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो इंडेक्स को सुरक्षित सीमा में रखना ---
+  function dkOptionClampPhotoIndex() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || !pack.items.length) return;
+      var len = pack.items.length;
+      var idx = parseInt(pack.index, 10);
+      if (isNaN(idx) || idx < 0 || idx >= len) {
+        pack.index = 0;
+        localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+      }
+    } catch (err) {}
+  }
+
+  setInterval(function() {
+    dkOptionSyncPickedSummary();
+    dkOptionClampPhotoIndex();
+  }, 1000);
+})();
+</script>
+<!-- ===== कोड नंबर 18 (कोड नंबर 17 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: ऑडियो लोड होते ही startSec पक्का लागू करना ---
+  function dkOptionBindStartSecOnLoad() {
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!song || !song.previewUrl) return;
+    var startAt = (typeof song.startSec === 'number' && song.startSec > 0) ? song.startSec : 0;
+    if (startAt <= 0) return;
+
+    document.querySelectorAll('audio').forEach(function(aud) {
+      if (aud.src !== song.previewUrl || aud.getAttribute('data-dk18-bound') === '1') return;
+      aud.setAttribute('data-dk18-bound', '1');
+
+      function applyStart() {
+        try {
+          if (aud.currentTime < startAt) {
+            aud.currentTime = startAt;
+          }
+        } catch (err) {}
+      }
+
+      aud.addEventListener('loadedmetadata', applyStart);
+      aud.addEventListener('canplay', applyStart);
+    });
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो डेटा सेव होने पर स्टोरेज सेफ़्टी ---
+  function dkOptionGuardPhotoStorage() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items)) return;
+
+      if (pack.items.length > 6) {
+        pack.items = pack.items.slice(0, 6);
+        if ((pack.index || 0) >= pack.items.length) pack.index = 0;
+        localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+      }
+    } catch (e) {
+      try {
+        localStorage.removeItem('dk_c3_multi_photos');
+      } catch (err2) {}
+    }
+  }
+
+  dkOptionBindStartSecOnLoad();
+  dkOptionGuardPhotoStorage();
+
+  setInterval(function() {
+    dkOptionBindStartSecOnLoad();
+    dkOptionGuardPhotoStorage();
+  }, 1500);
+})();
+</script>
     
 </body>
 </html>
