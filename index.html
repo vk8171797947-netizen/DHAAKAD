@@ -9139,6 +9139,135 @@
   }, 1000);
 })();
 </script>
+<!-- ===== कोड नंबर 25 (कोड नंबर 24 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: गाने के बीच के हिस्से के लिए 10-20s प्रीसेट बटन ---
+  function dkOptionInjectMidPreset() {
+    var presetWrap = document.getElementById('dkC22Presets');
+    if (!presetWrap || document.getElementById('dkC25MidPreset')) return;
+
+    var midBtn = document.createElement('button');
+    midBtn.type = 'button';
+    midBtn.id = 'dkC25MidPreset';
+    midBtn.textContent = '10-20s';
+    midBtn.style.cssText = 'padding:3px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#1f2937;color:#fff;font-size:11px;cursor:pointer;';
+
+    midBtn.addEventListener('click', function() {
+      var sInp = document.getElementById('dkC13Start');
+      var eInp = document.getElementById('dkC13End');
+      if (sInp) sInp.value = '10';
+      if (eInp) eInp.value = '20';
+
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) {
+          var song = JSON.parse(raw);
+          song.startSec = 10;
+          song.endSec = 20;
+          localStorage.setItem('dk_c2_song', JSON.stringify(song));
+        }
+      } catch (err) {}
+    });
+
+    var nudgeWrap = document.getElementById('dkC23NudgeWrap');
+    if (nudgeWrap) {
+      presetWrap.insertBefore(midBtn, nudgeWrap);
+    } else {
+      presetWrap.appendChild(midBtn);
+    }
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो फ़ाइल इनपुट खाली होने पर स्टेटस साफ़ करना ---
+  function dkOptionCleanEmptyMultiPhotos() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) {
+        localStorage.removeItem('dk_c3_multi_photos');
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dkOptionInjectMidPreset();
+    dkOptionCleanEmptyMultiPhotos();
+  }, 1100);
+})();
+</script>
+<!-- ===== कोड नंबर 26 (कोड नंबर 25 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: 5-15s प्रीसेट बटन ---
+  function dkOptionInjectEarlyMidPreset() {
+    var presetWrap = document.getElementById('dkC22Presets');
+    if (!presetWrap || document.getElementById('dkC26Preset5To15')) return;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'dkC26Preset5To15';
+    btn.textContent = '5-15s';
+    btn.style.cssText = 'padding:3px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#1f2937;color:#fff;font-size:11px;cursor:pointer;';
+
+    btn.addEventListener('click', function() {
+      var sInp = document.getElementById('dkC13Start');
+      var eInp = document.getElementById('dkC13End');
+      if (sInp) sInp.value = '5';
+      if (eInp) eInp.value = '15';
+
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (raw) {
+          var song = JSON.parse(raw);
+          song.startSec = 5;
+          song.endSec = 15;
+          localStorage.setItem('dk_c2_song', JSON.stringify(song));
+        }
+      } catch (err) {}
+    });
+
+    var midBtn = document.getElementById('dkC25MidPreset');
+    if (midBtn && midBtn.parentNode === presetWrap) {
+      presetWrap.insertBefore(btn, midBtn.nextSibling);
+    } else {
+      presetWrap.appendChild(btn);
+    }
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो फ़ोटो बदलने पर हल्का फ़ेड इफ़ेक्ट ---
+  function dkOptionBindSmoothPhotoFade() {
+    ['dkC11NextPhotoBtn', 'dkC12PrevPhotoBtn'].forEach(function(id) {
+      var b = document.getElementById(id);
+      if (!b || b.getAttribute('data-dk26-fade') === '1') return;
+      b.setAttribute('data-dk26-fade', '1');
+
+      b.addEventListener('click', function() {
+        var imgs = Array.from(document.querySelectorAll('img'));
+        for (var i = 0; i < imgs.length; i++) {
+          var img = imgs[i];
+          var r = img.getBoundingClientRect();
+          var st = window.getComputedStyle(img);
+          if (st.display === 'none' || st.visibility === 'hidden') continue;
+          if (r.width >= window.innerWidth * 0.7 && r.height >= window.innerHeight * 0.35) {
+            img.style.transition = 'opacity 0.18s ease';
+            img.style.opacity = '0.45';
+            setTimeout(function(targetImg) {
+              return function() { targetImg.style.opacity = '1'; };
+            }(img), 110);
+            break;
+          }
+        }
+      });
+    });
+  }
+
+  setInterval(function() {
+    dkOptionInjectEarlyMidPreset();
+    dkOptionBindSmoothPhotoFade();
+  }, 1000);
+})();
+</script>
     
 </body>
 </html>
