@@ -8002,6 +8002,41 @@
   }
 })();
 </script>
+<!-- ===== कोड नंबर 8 (कोड नंबर 7 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: चुने हुए startSec से स्टोरी गाना शुरू करना ---
+  function dkOptionApplyStartSec() {
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      if (!song || !song.previewUrl) return;
+      var startAt = typeof song.startSec === 'number' && song.startSec > 0 ? song.startSec : 0;
+
+      document.querySelectorAll('audio').forEach(function(aud) {
+        if (aud.src === song.previewUrl && !aud.paused && aud.currentTime < startAt && startAt > 0) {
+          try { aud.currentTime = startAt; } catch (e) {}
+        }
+      });
+    } catch (e) {}
+  }
+
+  // --- ऑप्शन 2: स्टोरी बदलने या बंद होने पर रुके हुए ऑडियो को 0 पर रीसेट करना ---
+  function dkOptionResetPausedAudio() {
+    document.querySelectorAll('audio').forEach(function(aud) {
+      if (aud.paused && aud.currentTime > 0) {
+        try { aud.currentTime = 0; } catch (e) {}
+      }
+    });
+  }
+
+  setInterval(function() {
+    dkOptionApplyStartSec();
+    dkOptionResetPausedAudio();
+  }, 700);
+})();
+</script>
     
 </body>
 </html>
