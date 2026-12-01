@@ -7354,7 +7354,289 @@
     }
   }, { passive: true });
 })();
-          </script>
+</script>
+<!-- ===== पार्ट 2: गाना सर्च और वीडियो पर गाना लगाने का सिस्टम (Dhaakad Music) ===== -->
+<style>
+  #dkMusicFab {
+    position: fixed;
+    right: 14px;
+    bottom: 76px;
+    z-index: 99999;
+    background: #e11d48;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    cursor: pointer;
+  }
+  #dkMusicModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: rgba(0,0,0,0.85);
+    padding: 14px;
+    overflow-y: auto;
+    color: #fff;
+    font-family: sans-serif;
+  }
+  #dkMusicBox {
+    max-width: 520px;
+    margin: 20px auto;
+    background: #141418;
+    border: 1px solid #2c2c35;
+    border-radius: 14px;
+    padding: 14px;
+  }
+  #dkMusicRow {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  #dkMusicInput {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #3a3a46;
+    background: #1f1f26;
+    color: #fff;
+    font-size: 14px;
+  }
+  #dkMusicSearchBtn, #dkMusicCloseBtn {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #dkMusicSearchBtn { background: #22c55e; color: #000; }
+  #dkMusicCloseBtn { background: #33333d; color: #fff; }
+  .dkSongItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: #1e1e26;
+    border-radius: 10px;
+  }
+  .dkSongMeta { flex: 1; min-width: 0; }
+  .dkSongTitle { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dkSongArtist { font-size: 11px; color: #b5b5c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dkBtnSmall {
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: none;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dkPlayBtn { background: #3b82f6; color: #fff; }
+  .dkUseBtn { background: #f59e0b; color: #000; }
+  #dkSelectedBar {
+    margin-top: 10px;
+    padding: 10px;
+    background: #17251e;
+    border: 1px solid #254d38;
+    border-radius: 10px;
+    font-size: 12px;
+    display: none;
+  }
+</style>
+
+<button id="dkMusicFab" type="button">🎵 गाना / Video Audio</button>
+
+<div id="dkMusicModal">
+  <div id="dkMusicBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong>गाना सर्च और वीडियो ऑडियो</strong>
+      <button id="dkMusicCloseBtn" type="button">बंद करें ✕</button>
+    </div>
+
+    <div id="dkMusicRow">
+      <input id="dkMusicInput" type="text" placeholder="गाना या मूवी लिखें (जैसे: Haryanvi, Arijit)..." />
+      <button id="dkMusicSearchBtn" type="button">खोजें</button>
+    </div>
+
+    <div id="dkMusicStatus" style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">कोई भी गाना सर्च करें</div>
+    <div id="dkMusicResults"></div>
+
+    <div id="dkSelectedBar">
+      <div id="dkSelectedText" style="margin-bottom:8px;font-weight:700;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="dkAttachVideoBtn" class="dkBtnSmall dkUseBtn" type="button">वीडियो के साथ चलाएं (Sync)</button>
+        <button id="dkDetachAudioBtn" class="dkBtnSmall dkPlayBtn" type="button">गाना हटाएं</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const fab = document.getElementById('dkMusicFab');
+  const modal = document.getElementById('dkMusicModal');
+  const closeBtn = document.getElementById('dkMusicCloseBtn');
+  const input = document.getElementById('dkMusicInput');
+  const searchBtn = document.getElementById('dkMusicSearchBtn');
+  const statusEl = document.getElementById('dkMusicStatus');
+  const resultsEl = document.getElementById('dkMusicResults');
+  const selectedBar = document.getElementById('dkSelectedBar');
+  const selectedText = document.getElementById('dkSelectedText');
+  const attachBtn = document.getElementById('dkAttachVideoBtn');
+  const detachBtn = document.getElementById('dkDetachAudioBtn');
+
+  const previewPlayer = new Audio();
+  previewPlayer.crossOrigin = 'anonymous';
+
+  let dkAttachedAudio = null;
+  let dkSelectedTrack = null;
+  let dkCurrentPlayingUrl = '';
+
+  fab.addEventListener('click', () => {
+    modal.style.display = 'block';
+    input.focus();
+  });
+
+  closeBtn.addEventListener('click', () => {
+    modal.style.display = 'none';
+    previewPlayer.pause();
+  });
+
+  async function dkSearchItunes(term) {
+    const q = encodeURIComponent(term.trim());
+    statusEl.textContent = 'गाना ढूँढा जा रहा है...';
+    resultsEl.innerHTML = '';
+
+    try {
+      const url = `https://itunes.apple.com/search?term=${q}&media=music&entity=song&country=IN&limit=12`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const tracks = (data.results || []).filter(t => t.previewUrl);
+
+      if (!tracks.length) {
+        statusEl.textContent = 'कोई गाना नहीं मिला, दूसरा नाम डालकर देखें।';
+        return;
+      }
+
+      statusEl.textContent = `${tracks.length} गाने मिले:`;
+      tracks.forEach(track => {
+        const div = document.createElement('div');
+        div.className = 'dkSongItem';
+        div.innerHTML = `
+          <div class="dkSongMeta">
+            <div class="dkSongTitle">${track.trackName || 'Unknown'}</div>
+            <div class="dkSongArtist">${track.artistName || ''}</div>
+          </div>
+          <button type="button" class="dkBtnSmall dkPlayBtn">सुनें</button>
+          <button type="button" class="dkBtnSmall dkUseBtn">चुनें</button>
+        `;
+
+        const playBtn = div.querySelector('.dkPlayBtn');
+        const useBtn = div.querySelector('.dkUseBtn');
+
+        playBtn.addEventListener('click', () => {
+          if (dkCurrentPlayingUrl === track.previewUrl && !previewPlayer.paused) {
+            previewPlayer.pause();
+            playBtn.textContent = 'सुनें';
+          } else {
+            previewPlayer.src = track.previewUrl;
+            previewPlayer.play().catch(() => {});
+            dkCurrentPlayingUrl = track.previewUrl;
+            resultsEl.querySelectorAll('.dkPlayBtn').forEach(b => b.textContent = 'सुनें');
+            playBtn.textContent = 'रोकें';
+          }
+        });
+
+        useBtn.addEventListener('click', () => {
+          dkSelectedTrack = track;
+          selectedBar.style.display = 'block';
+          selectedText.textContent = `चुना गया: ${track.trackName} — ${track.artistName}`;
+          statusEl.textContent = 'गाना चुना गया! अब नीचे "वीडियो के साथ चलाएं" दबाएं।';
+        });
+
+        resultsEl.appendChild(div);
+      });
+    } catch (err) {
+      statusEl.textContent = 'नेट या सर्च में दिक्कत आई, दोबारा कोशिश करें।';
+    }
+  }
+
+  searchBtn.addEventListener('click', () => {
+    if (input.value.trim()) dkSearchItunes(input.value);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      dkSearchItunes(input.value);
+    }
+  });
+
+  // वीडियो के साथ गाना सिंक करने का हिस्सा (अगले स्टेप में वीडियो मर्ज/सेव भी जोड़ेंगे)
+  function dkHookVideosToAudio() {
+    const videos = document.querySelectorAll('video');
+    videos.forEach(vid => {
+      if (vid.dataset.dkAudioHooked) return;
+      vid.dataset.dkAudioHooked = '1';
+
+      vid.addEventListener('play', () => {
+        if (dkAttachedAudio && dkAttachedAudio.src) {
+          vid.muted = true;
+          dkAttachedAudio.play().catch(() => {});
+        }
+      });
+
+      vid.addEventListener('pause', () => {
+        if (dkAttachedAudio) dkAttachedAudio.pause();
+      });
+
+      vid.addEventListener('seeked', () => {
+        if (dkAttachedAudio && dkAttachedAudio.duration) {
+          dkAttachedAudio.currentTime = vid.currentTime % dkAttachedAudio.duration;
+        }
+      });
+    });
+  }
+
+  attachBtn.addEventListener('click', () => {
+    if (!dkSelectedTrack || !dkSelectedTrack.previewUrl) return;
+    previewPlayer.pause();
+    if (!dkAttachedAudio) dkAttachedAudio = new Audio();
+    dkAttachedAudio.src = dkSelectedTrack.previewUrl;
+    dkAttachedAudio.loop = true;
+    dkHookVideosToAudio();
+
+    const activeVid = Array.from(document.querySelectorAll('video')).find(v => !v.paused) || document.querySelector('video');
+    if (activeVid) {
+      activeVid.muted = true;
+      dkAttachedAudio.play().catch(() => {});
+      activeVid.play().catch(() => {});
+    } else {
+      dkAttachedAudio.play().catch(() => {});
+    }
+
+    alert('गाना वीडियो के साथ अटैच हो गया है!');
+    modal.style.display = 'none';
+  });
+
+  detachBtn.addEventListener('click', () => {
+    if (dkAttachedAudio) {
+      dkAttachedAudio.pause();
+      dkAttachedAudio.src = '';
+    }
+    document.querySelectorAll('video').forEach(v => { v.muted = false; });
+    selectedBar.style.display = 'none';
+    dkSelectedTrack = null;
+    alert('गाना हटा दिया गया है।');
+  });
+
+  setInterval(dkHookVideosToAudio, 1500);
+})();
+                            </script>
     
 </body>
 </html>
