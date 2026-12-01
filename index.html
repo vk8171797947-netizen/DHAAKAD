@@ -7258,7 +7258,7 @@
 
   renderAll();     
 </script>
-<!-- ===== पार्ट 2D: गाना सेव/लगाने का बटन हमेशा ऊपर दिखेगा (Sticky Top Bar) ===== -->
+<!-- ===== पार्ट 2E: पूरा गाना सर्च + ऊपर चिपका सेव बटन + स्टोरी/वीडियो ऑडियो ===== -->
 <style>
   #dkMusicModal {
     display: none;
@@ -7371,6 +7371,277 @@
     <div id="dkMusicResults"></div>
   </div>
 </div>
+
+<script>
+(function() {
+  const modal = document.getElementById('dkMusicModal');
+  const closeBtn = document.getElementById('dkMusicCloseBtn');
+  const input = document.getElementById('dkMusicInput');
+  const searchBtn = document.getElementById('dkMusicSearchBtn');
+  const statusEl = document.getElementById('dkMusicStatus');
+  const resultsEl = document.getElementById('dkMusicResults');
+  const selectedBar = document.getElementById('dkSelectedBar');
+  const selectedText = document.getElementById('dkSelectedText');
+  const attachBtn = document.getElementById('dkAttachVideoBtn');
+  const detachBtn = document.getElementById('dkDetachAudioBtn');
+
+  if (!modal || !input || !searchBtn) return;
+
+  const previewPlayer = new Audio();
+  const storyAudio = new Audio();
+  storyAudio.loop = true;
+
+  let dkSelectedTrack = null;
+  let dkActiveTrack = null;
+  let dkCurrentPlayingUrl = '';
+
+  function dkStopAllAudioNow() {
+    try {
+      previewPlayer.pause();
+      previewPlayer.currentTime = 0;
+      previewPlayer.src = '';
+    } catch (e) {}
+    try {
+      storyAudio.pause();
+      storyAudio.currentTime = 0;
+      storyAudio.src = '';
+    } catch (e) {}
+    dkCurrentPlayingUrl = '';
+    if (resultsEl) {
+      resultsEl.querySelectorAll('.dkPlayBtn').forEach(b => { b.textContent = 'सुनें'; });
+    }
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch (e) {}
+    }
+  }
+
+  window.dkStopAllAudioNow = dkStopAllAudioNow;
+
+  window.dkOpenMusicPicker = function() {
+    dkStopAllAudioNow();
+    modal.style.display = 'block';
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 50);
+  };
+
+  function dkGetSavedStoryTrack() {
+    if (dkActiveTrack && dkActiveTrack.previewUrl) return dkActiveTrack;
+    if (dkSelectedTrack && dkSelectedTrack.previewUrl) return dkSelectedTrack;
+    try {
+      const raw = localStorage.getItem('dk_current_story_music');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.previewUrl) return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function dkSaveCurrentStoryTrack(track) {
+    if (!track || !track.previewUrl) return;
+    try {
+      localStorage.setItem('dk_current_story_music', JSON.stringify({
+        trackName: track.trackName || '',
+        artistName: track.artistName || '',
+        previewUrl: track.previewUrl
+      }));
+    } catch (e) {}
+  }
+
+  function dkIsStoryViewerOpen() {
+    const all = Array.from(document.querySelectorAll('div, section, article, aside'));
+    for (const el of all) {
+      if (el.id === 'dkMusicModal') continue;
+      const st = window.getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      const isFullOrLargeOverlay =
+        r.width >= window.innerWidth * 0.85 &&
+        r.height >= window.innerHeight * 0.65 &&
+        (st.position === 'fixed' || st.position === 'absolute' || parseInt(st.zIndex || '0', 10) >= 20);
+
+      if (isFullOrLargeOverlay) {
+        const txt = (el.innerText || '').toLowerCase();
+        const hasMedia = !!el.querySelector('img, video');
+        const isBottomNav = r.top > window.innerHeight * 0.7;
+        if (!isBottomNav && hasMedia && (txt.includes('story') || txt.includes('स्टोरी') || txt.includes('sec') || el.querySelector('img'))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function dkSyncStoryAudio() {
+    const track = dkGetSavedStoryTrack();
+    const storyOpen = dkIsStoryViewerOpen();
+
+    if (storyOpen && track && track.previewUrl && modal.style.display !== 'block') {
+      document.querySelectorAll('video').forEach(v => { v.muted = true; });
+      if (storyAudio.src !== track.previewUrl) {
+        storyAudio.src = track.previewUrl;
+      }
+      if (storyAudio.paused) {
+        storyAudio.play().catch(() => {});
+      }
+    } else if (!storyAudio.paused) {
+      storyAudio.pause();
+    }
+  }
+
+  window.addEventListener('popstate', dkStopAllAudioNow);
+  window.addEventListener('hashchange', dkStopAllAudioNow);
+  window.addEventListener('pagehide', dkStopAllAudioNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) dkStopAllAudioNow();
+  });
+
+  document.addEventListener('click', function(e) {
+    const target = e.target.closest('button, a, div, span');
+    if (!target) return;
+
+    if (target.id === 'dkMusicCloseBtn' || target.closest('#dkMusicCloseBtn')) {
+      modal.style.display = 'none';
+      dkStopAllAudioNow();
+      return;
+    }
+
+    if (target.closest('#dkMusicModal')) return;
+
+    const txt = (target.innerText || '').trim().toLowerCase();
+    const aria = (target.getAttribute('aria-label') || '').toLowerCase();
+
+    if (
+      txt === 'music' || txt === 'गाना' || txt === 'add music' ||
+      txt === 'गाना जोड़ें' || txt === 'select music' || txt === 'audio'
+    ) {
+      window.dkOpenMusicPicker();
+      return;
+    }
+
+    if (
+      txt === '×' || txt === '✕' || txt === 'close' || txt === 'back' ||
+      txt === 'बंद' || txt === 'पीछे' || aria.includes('close') || aria.includes('back')
+    ) {
+      setTimeout(dkSyncStoryAudio, 120);
+      if (!dkIsStoryViewerOpen()) {
+        try { storyAudio.pause(); } catch (err) {}
+      }
+    }
+
+    if (
+      txt.includes('story') || txt.includes('स्टोरी') || txt.includes('post') ||
+      txt.includes('पोस्ट') || txt.includes('share') || txt.includes('शेयर')
+    ) {
+      const t = dkActiveTrack || dkSelectedTrack;
+      if (t) dkSaveCurrentStoryTrack(t);
+    }
+
+    setTimeout(dkSyncStoryAudio, 150);
+  });
+
+  async function dkSearchItunes(term) {
+    const q = encodeURIComponent(term.trim());
+    statusEl.textContent = 'गाना ढूँढा जा रहा है...';
+    resultsEl.innerHTML = '';
+
+    try {
+      const url = `https://itunes.apple.com/search?term=${q}&media=music&entity=song&country=IN&limit=12`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Network error');
+      const data = await res.json();
+      const tracks = (data.results || []).filter(t => t.previewUrl);
+
+      if (!tracks.length) {
+        statusEl.textContent = 'कोई गाना नहीं मिला, दूसरा नाम डालें।';
+        return;
+      }
+
+      statusEl.textContent = `${tracks.length} गाने मिले:`;
+      tracks.forEach(track => {
+        const div = document.createElement('div');
+        div.className = 'dkSongItem';
+        div.innerHTML = `
+          <div class="dkSongMeta">
+            <div class="dkSongTitle">${track.trackName || 'Unknown'}</div>
+            <div class="dkSongArtist">${track.artistName || ''}</div>
+          </div>
+          <button type="button" class="dkBtnSmall dkPlayBtn">सुनें</button>
+          <button type="button" class="dkBtnSmall dkUseBtn">चुनें</button>
+        `;
+
+        const playBtn = div.querySelector('.dkPlayBtn');
+        const useBtn = div.querySelector('.dkUseBtn');
+
+        playBtn.addEventListener('click', () => {
+          if (dkCurrentPlayingUrl === track.previewUrl && !previewPlayer.paused) {
+            previewPlayer.pause();
+            playBtn.textContent = 'सुनें';
+          } else {
+            storyAudio.pause();
+            previewPlayer.src = track.previewUrl;
+            previewPlayer.play().catch(() => {});
+            dkCurrentPlayingUrl = track.previewUrl;
+            resultsEl.querySelectorAll('.dkPlayBtn').forEach(b => { b.textContent = 'सुनें'; });
+            playBtn.textContent = 'रोकें';
+          }
+        });
+
+        useBtn.addEventListener('click', () => {
+          dkSelectedTrack = track;
+          dkSaveCurrentStoryTrack(track);
+          selectedBar.style.display = 'block';
+          selectedText.textContent = `चुना गया: ${track.trackName} — ${track.artistName}`;
+          statusEl.textContent = 'गाना चुना गया! अब ऊपर "स्टोरी / वीडियो पर लगाएं" दबाएं।';
+        });
+
+        resultsEl.appendChild(div);
+      });
+    } catch (err) {
+      statusEl.textContent = 'नेट या सर्च में दिक्कत आई, दोबारा कोशिश करें।';
+    }
+  }
+
+  searchBtn.addEventListener('click', () => {
+    if (input.value.trim()) dkSearchItunes(input.value);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      dkSearchItunes(input.value);
+    }
+  });
+
+  closeBtn.addEventListener('click', () => {
+    modal.style.display = 'none';
+    dkStopAllAudioNow();
+  });
+
+  attachBtn.addEventListener('click', () => {
+    if (!dkSelectedTrack || !dkSelectedTrack.previewUrl) return;
+    previewPlayer.pause();
+    dkActiveTrack = dkSelectedTrack;
+    dkSaveCurrentStoryTrack(dkActiveTrack);
+    modal.style.display = 'none';
+    dkSyncStoryAudio();
+    alert(`"${dkActiveTrack.trackName}" स्टोरी/वीडियो पर लग गया है!`);
+  });
+
+  detachBtn.addEventListener('click', () => {
+    dkActiveTrack = null;
+    dkSelectedTrack = null;
+    try { localStorage.removeItem('dk_current_story_music'); } catch (e) {}
+    dkStopAllAudioNow();
+    document.querySelectorAll('video').forEach(v => { v.muted = false; });
+    selectedBar.style.display = 'none';
+    alert('गाना हटा दिया गया है।');
+  });
+
+  setInterval(dkSyncStoryAudio, 1000);
+})();
 </script>
 </body>
 </html>
