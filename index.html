@@ -8214,6 +8214,186 @@
   }, 1000);
 })();
 </script>
+<!-- ===== कोड नंबर 12 (कोड नंबर 11 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: endSec तय होने पर गाने को शुरू (startSec या 0) पर रीसेट करना ---
+  function dkOptionEnforceEndSec() {
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      if (!song || !song.previewUrl) return;
+      if (typeof song.endSec !== 'number' || isNaN(song.endSec) || song.endSec <= 0) return;
+
+      var startAt = (typeof song.startSec === 'number' && song.startSec > 0) ? song.startSec : 0;
+      document.querySelectorAll('audio').forEach(function(aud) {
+        if (aud.src === song.previewUrl && !aud.paused && aud.currentTime >= song.endSec) {
+          try { aud.currentTime = startAt; } catch (e) {}
+        }
+      });
+    } catch (e) {}
+  }
+
+  window.dkSetStorySongEndSec = function(sec) {
+    var n = parseInt(sec, 10);
+    if (isNaN(n) || n <= 0) return;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      song.endSec = n;
+      localStorage.setItem('dk_c2_song', JSON.stringify(song));
+    } catch (e) {}
+  };
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो स्टोरी में पिछली फ़ोटो पर जाने का बटन ---
+  var prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.id = 'dkC12PrevPhotoBtn';
+  prevBtn.textContent = '‹ पिछली फ़ोटो';
+  prevBtn.style.cssText = [
+    'position:fixed',
+    'bottom:22px',
+    'left:16px',
+    'z-index:99999',
+    'display:none',
+    'padding:8px 12px',
+    'border-radius:999px',
+    'border:1px solid rgba(255,255,255,0.28)',
+    'background:rgba(15,15,20,0.85)',
+    'color:#fff',
+    'font-size:12px',
+    'font-weight:700',
+    'cursor:pointer'
+  ].join(';');
+  document.body.appendChild(prevBtn);
+
+  prevBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+      var len = pack.items.length;
+      pack.index = ((pack.index || 0) - 1 + len) % len;
+      localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+    } catch (err) {}
+  });
+
+  function dkOptionSyncPrevBtn() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) {
+        prevBtn.style.display = 'none';
+        return;
+      }
+      var pack = JSON.parse(raw);
+      var hasMulti = !!(pack && Array.isArray(pack.items) && pack.items.length > 1);
+      var c2Modal = document.getElementById('dkC2Modal');
+      var modalOpen = c2Modal && c2Modal.style.display === 'block';
+      prevBtn.style.display = (hasMulti && !modalOpen) ? 'block' : 'none';
+    } catch (e) {
+      prevBtn.style.display = 'none';
+    }
+  }
+
+  setInterval(function() {
+    dkOptionEnforceEndSec();
+    dkOptionSyncPrevBtn();
+  }, 800);
+})();
+</script>
+<!-- ===== कोड नंबर 13 (कोड नंबर 12 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: गाना मोडल में स्टार्ट/एंड सेकंड का कंट्रोल जोड़ना ---
+  function dkOptionInjectTrimControls() {
+    var pickedBar = document.getElementById('dkC2PickedBar');
+    if (!pickedBar || document.getElementById('dkC13TrimBox')) return;
+
+    var box = document.createElement('div');
+    box.id = 'dkC13TrimBox';
+    box.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;';
+
+    box.innerHTML = [
+      '<label>शुरू (sec): <input id="dkC13Start" type="number" min="0" max="29" value="0" style="width:52px;padding:3px 5px;border-radius:5px;border:1px solid #444;background:#111;color:#fff;"></label>',
+      '<label>अंत (sec): <input id="dkC13End" type="number" min="1" max="30" placeholder="30" style="width:52px;padding:3px 5px;border-radius:5px;border:1px solid #444;background:#111;color:#fff;"></label>',
+      '<button id="dkC13SaveTrim" type="button" style="padding:4px 8px;border-radius:6px;border:none;background:#22c55e;color:#000;font-weight:700;cursor:pointer;">समय सेव</button>'
+    ].join('');
+
+    pickedBar.appendChild(box);
+
+    document.getElementById('dkC13SaveTrim').addEventListener('click', function() {
+      var sVal = parseInt(document.getElementById('dkC13Start').value, 10);
+      var eVal = parseInt(document.getElementById('dkC13End').value, 10);
+      if (isNaN(sVal) || sVal < 0) sVal = 0;
+
+      try {
+        var raw = localStorage.getItem('dk_c2_song');
+        if (!raw) return;
+        var song = JSON.parse(raw);
+        song.startSec = sVal;
+        if (!isNaN(eVal) && eVal > sVal) {
+          song.endSec = eVal;
+        } else {
+          delete song.endSec;
+        }
+        localStorage.setItem('dk_c2_song', JSON.stringify(song));
+        alert('समय सेव हो गया: शुरू ' + sVal + 's' + (song.endSec ? (' से अंत ' + song.endSec + 's') : ''));
+      } catch (e) {}
+    });
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो स्टोरी में फ़ोटो संख्या (जैसे 1/3) दिखाना ---
+  var countBadge = document.createElement('div');
+  countBadge.id = 'dkC13PhotoCount';
+  countBadge.style.cssText = [
+    'position:fixed',
+    'top:14px',
+    'right:14px',
+    'z-index:99999',
+    'display:none',
+    'padding:6px 10px',
+    'border-radius:999px',
+    'background:rgba(15,15,20,0.82)',
+    'border:1px solid rgba(255,255,255,0.22)',
+    'color:#fff',
+    'font-size:12px',
+    'font-weight:700',
+    'pointer-events:none'
+  ].join(';');
+  document.body.appendChild(countBadge);
+
+  function dkOptionSyncPhotoCount() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) {
+        countBadge.style.display = 'none';
+        return;
+      }
+      var pack = JSON.parse(raw);
+      var c2Modal = document.getElementById('dkC2Modal');
+      var modalOpen = c2Modal && c2Modal.style.display === 'block';
+      if (pack && Array.isArray(pack.items) && pack.items.length > 1 && !modalOpen) {
+        var cur = (pack.index || 0) + 1;
+        countBadge.textContent = 'फ़ोटो ' + cur + '/' + pack.items.length;
+        countBadge.style.display = 'block';
+      } else {
+        countBadge.style.display = 'none';
+      }
+    } catch (e) {
+      countBadge.style.display = 'none';
+    }
+  }
+
+  setInterval(function() {
+    dkOptionInjectTrimControls();
+    dkOptionSyncPhotoCount();
+  }, 1000);
+})();
+</script>
     
 </body>
 </html>
