@@ -8037,6 +8037,62 @@
   }, 700);
 })();
 </script>
+ <!-- ===== कोड नंबर 9 (कोड नंबर 8 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var slideTimer = null;
+
+  // --- ऑप्शन 1: मल्टी-फ़ोटो स्टोरी में फ़ोटो को क्रम से आगे बढ़ाना ---
+  function dkOptionCycleMultiPhotos() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || pack.items.length < 2) return;
+
+      var imgs = Array.from(document.querySelectorAll('img'));
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        var r = img.getBoundingClientRect();
+        var st = window.getComputedStyle(img);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        if (r.width >= window.innerWidth * 0.7 && r.height >= window.innerHeight * 0.35) {
+          var curIdx = pack.index || 0;
+          if (pack.items[curIdx] && pack.items[curIdx].src && img.src !== pack.items[curIdx].src) {
+            img.src = pack.items[curIdx].src;
+          }
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो स्टोरी चलते समय ऑडियो को लाइव रखना ---
+  function dkOptionKeepAudioAliveInMultiStory() {
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      if (!song || !song.previewUrl) return;
+
+      var c2Modal = document.getElementById('dkC2Modal');
+      if (c2Modal && c2Modal.style.display === 'block') return;
+
+      document.querySelectorAll('audio').forEach(function(a) {
+        if (a.src === song.previewUrl && a.paused && !a.muted) {
+          a.play().catch(function() {});
+        }
+      });
+    } catch (e) {}
+  }
+
+  if (slideTimer) clearInterval(slideTimer);
+  slideTimer = setInterval(function() {
+    dkOptionCycleMultiPhotos();
+    dkOptionKeepAudioAliveInMultiStory();
+  }, 1500);
+})();
+</script>
     
 </body>
 </html>
