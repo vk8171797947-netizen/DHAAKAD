@@ -10639,6 +10639,56 @@
   }, 700);
 })();
 </script>
+<script>
+/* Step 1: Multi-Photo Queue Collector for Dhakad */
+(function initDhakadStep1MultiPhotoQueue() {
+  if (window.__dhakadStep1Loaded) return;
+  window.__dhakadStep1Loaded = true;
+
+  window.__dhakadPhotoQueue = window.__dhakadPhotoQueue || [];
+
+  function readSelectedImages(fileList) {
+    const imgs = Array.from(fileList || []).filter((f) => f.type && f.type.startsWith("image/"));
+    if (!imgs.length) return;
+
+    const queue = [];
+    let done = 0;
+
+    imgs.forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        queue[idx] = {
+          src: ev.target.result,
+          name: file.name,
+          durationMs: 2500
+        };
+        done += 1;
+        if (done === imgs.length) {
+          window.__dhakadPhotoQueue = queue.filter(Boolean);
+          document.dispatchEvent(
+            new CustomEvent("dhakad:photosReady", { detail: { photos: window.__dhakadPhotoQueue } })
+          );
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.addEventListener(
+    "change",
+    (e) => {
+      const input = e.target;
+      if (input && input.type === "file" && input.files && input.files.length > 0) {
+        const hasImages = Array.from(input.files).some((f) => f.type && f.type.startsWith("image/"));
+        if (hasImages) {
+          readSelectedImages(input.files);
+        }
+      }
+    },
+    true
+  );
+})();
+</script>
     
 </body>
 </html>
