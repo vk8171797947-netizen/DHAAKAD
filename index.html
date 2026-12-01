@@ -10066,6 +10066,105 @@
   }, 550);
 })();
 </script>
+<!-- ===== कोड नंबर 35 (कोड नंबर 34 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: startSec और endSec की सीमा को हमेशा सही रखना ---
+  function dk35ClampSongTrimBounds() {
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      if (!song || !song.previewUrl) return;
+
+      var s = parseInt(song.startSec, 10);
+      var e = parseInt(song.endSec, 10);
+
+      if (isNaN(s) || s < 0) s = 0;
+      if (s > 28) s = 28;
+      if (isNaN(e) || e <= s) e = Math.min(30, s + 10);
+      if (e > 30) e = 30;
+
+      if (song.startSec !== s || song.endSec !== e) {
+        song.startSec = s;
+        song.endSec = e;
+        localStorage.setItem('dk_c2_song', JSON.stringify(song));
+      }
+    } catch (err) {}
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो नेविगेशन बटनों की दृश्यता और पहुंच सुरक्षित रखना ---
+  function dk35EnsureNavButtonsAccessible() {
+    var nextBtn = document.getElementById('dkC11NextPhotoBtn');
+    var prevBtn = document.getElementById('dkC12PrevPhotoBtn');
+    var countBadge = document.getElementById('dkC13PhotoCount');
+    var modalOpen = !!(document.getElementById('dkC2Modal') && document.getElementById('dkC2Modal').style.display === 'block');
+
+    var active = !!(countBadge && countBadge.style.display !== 'none' && !modalOpen);
+
+    [nextBtn, prevBtn].forEach(function(btn) {
+      if (!btn) return;
+      if (active) {
+        btn.style.display = 'block';
+        btn.style.pointerEvents = 'auto';
+        btn.style.zIndex = '100000';
+      } else {
+        btn.style.display = 'none';
+      }
+    });
+  }
+
+  setInterval(function() {
+    dk35ClampSongTrimBounds();
+    dk35EnsureNavButtonsAccessible();
+  }, 600);
+})();
+</script>
+<!-- ===== कोड नंबर 36 (कोड नंबर 35 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var lastModalState = false;
+
+  // --- ऑप्शन 1: ट्रिम/म्यूज़िक मोडल बंद होने पर प्रीव्यू ऑडियो रोकना ---
+  function dk36StopPreviewWhenModalCloses() {
+    var m = document.getElementById('dkC2Modal');
+    var isOpen = !!(m && m.style.display === 'block');
+
+    if (lastModalState && !isOpen) {
+      document.querySelectorAll('audio').forEach(function(aud) {
+        try {
+          if (!aud.paused) {
+            aud.pause();
+          }
+        } catch (e) {}
+      });
+    }
+    lastModalState = isOpen;
+  }
+
+  // --- ऑप्शन 2: फ़ोटो बदलने पर हल्का हैप्टिक फ़ीडबैक ---
+  function dk36BindHapticOnPhotoNav() {
+    ['dkC11NextPhotoBtn', 'dkC12PrevPhotoBtn', 'dkC13PhotoCount'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el || el.getAttribute('data-dk36-vib') === '1') return;
+      el.setAttribute('data-dk36-vib', '1');
+
+      el.addEventListener('click', function() {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(12);
+          }
+        } catch (e) {}
+      }, { passive: true });
+    });
+  }
+
+  setInterval(function() {
+    dk36StopPreviewWhenModalCloses();
+    dk36BindHapticOnPhotoNav();
+  }, 500);
+})();
+</script>
     
 </body>
 </html>
