@@ -7884,6 +7884,56 @@
   }, 900);
 })();
 </script>
+ <!-- ===== कोड नंबर 6 (कोड नंबर 5 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: गाने के शुरू होने का सेकंड (startSec) सुरक्षित रूप से सेव रखना ---
+  function dkOptionEnsureStartSec() {
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      if (!song || !song.previewUrl) return;
+      if (typeof song.startSec !== 'number' || isNaN(song.startSec) || song.startSec < 0) {
+        song.startSec = 0;
+        localStorage.setItem('dk_c2_song', JSON.stringify(song));
+      }
+    } catch (e) {}
+  }
+
+  // --- ऑप्शन 2: पेज छिपने या नेविगेशन बदलने पर स्टोरी ऑडियो को अटकने से बचाना ---
+  function dkOptionCleanAudioOnLeave() {
+    document.querySelectorAll('audio').forEach(function(a) {
+      if (a.paused && a.currentTime > 0) {
+        try { a.currentTime = 0; } catch (e) {}
+      }
+    });
+  }
+
+  window.dkSetStorySongStartSec = function(sec) {
+    var n = parseInt(sec, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (!raw) return;
+      var song = JSON.parse(raw);
+      song.startSec = n;
+      localStorage.setItem('dk_c2_song', JSON.stringify(song));
+    } catch (e) {}
+  };
+
+  window.addEventListener('pagehide', dkOptionCleanAudioOnLeave);
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) dkOptionCleanAudioOnLeave();
+  });
+
+  dkOptionEnsureStartSec();
+  setInterval(function() {
+    dkOptionEnsureStartSec();
+    dkOptionCleanAudioOnLeave();
+  }, 1500);
+})();
+</script>
     
 </body>
 </html>
