@@ -9004,6 +9004,141 @@
   }, 900);
 })();
 </script>
+ <!-- ===== कोड नंबर 23 (कोड नंबर 22 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: स्टार्ट टाइम में -5s और +5s समायोजन बटन ---
+  function dkOptionInjectNudgeButtons() {
+    var presetWrap = document.getElementById('dkC22Presets');
+    if (!presetWrap || document.getElementById('dkC23NudgeWrap')) return;
+
+    var nudgeWrap = document.createElement('div');
+    nudgeWrap.id = 'dkC23NudgeWrap';
+    nudgeWrap.style.cssText = 'display:flex;gap:6px;margin-left:auto;';
+
+    function makeNudge(label, delta) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = 'padding:3px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#111827;color:#e5e7eb;font-size:11px;cursor:pointer;';
+      btn.addEventListener('click', function() {
+        var sInp = document.getElementById('dkC13Start');
+        if (!sInp) return;
+        var cur = parseInt(sInp.value, 10);
+        if (isNaN(cur)) cur = 0;
+        var next = Math.max(0, Math.min(25, cur + delta));
+        sInp.value = String(next);
+
+        try {
+          var raw = localStorage.getItem('dk_c2_song');
+          if (raw) {
+            var song = JSON.parse(raw);
+            song.startSec = next;
+            localStorage.setItem('dk_c2_song', JSON.stringify(song));
+          }
+        } catch (err) {}
+      });
+      return btn;
+    }
+
+    nudgeWrap.appendChild(makeNudge('-5s', -5));
+    nudgeWrap.appendChild(makeNudge('+5s', 5));
+    presetWrap.appendChild(nudgeWrap);
+  }
+
+  // --- ऑप्शन 2: स्टोरी बंद होने पर प्रोग्रेस बार छिपाना ---
+  function dkOptionHideProgressOnClose() {
+    var prog = document.getElementById('dkC22PhotoProgress');
+    var countBadge = document.getElementById('dkC13PhotoCount');
+    if (!prog) return;
+    if (!countBadge || countBadge.style.display === 'none') {
+      prog.style.display = 'none';
+    }
+  }
+
+  setInterval(function() {
+    dkOptionInjectNudgeButtons();
+    dkOptionHideProgressOnClose();
+  }, 900);
+})();
+</script>
+<!-- ===== कोड नंबर 24 (कोड नंबर 23 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  // --- ऑप्शन 1: एंड सेकंड (endSec) के लिए -5s और +5s बटन ---
+  function dkOptionInjectEndNudgeButtons() {
+    var nudgeWrap = document.getElementById('dkC23NudgeWrap');
+    if (!nudgeWrap || document.getElementById('dkC24EndNudgeWrap')) return;
+
+    var endWrap = document.createElement('div');
+    endWrap.id = 'dkC24EndNudgeWrap';
+    endWrap.style.cssText = 'display:flex;gap:4px;margin-left:4px;';
+
+    function makeEndBtn(label, delta) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = 'padding:3px 6px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#1e293b;color:#93c5fd;font-size:10px;cursor:pointer;';
+      btn.addEventListener('click', function() {
+        var eInp = document.getElementById('dkC13End');
+        var sInp = document.getElementById('dkC13Start');
+        if (!eInp) return;
+        var sVal = parseInt(sInp && sInp.value, 10);
+        if (isNaN(sVal) || sVal < 0) sVal = 0;
+
+        var cur = parseInt(eInp.value, 10);
+        if (isNaN(cur) || cur <= sVal) cur = Math.min(30, sVal + 10);
+
+        var nextEnd = Math.max(sVal + 2, Math.min(30, cur + delta));
+        eInp.value = String(nextEnd);
+
+        try {
+          var raw = localStorage.getItem('dk_c2_song');
+          if (raw) {
+            var song = JSON.parse(raw);
+            song.endSec = nextEnd;
+            localStorage.setItem('dk_c2_song', JSON.stringify(song));
+          }
+        } catch (err) {}
+      });
+      return btn;
+    }
+
+    endWrap.appendChild(makeEndBtn('अंत-5s', -5));
+    endWrap.appendChild(makeEndBtn('अंत+5s', 5));
+    nudgeWrap.appendChild(endWrap);
+  }
+
+  // --- ऑप्शन 2: मल्टी-फ़ोटो में खाली/खराब आइटम आने पर सुरक्षित स्किप ---
+  function dkOptionSkipBrokenPhotoItem() {
+    try {
+      var raw = localStorage.getItem('dk_c3_multi_photos');
+      if (!raw) return;
+      var pack = JSON.parse(raw);
+      if (!pack || !Array.isArray(pack.items) || !pack.items.length) return;
+
+      var validItems = pack.items.filter(function(it) {
+        return it && typeof it.src === 'string' && it.src.length > 10;
+      });
+
+      if (validItems.length !== pack.items.length) {
+        pack.items = validItems;
+        pack.index = 0;
+        if (pack.items.length === 0) {
+          localStorage.removeItem('dk_c3_multi_photos');
+        } else {
+          localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+        }
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function() {
+    dkOptionInjectEndNudgeButtons();
+    dkOptionSkipBrokenPhotoItem();
+  }, 1000);
+})();
+</script>
     
 </body>
 </html>
