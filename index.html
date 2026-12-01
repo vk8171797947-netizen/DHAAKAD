@@ -7793,6 +7793,98 @@
   setInterval(dkOptionSyncStoryState, 2000);
 })();
 </script>
+<!-- ===== कोड नंबर 5 (कोड नंबर 4 के ठीक नीचे लगाएं) ===== -->
+<script>
+(function() {
+  var badge = document.createElement('div');
+  badge.id = 'dkC5SongBadge';
+  badge.style.cssText = [
+    'position:fixed',
+    'top:14px',
+    'left:14px',
+    'z-index:99999',
+    'display:none',
+    'align-items:center',
+    'gap:6px',
+    'padding:6px 10px',
+    'border-radius:999px',
+    'background:rgba(15,15,20,0.82)',
+    'border:1px solid rgba(255,255,255,0.22)',
+    'color:#fff',
+    'font-size:12px',
+    'font-weight:700',
+    'font-family:sans-serif',
+    'max-width:72vw',
+    'white-space:nowrap',
+    'overflow:hidden',
+    'text-overflow:ellipsis',
+    'pointer-events:none'
+  ].join(';');
+  document.body.appendChild(badge);
+
+  // --- ऑप्शन 1: स्टोरी खुलने पर चुने हुए गाने का छोटा बैज दिखाना ---
+  function dkOptionShowSongBadge() {
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (e) {}
+
+    var c2Modal = document.getElementById('dkC2Modal');
+    var modalOpen = c2Modal && c2Modal.style.display === 'block';
+
+    var storyVisible = false;
+    if (!modalOpen && song && song.trackName) {
+      var els = document.querySelectorAll('div, section, article');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.id === 'dkC2Modal' || el.id === 'dkC5SongBadge') continue;
+        var st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+        var r = el.getBoundingClientRect();
+        if (
+          r.width >= window.innerWidth * 0.85 &&
+          r.height >= window.innerHeight * 0.65 &&
+          r.top < window.innerHeight * 0.35 &&
+          el.querySelector('img, video')
+        ) {
+          storyVisible = true;
+          break;
+        }
+      }
+    }
+
+    if (storyVisible && song && song.trackName) {
+      badge.textContent = '♪ ' + song.trackName;
+      badge.style.display = 'flex';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  // --- ऑप्शन 2: स्टोरी म्यूज़िक चालू होने पर बैकग्राउंड वीडियो को म्यूट रखना ---
+  function dkOptionMuteConflictingVideo() {
+    var song = null;
+    try {
+      var raw = localStorage.getItem('dk_c2_song');
+      if (raw) song = JSON.parse(raw);
+    } catch (e) {}
+
+    var hasActiveSong = !!(song && song.previewUrl);
+    document.querySelectorAll('video').forEach(function(vid) {
+      if (hasActiveSong) {
+        vid.muted = true;
+      }
+    });
+  }
+
+  setInterval(function() {
+    dkOptionShowSongBadge();
+    dkOptionMuteConflictingVideo();
+  }, 900);
+})();
+</script>
+    
 </body>
 </html>
 
