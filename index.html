@@ -7258,75 +7258,104 @@
 
   renderAll();     
 </script>
-<!-- ===== पार्ट 1: उंगली से स्क्रीन सरकाने का सिस्टम (Dhaakad Swipe) ===== -->
+<!-- ===== पार्ट 1B: उंगली से स्क्रीन सरकाने का सिस्टम (Dhaakad Swipe v2) ===== -->
 <script>
 (function() {
-  let dkStartX = 0;
-  let dkStartY = 0;
-  let dkIsTouching = false;
+  let dkX1 = 0, dkY1 = 0, dkActive = false;
 
-  // आपके ऐप के Home, Reels/Video और Profile बटन को अपने आप पहचानने का तरीका
-  function dkGetNavTabs() {
-    const allClickables = Array.from(document.querySelectorAll('button, a, div, span, li'));
-    let homeEl = null, videoEl = null, profileEl = null;
+  function dkVisibleButtonsInBottomBar() {
+    const els = Array.from(document.querySelectorAll('button, a, div, span, li'));
+    const barBtns = [];
 
-    for (const el of allClickables) {
-      if (el.children.length > 3) continue;
-      const txt = (el.innerText || el.getAttribute('aria-label') || el.id || el.className || '').toLowerCase();
-      const rect = el.getBoundingClientRect();
-      // नीचे की नेविगेशन पट्टी (स्क्रीन के निचले हिस्से) में मौजूद बटन देखें
-      if (rect.top > window.innerHeight * 0.75 && rect.height > 15 && rect.height < 100) {
-        if (!homeEl && (txt.includes('home') || txt.includes('होम') || txt.includes('feed'))) homeEl = el;
-        else if (!videoEl && (txt.includes('reel') || txt.includes('video') || txt.includes('वीडियो') || txt.includes('रील'))) videoEl = el;
-        else if (!profileEl && (txt.includes('profile') || txt.includes('प्रोफाइल') || txt.includes('me') || txt.includes('account'))) profileEl = el;
+    for (const el of els) {
+      const st = window.getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      // नीचे की बार में बैठे छोटे/मीडियम बटन (चौड़ाई 24px-160px, ऊंचाई 24px-95px)
+      if (
+        r.bottom >= window.innerHeight - 10 &&
+        r.top >= window.innerHeight - 110 &&
+        r.width >= 24 && r.width <= 165 &&
+        r.height >= 24 && r.height <= 95 &&
+        el.children.length <= 4
+      ) {
+        // किसी बड़े कंटेनर को मत लो
+        const hasChildBtn = el.querySelector('button, a');
+        if (!hasChildBtn) {
+          barBtns.push({ el, left: r.left });
+        }
       }
     }
-    return [homeEl, videoEl, profileEl].filter(Boolean);
+
+    // बाएं से दाएं क्रम में लगाएं और आपस में चिपके डुप्लीकेट हटाएं
+    barBtns.sort((a, b) => a.left - b.left);
+    const unique = [];
+    for (const item of barBtns) {
+      const tooClose = unique.some(u => Math.abs(u.left - item.left) < 25);
+      if (!tooClose) unique.push(item);
+    }
+    return unique.map(u => u.el);
   }
 
-  function dkGetCurrentIndex(tabs) {
-    for (let i = 0; i < tabs.length; i++) {
-      const cls = (tabs[i].className || '').toLowerCase();
-      if (cls.includes('active') || cls.includes('selected') || cls.includes('current')) return i;
+  function dkFindActiveTabIndex(btns) {
+    for (let i = 0; i < btns.length; i++) {
+      const el = btns[i];
+      const cls = (el.className || '').toLowerCase();
+      const aria = (el.getAttribute('aria-selected') || el.getAttribute('aria-current') || '').toLowerCase();
+      const st = window.getComputedStyle(el);
+      if (
+        cls.includes('active') || cls.includes('selected') || cls.includes('current') ||
+        aria === 'true' || aria === 'page' ||
+        st.transform !== 'none'
+      ) {
+        return i;
+      }
     }
     return 0;
   }
 
   document.addEventListener('touchstart', function(e) {
-    if (e.touches.length !== 1) return;
-    // अगर कैमरा, एडिटिंग, स्टोरी या इनपुट बॉक्स खुला है तो स्वाइप न करें
-    const tag = (e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'canvas') return;
-    dkStartX = e.touches[0].clientX;
-    dkStartY = e.touches[0].clientY;
-    dkIsTouching = true;
+    if (!e.touches || e.touches.length !== 1) return;
+    const t = (e.target.tagName || '').toLowerCase();
+    if (['input', 'textarea', 'select', 'video', 'canvas', 'range'].includes(t)) return;
+    dkX1 = e.touches[0].clientX;
+    dkY1 = e.touches[0].clientY;
+    dkActive = true;
   }, { passive: true });
 
   document.addEventListener('touchend', function(e) {
-    if (!dkIsTouching) return;
-    dkIsTouching = false;
-    const endX = e.changedTouches[0].clientX;
-    const endY = e.changedTouches[0].clientY;
-    const diffX = endX - dkStartX;
-    const diffY = endY - dkStartY;
+    if (!dkActive) return;
+    dkActive = false;
+    const ch = e.changedTouches && e.changedTouches[0];
+    if (!ch) return;
 
-    // कम से कम 75px आड़ा सरकाया हो और ऊपर-नीचे स्क्रॉल न हो
-    if (Math.abs(diffX) > 75 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
-      const tabs = dkGetNavTabs();
-      if (tabs.length < 2) return;
-      let idx = dkGetCurrentIndex(tabs);
+    const dx = ch.clientX - dkX1;
+    const dy = ch.clientY - dkY1;
 
-      if (diffX < 0 && idx < tabs.length - 1) {
-        // बाईं ओर सरकाया -> अगला टैब
-        tabs[idx + 1].click();
-      } else if (diffX > 0 && idx > 0) {
-        // दाईं ओर सरकाया -> पिछला टैब
-        tabs[idx - 1].click();
+    // 65px से ज़्यादा आड़ा स्वाइप और तिरछा/सीधा स्क्रॉल न हो
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      const btns = dkVisibleButtonsInBottomBar();
+      if (btns.length < 2) return;
+
+      const cur = dkFindActiveTabIndex(btns);
+      let nextIdx = cur;
+
+      if (dx < 0) {
+        // बाईं ओर सरकाया -> अगला टैब (आखिर में हो तो शुरू में)
+        nextIdx = (cur + 1) % btns.length;
+      } else {
+        // दाईं ओर सरकाया -> पिछला टैब (शुरू में हो तो आखिर में)
+        nextIdx = (cur - 1 + btns.length) % btns.length;
+      }
+
+      if (btns[nextIdx]) {
+        btns[nextIdx].click();
       }
     }
   }, { passive: true });
 })();
-</script>
+          </script>
+    
 </body>
 </html>
 
