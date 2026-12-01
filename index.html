@@ -10640,155 +10640,39 @@
 })();
 </script>
 <script>
-const storyAudio = document.getElementById('storyAudio');
-const storyImg = document.getElementById('storyImg');
-const storyModal = document.getElementById('storyModal');
-const storyCounter = document.getElementById('storyCounter');
+(function () {
+  function isStoryOpen() {
+    const modal = document.getElementById('storyModal');
+    if (!modal) return false;
+    const style = window.getComputedStyle(modal);
+    return style.display !== 'none' && style.visibility !== 'hidden' && !modal.classList.contains('hidden');
+  }
 
-let currentStoryList = [];
-let currentStoryIndex = 0;
+  function cleanFloatingStoryButtons() {
+    const storyOpen = isStoryOpen();
 
-function hideCameraOverlay() {
-  // जो भी कैमरा/फ़िल्टर एलिमेंट्स मौजूद हों, उन्हें छिपा दें
-  const selectors = [
-    '#cameraModal',
-    '#cameraView',
-    '#cameraBox',
-    '.camera-modal',
-    '.camera-overlay',
-    '.filter-bar'
-  ];
+    document.querySelectorAll('button, div, span, a').forEach((el) => {
+      if (el.closest('#storyModal')) return;
 
-  selectors.forEach((sel) => {
-    document.querySelectorAll(sel).forEach((el) => {
-      if (!el.closest('#storyModal')) {
-        el.style.display = 'none';
-        el.classList.add('hidden');
+      const txt = (el.textContent || '').trim();
+      const style = window.getComputedStyle(el);
+      const isFixed = style.position === 'fixed';
+
+      const isTargetText =
+        txt.includes('पिछली फ़ोटो') ||
+        txt.includes('अगली फ़ोटो') ||
+        /^फ़ोटो\s*\d+\s*\/\s*\d+$/.test(txt) ||
+        (isFixed && /\(\d+s-\d+s\)/.test(txt));
+
+      if (isTargetText) {
+        el.style.display = storyOpen ? '' : 'none';
       }
     });
-  });
-}
-
-function stopStoryMusic() {
-  if (storyAudio) {
-    storyAudio.pause();
-    storyAudio.currentTime = 0;
-    storyAudio.removeAttribute('src');
-    storyAudio.load();
   }
 
-  // पेज पर मौजूद बाकी ऑडियो भी रोकें ताकि कोई गाना अटका न रहे
-  document.querySelectorAll('audio').forEach((aud) => {
-    if (aud !== storyAudio) {
-      aud.pause();
-      aud.currentTime = 0;
-    }
-  });
-
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.playbackState = 'none';
-    navigator.mediaSession.metadata = null;
-  }
-}
-
-function renderStoryItem(index) {
-  if (!Array.isArray(currentStoryList) || currentStoryList.length === 0) return;
-
-  if (index < 0) index = 0;
-  if (index >= currentStoryList.length) {
-    closeStoryView();
-    return;
-  }
-
-  currentStoryIndex = index;
-  const item = currentStoryList[currentStoryIndex] || {};
-
-  stopStoryMusic();
-  hideCameraOverlay();
-
-  const imgSrc =
-    item.photo ||
-    item.image ||
-    item.img ||
-    item.url ||
-    item.src ||
-    (typeof item === 'string' ? item : '');
-
-  if (storyImg) {
-    storyImg.src = imgSrc;
-    storyImg.style.display = 'block';
-    storyImg.style.visibility = 'visible';
-    storyImg.style.opacity = '1';
-  }
-
-  if (storyCounter) {
-    storyCounter.textContent = `फ़ोटो ${currentStoryIndex + 1}/${currentStoryList.length}`;
-  }
-
-  const musicUrl =
-    item.musicUrl ||
-    item.audio ||
-    item.audioUrl ||
-    (item.music && (item.music.url || item.music.audio || item.music.src)) ||
-    '';
-
-  if (storyAudio && musicUrl) {
-    storyAudio.src = musicUrl;
-    storyAudio.play().catch(() => {});
-  }
-}
-
-function openStoryView(storyOrList, startIndex = 0) {
-  hideCameraOverlay();
-
-  if (Array.isArray(storyOrList)) {
-    currentStoryList = storyOrList;
-  } else if (storyOrList && Array.isArray(storyOrList.items)) {
-    currentStoryList = storyOrList.items;
-  } else if (storyOrList && Array.isArray(storyOrList.photos)) {
-    currentStoryList = storyOrList.photos;
-  } else if (storyOrList) {
-    currentStoryList = [storyOrList];
-  } else {
-    currentStoryList = [];
-  }
-
-  if (storyModal) {
-    storyModal.style.display = 'block';
-    storyModal.classList.remove('hidden');
-  }
-
-  renderStoryItem(startIndex);
-}
-
-function nextStoryPhoto() {
-  renderStoryItem(currentStoryIndex + 1);
-}
-
-function prevStoryPhoto() {
-  renderStoryItem(currentStoryIndex - 1);
-}
-
-function closeStoryView() {
-  stopStoryMusic();
-  currentStoryList = [];
-  currentStoryIndex = 0;
-
-  if (storyModal) {
-    storyModal.style.display = 'none';
-    storyModal.classList.add('hidden');
-  }
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    stopStoryMusic();
-  }
-});
-
-window.addEventListener('pagehide', () => {
-  stopStoryMusic();
-});
+  cleanFloatingStoryButtons();
+  setInterval(cleanFloatingStoryButtons, 400);
+})();
 </script>
 </body>
 </html>
