@@ -10923,6 +10923,46 @@
   };
 })();
 </script>
+<!-- === DHAKAD AUDIO STOPPER & BACK FIX (PART 2A) === -->
+<script>
+(function() {
+  // पेज पर मौजूद सभी <audio> और <video> टैग्स को रोकने का ग्लोबल फ़ंक्शन
+  window.stopAllDhakadAudio = function() {
+    try {
+      document.querySelectorAll('audio').forEach(function(aud) {
+        aud.pause();
+        aud.currentTime = 0;
+      });
+    } catch (e) {}
+
+    // यदि कोई ग्लोबल audio वेरिएबल बना हो तो उसे भी रोकें
+    ['currentAudio', 'bgAudio', 'storyAudio', 'reelAudio', 'musicAudio', 'digBgAudio'].forEach(function(key) {
+      try {
+        if (window[key] && typeof window[key].pause === 'function') {
+          window[key].pause();
+          window[key].currentTime = 0;
+        }
+      } catch (e) {}
+    });
+  };
+
+  // मोबाइल / ब्राउज़र बैक बटन या hash/history बदलने पर गाना अपने आप बंद हो
+  window.addEventListener('popstate', function() {
+    window.stopAllDhakadAudio();
+  });
+
+  window.addEventListener('hashchange', function() {
+    window.stopAllDhakadAudio();
+  });
+
+  // टैब बदलने या ऐप बैकग्राउंड में जाने पर गाना रुके
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      window.stopAllDhakadAudio();
+    }
+  });
+})();
+</script>
 </body>
 </html>
 
