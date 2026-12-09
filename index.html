@@ -10824,7 +10824,39 @@
   window.hideDhaakadOutsideSongBar = hideOutsideSongBar;
 })();
 </script>
-    
+<script id="dhaakad-fix-song-bar">
+(function () {
+  if (window.__dhaakadSongBarFixed) return;
+  window.__dhaakadSongBarFixed = true;
+
+  function killSongBarAndAudio() {
+    document.querySelectorAll('audio').forEach((el) => {
+      try { el.pause(); } catch (e) {}
+    });
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch (e) {}
+    }
+    document.querySelectorAll('div, span, button').forEach((el) => {
+      const t = (el.textContent || '').trim();
+      if ((t.includes('(0s-10s)') || t.includes('Next →') || t.includes('Next ->')) && el.offsetHeight > 0 && el.offsetHeight < 90) {
+        el.style.display = 'none';
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, a, div, span');
+    if (!btn) return;
+    const t = (btn.textContent || '').trim();
+    if (t.includes('स्टोरी पर लगाएं') || t.includes('बंद करें') || t === '×' || t.includes('Next →') || t.includes('Next ->')) {
+      setTimeout(killSongBarAndAudio, 60);
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
