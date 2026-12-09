@@ -10590,6 +10590,109 @@
   };
 })();
 </script>
+<!-- धाकड़ स्टोरी ऑडियो ऑटो-स्टॉप हुक - भाग 2 -->
+<script id="dhaakad-story-audio-part-2">
+(function () {
+  if (window.DhaakadAudioAutoStopInstalled) return;
+  window.DhaakadAudioAutoStopInstalled = true;
+
+  // पेज पर चल रहे सभी पुराने और नए audio/video को रोकने का फंक्शन
+  function stopAllMediaNow(hideTopSongBar = true) {
+    try {
+      if (window.DhaakadStoryAudio && typeof window.DhaakadStoryAudio.stop === 'function') {
+        window.DhaakadStoryAudio.stop(true);
+      }
+    } catch (e) {}
+
+    document.querySelectorAll('audio').forEach((el) => {
+      try {
+        el.pause();
+        el.currentTime = 0;
+      } catch (e) {}
+    });
+
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      }
+    } catch (e) {}
+
+    // अगर ऊपर गाने के नाम वाली फ्लोटिंग पट्टी बाहर भी दिख रही हो तो उसे छिपाएं
+    if (hideTopSongBar) {
+      document.querySelectorAll('div, span, button').forEach((node) => {
+        const txt = (node.textContent || '').trim();
+        if (
+          txt.includes('(0s-10s)') ||
+          txt.includes('Selected Song:') ||
+          (txt.startsWith('⏸') && txt.length < 70)
+        ) {
+          // केवल ऊपर वाली छोटी बार को ही टारगेट करें, पूरे पेज को नहीं
+          if (node.offsetHeight > 0 && node.offsetHeight < 70 && node.children.length <= 3) {
+            node.dataset.dhaakadHiddenSongBar = '1';
+            node.style.display = 'none';
+          }
+        }
+      });
+    }
+  }
+
+  // जिन बटनों पर क्लिक होने से स्टोरी लग जाती है या बंद होती है, उन पर ऑटो-स्टॉप लगाएं
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, a, [role="button"], .btn, .close-btn');
+    if (!btn) return;
+
+    const label = ((btn.textContent || '') + ' ' + (btn.id || '') + ' ' + (btn.className || '')).toLowerCase();
+
+    const isStoryExitOrPost =
+      label.includes('share story') ||
+      label.includes('post story') ||
+      label.includes('add story') ||
+      label.includes('publish') ||
+      label.includes('upload') ||
+      label.includes('done') ||
+      label.includes('close') ||
+      label.includes('cancel') ||
+      label.includes('back') ||
+      label.includes('लगाएं') ||
+      label.includes('पोस्ट') ||
+      label.includes('बंद') ||
+      txtHasCloseSymbol(btn);
+
+    if (isStoryExitOrPost) {
+      setTimeout(() => stopAllMediaNow(true), 80);
+    }
+  }, true);
+
+  function txtHasCloseSymbol(el) {
+    const t = (el.textContent || '').trim();
+    return t === '×' || t === '✕' || t === '✖' || t === '←';
+  }
+
+  // अगर स्टोरी लगाने के बाद फीड/होम स्क्रीन दिखे और एडिटर बंद हो, तो गाना अपने आप रुक जाए
+  const observer = new MutationObserver(() => {
+    const editorVisible = Array.from(document.querySelectorAll('input, button')).some((el) => {
+      const ph = (el.getAttribute('placeholder') || '').toLowerCase();
+      return ph.includes('search haryanvi') || ph.includes('apna song name');
+    });
+
+    // अगर म्यूज़िक एडिटर बंद हो गया है और स्टोरी व्यूअर भी नहीं खुला है, तो गाना बंद करें
+    const storyViewerOpen = document.querySelector('.story-viewer, #storyViewer, [data-story-viewer="open"]');
+    if (!editorVisible && !storyViewerOpen) {
+      const anyPlaying = Array.from(document.querySelectorAll('audio')).some((a) => !a.paused);
+      if (anyPlaying) {
+        stopAllMediaNow(true);
+      }
+    }
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+
+  window.stopDhaakadStoryMusic = stopAllMediaNow;
+})();
+</script>
 </body>
 </html>
 
