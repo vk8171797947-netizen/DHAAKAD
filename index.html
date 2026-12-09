@@ -10502,6 +10502,94 @@
   }, 650);
 })();
 </script>
+<!-- धाकड़ स्टोरी ऑडियो कंट्रोल - भाग 1 -->
+<script id="dhaakad-story-audio-part-1">
+(function () {
+  if (window.DhaakadStoryAudio) return;
+
+  const audioEl = new Audio();
+  audioEl.preload = 'auto';
+
+  let currentTrack = null;
+  let clipTimer = null;
+
+  function clearClipTimer() {
+    if (clipTimer) {
+      clearTimeout(clipTimer);
+      clipTimer = null;
+    }
+  }
+
+  function clearExternalMediaBar() {
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      }
+    } catch (e) {}
+  }
+
+  function stopStoryAudio(resetTrack = false) {
+    clearClipTimer();
+    try {
+      audioEl.pause();
+      if (resetTrack) {
+        audioEl.removeAttribute('src');
+        audioEl.load();
+        currentTrack = null;
+      }
+    } catch (e) {}
+    clearExternalMediaBar();
+  }
+
+  function playStoryClip(track) {
+    if (!track || !track.url) return;
+    stopStoryAudio(false);
+    currentTrack = track;
+
+    const startSec = Number(track.startSec || 0);
+    const endSec = track.endSec != null ? Number(track.endSec) : null;
+
+    audioEl.src = track.url;
+    audioEl.currentTime = startSec;
+
+    if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title || 'Story Song',
+          artist: 'Dhaakad'
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      } catch (e) {}
+    }
+
+    audioEl.play().then(() => {
+      if (endSec && endSec > startSec) {
+        clipTimer = setTimeout(() => {
+          stopStoryAudio(false);
+        }, (endSec - startSec) * 1000);
+      }
+    }).catch(() => {});
+  }
+
+  // पेज छिपने, टैब बदलने या बाहर जाने पर गाना तुरंत बंद करें
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopStoryAudio(false);
+    }
+  });
+
+  window.addEventListener('pagehide', () => stopStoryAudio(true));
+  window.addEventListener('beforeunload', () => stopStoryAudio(true));
+
+  window.DhaakadStoryAudio = {
+    play: playStoryClip,
+    stop: stopStoryAudio,
+    getCurrent: () => currentTrack,
+    element: audioEl
+  };
+})();
+</script>
 </body>
 </html>
 
