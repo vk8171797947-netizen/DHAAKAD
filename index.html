@@ -10693,6 +10693,50 @@
   window.stopDhaakadStoryMusic = stopAllMediaNow;
 })();
 </script>
+<!-- धाकड़ स्टोरी व्यूअर व टैब स्विच ऑडियो सिंक - भाग 3 -->
+<script id="dhaakad-story-audio-part-3">
+(function () {
+  if (window.DhaakadStoryViewerAudioPart3) return;
+  window.DhaakadStoryViewerAudioPart3 = true;
+
+  function resetHiddenSongBarsOnEditorOpen() {
+    const editorOpen = Array.from(document.querySelectorAll('input')).some((el) => {
+      const ph = (el.getAttribute('placeholder') || '').toLowerCase();
+      return ph.includes('search haryanvi') || ph.includes('apna song name');
+    });
+    if (editorOpen) {
+      document.querySelectorAll('[data-dhaakad-hidden-song-bar="1"]').forEach((node) => {
+        node.style.display = '';
+        delete node.dataset.dhaakadHiddenSongBar;
+      });
+    }
+  }
+
+  // स्टोरी एडिटर फिर से खुलने पर छिपाई गई बार वापस दिखाएं, और बाहर जाने पर सब रोकें
+  const part3Observer = new MutationObserver(() => {
+    resetHiddenSongBarsOnEditorOpen();
+  });
+
+  if (document.body) {
+    part3Observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  // ब्राउज़र बैक बटन या हिस्ट्री बदलने पर स्टोरी ऑडियो तुरंत रोकें
+  window.addEventListener('popstate', () => {
+    if (typeof window.stopDhaakadStoryMusic === 'function') {
+      window.stopDhaakadStoryMusic(true);
+    }
+  });
+
+  // नीचे के टैब या नेविगेशन आइकन पर क्लिक करते ही स्टोरी गाना बंद करें
+  document.addEventListener('click', (e) => {
+    const navTarget = e.target.closest('nav, [role="tablist"], .bottom-nav, .tab-bar, footer');
+    if (navTarget && typeof window.stopDhaakadStoryMusic === 'function') {
+      setTimeout(() => window.stopDhaakadStoryMusic(true), 50);
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
