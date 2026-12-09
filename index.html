@@ -10737,6 +10737,94 @@
   }, true);
 })();
 </script>
+<!-- धाकड़ स्टोरी टॉप सॉन्ग बार रिमूवर - भाग 4 -->
+<script id="dhaakad-story-top-bar-fix-part-4">
+(function () {
+  if (window.DhaakadTopSongBarFixPart4) return;
+  window.DhaakadTopSongBarFixPart4 = true;
+
+  function isInsideMusicEditor() {
+    return Array.from(document.querySelectorAll('input, button')).some((el) => {
+      const ph = (el.getAttribute('placeholder') || '').toLowerCase();
+      const txt = (el.textContent || '').trim().toLowerCase();
+      return (
+        ph.includes('search haryanvi') ||
+        ph.includes('apna song name') ||
+        txt === 'filters' ||
+        txt === 'adjust' ||
+        txt === 'stickers' ||
+        txt === 'draw'
+      );
+    });
+  }
+
+  function hideOutsideSongBar() {
+    // जब म्यूज़िक एडिटर खुद खुला हो, तब एडिटर के अंदर छेड़छाड़ न करें
+    if (isInsideMusicEditor()) return;
+
+    // चल रहे सभी audio को रोकें
+    document.querySelectorAll('audio').forEach((a) => {
+      try {
+        if (!a.paused) a.pause();
+      } catch (e) {}
+    });
+
+    // ऊपर दिखने वाली गाने की बार (जिसमें गाने का नाम, (0s-10s) या Next -> हो) ढूंढें
+    const candidates = Array.from(document.querySelectorAll('div, section, header, nav'));
+    candidates.forEach((el) => {
+      // पूरे पेज या मुख्य ऐप कंटेनर को कभी मत छिपाएं
+      if (el === document.body || el === document.documentElement || el.id === 'app' || el.id === 'root') {
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const text = (el.innerText || el.textContent || '').trim();
+
+      const looksLikeTopSongBar =
+        rect.height > 15 &&
+        rect.height < 140 &&
+        rect.width > 150 &&
+        (
+          text.includes('(0s-10s)') ||
+          text.includes('Next →') ||
+          text.includes('Next ->') ||
+          text.includes('Apna Bana Le') ||
+          text.includes('Selected Song:')
+        );
+
+      // पक्का करें कि इसके अंदर पूरा फोटो/कैनवास या पूरा एडिटर न हो
+      const hasBigMediaOrEditor = el.querySelector('canvas, img[src^="data:image"], img[src^="blob:"], input, textarea');
+
+      if (looksLikeTopSongBar && !hasBigMediaOrEditor) {
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('opacity', '0', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+        el.dataset.dhaakadForcedHidden = '1';
+      }
+    });
+  }
+
+  // तुरंत चलाएं और DOM बदलने पर भी बार-बार चेक करें ताकि कोई फंक्शन इसे वापस न दिखा सके
+  hideOutsideSongBar();
+
+  const barObserver = new MutationObserver(() => {
+    hideOutsideSongBar();
+  });
+
+  if (document.body) {
+    barObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class']
+    });
+  }
+
+  setInterval(hideOutsideSongBar, 400);
+  window.hideDhaakadOutsideSongBar = hideOutsideSongBar;
+})();
+</script>
+    
 </body>
 </html>
 
