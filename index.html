@@ -10848,6 +10848,124 @@
   }, true);
 })();
 </script>
+  <!-- कोड नंबर 34: ऑटो-प्ले रोकना और ऐप हटाने/बैकग्राउंड में जाने पर गाना तुरंत बंद करना -->
+<script id="dk-code-34">
+(function () {
+  if (window.__dk34AudioGuardInstalled) return;
+  window.__dk34AudioGuardInstalled = true;
+
+  let userInteracted = false;
+
+  function markUserInteraction() {
+    userInteracted = true;
+  }
+
+  ['pointerdown', 'keydown', 'touchstart', 'click'].forEach((ev) => {
+    window.addEventListener(ev, markUserInteraction, { capture: true, passive: true });
+  });
+
+  function stopAllMedia(clearSource) {
+    try {
+      const mediaEls = document.querySelectorAll('audio, video');
+      mediaEls.forEach((el) => {
+        try {
+          el.autoplay = false;
+          el.loop = false;
+          if (!el.paused) {
+            el.pause();
+          }
+          if (clearSource) {
+            el.currentTime = 0;
+          }
+        } catch (_) {}
+      });
+    } catch (_) {}
+
+    try {
+      if (window.__dkAudio && typeof window.__dkAudio.pause === 'function') {
+        window.__dkAudio.pause();
+        if (clearSource) {
+          try { window.__dkAudio.currentTime = 0; } catch (_) {}
+        }
+      }
+    } catch (_) {}
+
+    try {
+      if (window.AudioContext || window.webkitAudioContext) {
+        const ctxList = window.__dkAudioContexts || [];
+        ctxList.forEach((ctx) => {
+          try {
+            if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') {
+              ctx.suspend();
+            }
+          } catch (_) {}
+        });
+      }
+    } catch (_) {}
+  }
+
+  // किसी भी <audio> या <video> को पेज खुलते ही अपने आप बजने से रोकें
+  const origPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    try {
+      if (!userInteracted && document.visibilityState !== 'visible') {
+        return Promise.resolve();
+      }
+      if (!userInteracted && !this.dataset.dkUserPlay) {
+        this.autoplay = false;
+        this.pause();
+        return Promise.resolve();
+      }
+    } catch (_) {}
+    return origPlay.apply(this, arguments);
+  };
+
+  document.addEventListener(
+    'click',
+    function (e) {
+      const target = e.target;
+      if (!target) return;
+      if (target.closest('button, [role="button"], .play-btn, .music-btn, [data-play], [onclick*="play"], [onclick*="Music"], [onclick*="Audio"], [onclick*="Song"]')) {
+        userInteracted = true;
+        document.querySelectorAll('audio, video').forEach((m) => {
+          m.dataset.dkUserPlay = '1';
+        });
+      }
+    },
+    true
+  );
+
+  // ऐप/टैब छिपने या हटाने/बंद करने पर तुरंत गाना बंद करें
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || document.visibilityState !== 'visible') {
+      stopAllMedia(false);
+    }
+  });
+
+  window.addEventListener('pagehide', function () {
+    stopAllMedia(true);
+  });
+
+  window.addEventListener('beforeunload', function () {
+    stopAllMedia(true);
+  });
+
+  window.addEventListener('freeze', function () {
+    stopAllMedia(true);
+  });
+
+  // पेज लोड होते ही अगर कोई गाना ऑटो-स्टार्ट हो रहा हो तो रोकें
+  window.addEventListener('DOMContentLoaded', function () {
+    stopAllMedia(false);
+    setTimeout(function () {
+      if (!userInteracted) stopAllMedia(false);
+    }, 400);
+    setTimeout(function () {
+      if (!userInteracted) stopAllMedia(false);
+    }, 1500);
+  });
+})();
+</script>
 </body>
 </html>
 
