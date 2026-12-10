@@ -9993,6 +9993,32 @@
   }, 450);
 })();
 </script>
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function dk33SaveMultiPhotos(pack) {
+    try {
+      localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
+    } catch (e) {}
+  }
+
+  function dk33SyncAll() {
+    var song = dk33ReadSong();
+    if (song) {
+      dk33SaveSong(song);
+    }
+    var pack = dk33ReadMultiPhotos();
+    if (pack) {
+      dk33SaveMultiPhotos(pack);
+    }
+  }
+
+  dk33SyncAll();
+  setInterval(dk33SyncAll, 1500);
+})();
+</script>
  <!-- ===== कोड नंबर 34 (कोड नंबर 33 के ठीक नीचे लगाएं) ===== -->
 <script>
 (function() {
