@@ -9993,11 +9993,8 @@
   }, 450);
 })();
 </script>
-    } catch (e) {
-      return null;
-    }
-  }
-
+ <script>
+(function() {
   function dk33SaveMultiPhotos(pack) {
     try {
       localStorage.setItem('dk_c3_multi_photos', JSON.stringify(pack));
@@ -10005,11 +10002,11 @@
   }
 
   function dk33SyncAll() {
-    var song = dk33ReadSong();
-    if (song) {
+    var song = typeof dk33ReadSong === 'function' ? dk33ReadSong() : null;
+    if (song && typeof dk33SaveSong === 'function') {
       dk33SaveSong(song);
     }
-    var pack = dk33ReadMultiPhotos();
+    var pack = typeof dk33ReadMultiPhotos === 'function' ? dk33ReadMultiPhotos() : null;
     if (pack) {
       dk33SaveMultiPhotos(pack);
     }
@@ -10018,7 +10015,8 @@
   dk33SyncAll();
   setInterval(dk33SyncAll, 1500);
 })();
-</script>
+ </script>
+    
  <!-- ===== कोड नंबर 34 (कोड नंबर 33 के ठीक नीचे लगाएं) ===== -->
 <script>
 (function() {
