@@ -2,6 +2,31 @@
   <!DOCTYPE html> 
 <html lang="hi">
 <head>
+// --- Screen mein dikhne wale video ko hi chalane aur baaki ko pause karne ka code ---
+function updateVisibleVideos() {
+  const videos = document.querySelectorAll('video');
+  const winHeight = window.innerHeight || document.documentElement.clientHeight;
+
+  videos.forEach((vid) => {
+    const rect = vid.getBoundingClientRect();
+    const isVisible = rect.top < winHeight * 0.75 && rect.bottom > winHeight * 0.25;
+
+    if (isVisible) {
+      if (vid.paused) {
+        vid.play().catch(() => {});
+      }
+    } else {
+      if (!vid.paused) {
+        vid.pause();
+      }
+    }
+  });
+}
+
+// Jab feed ya reels scroll ho tab check kare
+document.addEventListener('scroll', updateVisibleVideos, true);
+window.addEventListener('resize', updateVisibleVideos);
+setInterval(updateVisibleVideos, 800);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>धाकड़ - Dhaakad App</title>
