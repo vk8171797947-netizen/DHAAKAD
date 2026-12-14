@@ -1052,7 +1052,11 @@
             </button>
             <button class="reel-share-btn" type="button" onclick="shareReel('${r.id}', '${r.user}')">
   <i class="fa-solid fa-share"></i>
+  <button class="reel-share-btn" type="button" onclick="shareReel('${r.id}', '${r.user}')">
+  <i class="fa-solid fa-share"></i>
 </button>
+<button class="reel-act-btn ${r.saved ? 'saved' : ''}" type="button" onclick="toggleSaveReel('${r.id}', this)">
+  <i class="fa-${r.saved ? 'solid' : 'regular'} fa-bookmark"></i>
 </button>
           </div>
         </div>
