@@ -11168,8 +11168,134 @@ document.addEventListener("visibilitychange", function () {
   }
 });
 
-window.addEventListener("pagehide", stopDhaakadMusic);
+// --- Part 1: Safe Like, Follow & Share Helper ---
+const DhaakadActions = (() => {
+  const busyKeys = new Set();
+
+  function lockAction(key, ms = 600) {
+    if (busyKeys.has(key)) return false;
+    busyKeys.add(key);
+    setTimeout(() => busyKeys.delete(key), ms);
+    return true;
+  }
+
+  function safeCount(val) {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+  }
+
+  async function sharePost({ title = 'धाकड़', text = 'यह पोस्ट देखो!', url = window.location.href } = {}) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return { ok: true, mode: 'native' };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { ok: false, mode: 'cancelled' };
+        }
+      }
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        return { ok: true, mode: 'copied', url };
+      }
+    } catch (_) {}
+
+    try {
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      return { ok: true, mode: 'copied', url };
+    } catch (_) {
+      return { ok: false, mode: 'unsupported', url };
+    }
+  }
+
+  return { lockAction, safeCount, sharePost };
+})();
+", stopDhaakadMusic);
 </script>
+  // --- Screen mein dikhne wale video ko hi chalane aur baaki ko pause karne ka code ---
+function updateVisibleVideos() {
+  const videos = document.querySelectorAll('video');
+  const winHeight = window.innerHeight || document.documentElement.clientHeight;
+
+  videos.forEach((vid) => {
+    const rect = vid.getBoundingClientRect();
+    const isVisible = rect.top < winHeight * 0.75 && rect.bottom > winHeight * 0.25;
+
+    if (isVisible) {
+      if (vid.paused) {
+        vid.play().catch(() => {});
+      }
+    } else {
+      if (!vid.paused) {
+        vid.pause();
+      }
+    }
+  });
+}
+
+// Jab feed ya reels scroll ho tab check kare
+document.addEventListener('scroll', updateVisibleVideos, true);
+window.addEventListener('resize', updateVisibleVideos);
+setInterval(updateVisibleVideos, 800);
+// --- Part 1: Safe Like, Follow & Share Helper ---
+const DhaakadActions = (() => {
+  const busyKeys = new Set();
+
+  function lockAction(key, ms = 600) {
+    if (busyKeys.has(key)) return false;
+    busyKeys.add(key);
+    setTimeout(() => busyKeys.delete(key), ms);
+    return true;
+  }
+
+  function safeCount(val) {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+  }
+
+  async function sharePost({ title = 'धाकड़', text = 'यह पोस्ट देखो!', url = window.location.href } = {}) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return { ok: true, mode: 'native' };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { ok: false, mode: 'cancelled' };
+        }
+      }
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        return { ok: true, mode: 'copied', url };
+      }
+    } catch (_) {}
+
+    try {
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      return { ok: true, mode: 'copied', url };
+    } catch (_) {
+      return { ok: false, mode: 'unsupported', url };
+    }
+  }
+
+  return { lockAction, safeCount, sharePost };
+})();
+</script>     
 </body>
 </html>
 
