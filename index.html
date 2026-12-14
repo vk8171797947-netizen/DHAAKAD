@@ -1067,7 +1067,24 @@
     btn.classList.remove("following");
   }
   }
-
+function shareReel(reelId, userName) {
+  const shareText = `${userName} ki reel dekho - DHAKAD (ID: ${reelId})`;
+  if (navigator.share) {
+    navigator.share({
+      title: 'DHAKAD Reel',
+      text: shareText,
+      url: window.location.href
+    }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      alert('Reel link copy ho gaya!');
+    }).catch(() => {
+      alert(shareText);
+    });
+  } else {
+    alert(shareText);
+  }
+  }
   /* Explore & Profile */
   function renderExplore() {
     const q = (document.getElementById('explore-search').value || '').toLowerCase();
