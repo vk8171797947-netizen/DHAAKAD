@@ -11031,6 +11031,67 @@ function shareReel(reelId, userName) {
   });
 })();
 </script>
+<script id="dhaakad-hard-stop">
+(function () {
+  function hardStopAllMedia() {
+    const elements = document.querySelectorAll("audio, video");
+    elements.forEach(function (el) {
+      try {
+        el.pause();
+        el.muted = true;
+        el.currentTime = 0;
+        if (el.src) {
+          el.dataset.prevSrc = el.src;
+          el.removeAttribute("src");
+          el.load();
+        }
+      } catch (err) {}
+    });
+
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+        ["play", "pause", "stop", "seekbackward", "seekforward", "previoustrack", "nexttrack"].forEach(function (action) {
+          try {
+            navigator.mediaSession.setActionHandler(action, null);
+          } catch (e) {}
+        });
+      } catch (err) {}
+    }
+  }
+
+  window.hardStopAllMedia = hardStopAllMedia;
+  window.stopDhaakadAudio = hardStopAllMedia;
+    function handleHideOrLeave() {
+    hardStopAllMedia();
+    setTimeout(hardStopAllMedia, 150);
+    setTimeout(hardStopAllMedia, 500);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      handleHideOrLeave();
+    }
+  });
+
+  window.addEventListener("pagehide", handleHideOrLeave);
+  window.addEventListener("beforeunload", handleHideOrLeave);
+  window.addEventListener("blur", handleHideOrLeave);
+
+  document.addEventListener("play", function (e) {
+    const activeMedia = e.target;
+    document.querySelectorAll("audio, video").forEach(function (el) {
+      if (el !== activeMedia) {
+        try {
+          el.pause();
+          el.currentTime = 0;
+        } catch (err) {}
+      }
+    });
+  }, true);
+})();
+</script>
 </body>
 </html>
 
