@@ -11153,6 +11153,23 @@ function shareReel(reelId, userName) {
   window.addEventListener("blur", onLeaveApp);
 })();
 </script>
+  <script>
+function stopDhaakadMusic() {
+  document.querySelectorAll("audio, video").forEach(function (media) {
+    try {
+      media.pause();
+      media.currentTime = 0;
+    } catch (e) {}
+  });
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) {
+    stopDhaakadMusic();
+  }
+});
+
+window.addEventListener("pagehide", stopDhaakadMusic);
+</script>
 </body>
 </html>
 
