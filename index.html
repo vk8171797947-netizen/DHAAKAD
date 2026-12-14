@@ -10949,6 +10949,16 @@ function shareReel(reelId, userName) {
     }, 1500);
   });
 })();
+// --- App khulte hi audio/video auto-play rokne ka guard ---
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('audio, video').forEach((el) => {
+    try {
+      el.autoplay = false;
+      el.pause();
+      el.currentTime = 0;
+    } catch (_) {}
+  });
+});
 </script>
 </body>
 </html>
