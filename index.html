@@ -1,4 +1,26 @@
-<!DOCTYPE html>
+<script id="dhaakad-audio-guard">
+(function () {
+  function stopDhaakadAudio() {
+    const mediaList = document.querySelectorAll("audio, video");
+    mediaList.forEach(function (item) {
+      try {
+        item.pause();
+        item.currentTime = 0;
+        item.muted = true;
+        item.muted = false;
+      } catch (e) {}
+    });
+
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+      } catch (e) {}
+    }
+  }
+
+  window.stopDhaakadAudio = stopDhaakadAudio;
+  <!DOCTYPE html> 
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
