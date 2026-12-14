@@ -1056,6 +1056,15 @@
       </div>
     `).join('');
   }
+  function toggleFollow(btn) {
+  if (btn.innerText.trim() === "Follow") {
+    btn.innerText = "Following";
+    btn.classList.add("following");
+  } else {
+    btn.innerText = "Follow";
+    btn.classList.remove("following");
+  }
+  }
 
   /* Explore & Profile */
   function renderExplore() {
