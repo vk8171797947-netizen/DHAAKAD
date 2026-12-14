@@ -1050,6 +1050,12 @@
             <button class="reel-act-btn" onclick="openComments('${r.id}')">
               <i class="fa-solid fa-comment-dots"></i><span>${r.comments.length}</span>
             </button>
+            <button class="reel-act-btn ${r.saved ? 'saved' : ''}" type="button" onclick="toggleSaveReel('${r.id}', this)">
+  <i class="fa-${r.saved ? 'solid' : 'regular'} fa-bookmark"></i>
+</button>
+<button class="reel-share-btn" type="button" onclick="shareReel('${r.id}', '${r.user}')">
+  <i class="fa-solid fa-share"></i>
+</button>
 <button class="reel-act-btn ${r.saved ? 'saved' : ''}" type="button" onclick="toggleSaveReel('${r.id}', this)">
   <i class="fa-${r.saved ? 'solid' : 'regular'} fa-bookmark"></i>
 </button>
