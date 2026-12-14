@@ -1088,6 +1088,34 @@ function shareReel(reelId, userName) {
     alert(shareText);
   }
   }
+  function toggleSaveReel(reelId, btn) {
+  const icon = btn.querySelector('i');
+  const isSaved = btn.classList.toggle('saved');
+
+  if (icon) {
+    if (isSaved) {
+      icon.classList.remove('fa-regular');
+      icon.classList.add('fa-solid');
+    } else {
+      icon.classList.remove('fa-solid');
+      icon.classList.add('fa-regular');
+    }
+  }
+
+  if (typeof state !== 'undefined' && Array.isArray(state.reels)) {
+    const reel = state.reels.find((item) => String(item.id) === String(reelId));
+    if (reel) {
+      reel.saved = isSaved;
+    }
+    if (typeof saveState === 'function') {
+      saveState();
+    } else {
+      try {
+        localStorage.setItem('dhaakad_state', JSON.stringify(state));
+      } catch (e) {}
+    }
+  }
+  }
   /* Explore & Profile */
   function renderExplore() {
     const q = (document.getElementById('explore-search').value || '').toLowerCase();
