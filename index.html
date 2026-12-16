@@ -1680,6 +1680,494 @@
     });
   })();
 </script>
+<!-- ==================== धाकड़ पक्का अपडेट: डिलीट + प्रोफ़ाइल बायो/फ़ोटो + रील्स कमेंट/सेव ==================== -->
+<style>
+  .post-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .delete-btn {
+    background: rgba(255, 59, 92, 0.16);
+    color: #ff6b81;
+    border: 1px solid rgba(255, 59, 92, 0.4);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .profile-bio {
+    font-size: 13px;
+    color: #c8c8d8;
+    line-height: 1.4;
+    margin-top: 6px;
+    white-space: pre-line;
+  }
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+  }
+  .reel-extra-bar {
+    padding: 8px 14px 10px;
+    background: #16161f;
+    border-top: 1px solid #242432;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .reel-extra-left {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+</style>
+
+<script>
+  (function () {
+    let pakkaAvatarDataUrl = '';
+    let pakkaStoryIdx = -1;
+    let openReelCommentIds = {};
+
+    function esc(str) {
+      if (typeof escapeHtml === 'function') return escapeHtml(str);
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function notify(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function persist() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function avatarHtmlFor(userName) {
+      if (window.state && userName === state.currentUser && state.avatar) {
+        return '<img src="' + esc(state.avatar) + '" alt="' + esc(userName) + '" />';
+      }
+      const ch = (userName || 'ध').charAt(0).toUpperCase();
+      return esc(ch);
+    }
+
+    function refreshAllViews() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      applyPakkaEnhancements();
+    }
+
+    /* 1. पोस्ट और स्टोरी डिलीट */
+    function applyDeleteFeature() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      const feedCards = document.querySelectorAll('#feed-list .post-card');
+      feedCards.forEach(function (card, index) {
+        const post = state.posts[index];
+        if (!post) return;
+
+        const head = card.querySelector('.post-head');
+        if (!head) return;
+
+        let rightBox = head.querySelector('.post-head-right');
+        if (!rightBox) {
+          rightBox = document.createElement('div');
+          rightBox.className = 'post-head-right';
+          const followBtn = head.querySelector('.follow-btn');
+          if (followBtn && post.user === state.currentUser) {
+            followBtn.remove();
+          }
+          head.appendChild(rightBox);
+        }
+
+        const existingDel = rightBox.querySelector('.delete-btn');
+        if (post.user === state.currentUser && !existingDel) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'delete-btn';
+          delBtn.title = 'पोस्ट डिलीट करें';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.onclick = function () {
+            const pIdx = state.posts.findIndex(function (p) { return String(p.id) === String(post.id); });
+            if (pIdx === -1) return;
+            state.posts.splice(pIdx, 1);
+            if (Array.isArray(state.savedIds)) {
+              state.savedIds = state.savedIds.filter(function (id) { return String(id) !== String(post.id); });
+            }
+            persist();
+            refreshAllViews();
+            notify('पोस्ट डिलीट हो गई है।');
+          };
+          rightBox.appendChild(delBtn);
+        }
+      });
+
+      const modal = document.getElementById('view-story-modal');
+      if (modal) {
+        let sDelBtn = document.getElementById('pakka-story-del-btn');
+        if (!sDelBtn) {
+          const headerRow = modal.querySelector('.modal-content > div:nth-child(2)');
+          const closeBtn = headerRow ? headerRow.querySelector('button[onclick*="closeStoryViewer"]') : null;
+          if (headerRow && closeBtn) {
+            sDelBtn = document.createElement('button');
+            sDelBtn.type = 'button';
+            sDelBtn.id = 'pakka-story-del-btn';
+            sDelBtn.className = 'delete-btn';
+            sDelBtn.style.display = 'none';
+            sDelBtn.innerHTML = '<i class="fa-solid fa-trash"></i> हटाएं';
+            sDelBtn.onclick = function () {
+              if (pakkaStoryIdx < 0 || !Array.isArray(state.stories) || !state.stories[pakkaStoryIdx]) return;
+              if (state.stories[pakkaStoryIdx].user !== state.currentUser) return;
+              state.stories.splice(pakkaStoryIdx, 1);
+              pakkaStoryIdx = -1;
+              persist();
+              if (typeof closeStoryViewer === 'function') closeStoryViewer();
+              if (typeof renderStories === 'function') renderStories();
+              applyDeleteFeature();
+              notify('स्टोरी हटा दी गई है।');
+            };
+            headerRow.insertBefore(sDelBtn, closeBtn);
+          }
+        }
+
+        const storiesBar = document.getElementById('stories-bar');
+        if (storiesBar && Array.isArray(state.stories)) {
+          const items = storiesBar.querySelectorAll('.story-item');
+          items.forEach(function (item, idx) {
+            if (idx === 0) return;
+            const sIdx = idx - 1;
+            if (!item.dataset.pakkaStoryBound) {
+              item.dataset.pakkaStoryBound = '1';
+              item.addEventListener('click', function () {
+                pakkaStoryIdx = sIdx;
+                setTimeout(function () {
+                  const btn = document.getElementById('pakka-story-del-btn');
+                  const st = state.stories[pakkaStoryIdx];
+                  if (btn) {
+                    btn.style.display = (st && st.user === state.currentUser) ? 'inline-flex' : 'none';
+                  }
+                }, 40);
+              });
+            }
+          });
+        }
+      }
+    }
+
+    /* 2. प्रोफ़ाइल बायो और फ़ोटो */
+    function applyProfileBioAvatarFeature() {
+      if (!window.state) return;
+      if (typeof state.bio !== 'string') state.bio = 'अपना बायो लिखें और धाकड़ कम्युनिटी से जुड़ें।';
+      if (typeof state.avatar !== 'string') state.avatar = '';
+
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      const nameEl = document.getElementById('profile-display-name');
+      const avatarEl = document.getElementById('profile-avatar');
+      if (nameEl) nameEl.textContent = state.currentUser;
+      if (avatarEl) avatarEl.innerHTML = avatarHtmlFor(state.currentUser);
+
+      let bioEl = document.getElementById('pakka-profile-bio');
+      if (!bioEl && nameEl && nameEl.parentElement) {
+        bioEl = document.createElement('div');
+        bioEl.id = 'pakka-profile-bio';
+        bioEl.className = 'profile-bio';
+        nameEl.parentElement.appendChild(bioEl);
+      }
+      if (bioEl) bioEl.textContent = state.bio;
+
+      let editBox = document.getElementById('pakka-edit-profile-box');
+      if (!editBox) {
+        const statsEl = profileBox.querySelector('.profile-stats');
+        editBox = document.createElement('div');
+        editBox.id = 'pakka-edit-profile-box';
+        editBox.style.cssText = 'display:none; margin-bottom:14px; background:#101017; padding:12px; border-radius:10px; border:1px solid #282838;';
+        editBox.innerHTML =
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">नाम:</label>' +
+          '<input type="text" id="pakka-name-input" class="input-field" placeholder="नया नाम लिखें..." />' +
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">बायो:</label>' +
+          '<textarea id="pakka-bio-input" class="textarea-field" rows="2" placeholder="अपने बारे में कुछ लिखें..."></textarea>' +
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">प्रोफ़ाइल फ़ोटो (फ़ोन से चुनें):</label>' +
+          '<input type="file" id="pakka-avatar-file" class="input-field" accept="image/*" />' +
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">या फ़ोटो का लिंक (URL):</label>' +
+          '<input type="url" id="pakka-avatar-url" class="input-field" placeholder="https://example.com/photo.jpg" />' +
+          '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
+            '<button type="button" class="follow-btn" id="pakka-cancel-btn">रद्द करें</button>' +
+            '<button type="button" class="small-btn" id="pakka-save-btn">सेव करें</button>' +
+          '</div>';
+
+        if (statsEl) {
+          profileBox.insertBefore(editBox, statsEl);
+        } else {
+          profileBox.appendChild(editBox);
+        }
+
+        const fileInp = document.getElementById('pakka-avatar-file');
+        if (fileInp) {
+          fileInp.addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+              pakkaAvatarDataUrl = evt.target.result || '';
+              notify('प्रोफ़ाइल फ़ोटो लोड हो गई है!');
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        const cancelBtn = document.getElementById('pakka-cancel-btn');
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', function () {
+            editBox.style.display = 'none';
+          });
+        }
+
+        const saveBtn = document.getElementById('pakka-save-btn');
+        if (saveBtn) {
+          saveBtn.addEventListener('click', function () {
+            const nVal = (document.getElementById('pakka-name-input')?.value || '').trim();
+            const bVal = (document.getElementById('pakka-bio-input')?.value || '').trim();
+            const uVal = (document.getElementById('pakka-avatar-url')?.value || '').trim();
+
+            if (!nVal) {
+              notify('नाम खाली नहीं हो सकता।');
+              return;
+            }
+
+            const oldName = state.currentUser;
+            state.currentUser = nVal;
+            state.bio = bVal || 'धाकड़ क्रिएटर';
+            if (pakkaAvatarDataUrl || uVal) {
+              state.avatar = pakkaAvatarDataUrl || uVal;
+            }
+
+            if (oldName !== nVal) {
+              if (Array.isArray(state.posts)) {
+                state.posts.forEach(function (p) { if (p.user === oldName) p.user = nVal; });
+              }
+              if (Array.isArray(state.stories)) {
+                state.stories.forEach(function (s) { if (s.user === oldName) s.user = nVal; });
+              }
+            }
+
+            pakkaAvatarDataUrl = '';
+            editBox.style.display = 'none';
+            persist();
+            refreshAllViews();
+            notify('प्रोफ़ाइल अपडेट हो गई है!');
+          });
+        }
+      }
+
+      const editBtn = profileBox.querySelector('.profile-header button');
+      if (editBtn) {
+        editBtn.textContent = 'एडिट प्रोफ़ाइल';
+        editBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const box = document.getElementById('pakka-edit-profile-box');
+          if (!box) return;
+          const willOpen = box.style.display === 'none';
+          box.style.display = willOpen ? 'block' : 'none';
+          if (willOpen) {
+            pakkaAvatarDataUrl = '';
+            const nInp = document.getElementById('pakka-name-input');
+            const bInp = document.getElementById('pakka-bio-input');
+            const uInp = document.getElementById('pakka-avatar-url');
+            const fInp = document.getElementById('pakka-avatar-file');
+            if (nInp) nInp.value = state.currentUser || '';
+            if (bInp) bInp.value = state.bio || '';
+            if (uInp) uInp.value = (state.avatar || '').startsWith('http') ? state.avatar : '';
+            if (fInp) fInp.value = '';
+          }
+        };
+      }
+
+      if (Array.isArray(state.posts)) {
+        const cards = document.querySelectorAll('#feed-list .post-card');
+        cards.forEach(function (card, i) {
+          const p = state.posts[i];
+          const av = card.querySelector('.post-head .avatar-circle');
+          if (p && av) {
+            av.innerHTML = avatarHtmlFor(p.user);
+          }
+        });
+      }
+    }
+
+    /* 3. रील्स टैब में कमेंट, शेयर, सेव और डिलीट */
+    function applyReelsFeature() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const container = document.getElementById('reels-list');
+      if (!container) return;
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      const cards = container.querySelectorAll('.reel-card');
+
+      cards.forEach(function (card, index) {
+        const reel = videoPosts[index];
+        if (!reel) return;
+
+        const rId = String(reel.id);
+        const comments = Array.isArray(reel.comments) ? reel.comments : [];
+        const isSaved = Array.isArray(state.savedIds) && state.savedIds.includes(rId);
+        const isOwner = reel.user === state.currentUser;
+
+        const overlay = card.querySelector('.reel-overlay');
+        if (overlay && isOwner && !overlay.querySelector('.pakka-reel-del')) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'delete-btn pakka-reel-del';
+          delBtn.title = 'रील डिलीट करें';
+          delBtn.style.marginLeft = '8px';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.onclick = function () {
+            const pIdx = state.posts.findIndex(function (p) { return String(p.id) === rId; });
+            if (pIdx === -1) return;
+            state.posts.splice(pIdx, 1);
+            if (Array.isArray(state.savedIds)) {
+              state.savedIds = state.savedIds.filter(function (id) { return String(id) !== rId; });
+            }
+            persist();
+            refreshAllViews();
+            notify('रील डिलीट हो गई है।');
+          };
+          overlay.appendChild(delBtn);
+        }
+
+        const oldBar = card.querySelector('.reel-extra-bar');
+        if (oldBar) oldBar.remove();
+        const oldBox = card.querySelector('.pakka-reel-cmt-box');
+        if (oldBox) oldBox.remove();
+
+        const bar = document.createElement('div');
+        bar.className = 'reel-extra-bar';
+        bar.innerHTML =
+          '<div class="reel-extra-left">' +
+            '<button type="button" class="act-btn pakka-reel-cmt-btn">' +
+              '<i class="fa-regular fa-comment"></i>' +
+              '<span style="font-size:14px;">' + comments.length + '</span>' +
+            '</button>' +
+            '<button type="button" class="act-btn pakka-reel-share-btn">' +
+              '<i class="fa-regular fa-paper-plane"></i>' +
+            '</button>' +
+          '</div>' +
+          '<button type="button" class="act-btn pakka-reel-save-btn ' + (isSaved ? 'saved' : '') + '">' +
+            '<i class="fa-' + (isSaved ? 'solid' : 'regular') + ' fa-bookmark"></i>' +
+          '</button>';
+
+        const cmtBox = document.createElement('div');
+        cmtBox.className = 'comments-box pakka-reel-cmt-box' + (openReelCommentIds[rId] ? ' open' : '');
+
+        const listHtml = comments.length
+          ? comments.map(function (c) {
+              return '<div class="comment-item"><strong>' + esc(c.user) + ':</strong> ' + esc(c.text) + '</div>';
+            }).join('')
+          : '<div style="color:#777; font-size:12px;">इस रील पर अभी कोई कमेंट नहीं है।</div>';
+
+        cmtBox.innerHTML =
+          '<div class="comment-list">' + listHtml + '</div>' +
+          '<div class="comment-form">' +
+            '<input type="text" class="input-field pakka-reel-input" style="margin-bottom:0; padding:8px 10px;" placeholder="रील पर कमेंट लिखें..." />' +
+            '<button type="button" class="small-btn pakka-reel-send">भेजें</button>' +
+          '</div>';
+
+        card.appendChild(bar);
+        card.appendChild(cmtBox);
+
+        bar.querySelector('.pakka-reel-cmt-btn').onclick = function () {
+          openReelCommentIds[rId] = !cmtBox.classList.contains('open');
+          cmtBox.classList.toggle('open');
+        };
+
+        bar.querySelector('.pakka-reel-share-btn').onclick = function () {
+          if (typeof sharePost === 'function') sharePost(reel.id);
+        };
+
+        bar.querySelector('.pakka-reel-save-btn').onclick = function () {
+          if (!Array.isArray(state.savedIds)) state.savedIds = [];
+          if (state.savedIds.includes(rId)) {
+            state.savedIds = state.savedIds.filter(function (id) { return id !== rId; });
+            notify('सेव लिस्ट से हटाया गया');
+          } else {
+            state.savedIds.push(rId);
+            notify('रील सेव हो गई');
+          }
+          persist();
+          refreshAllViews();
+        };
+
+        const inp = cmtBox.querySelector('.pakka-reel-input');
+        const sendBtn = cmtBox.querySelector('.pakka-reel-send');
+
+        function sendComment() {
+          const val = (inp.value || '').trim();
+          if (!val) return;
+          if (!Array.isArray(reel.comments)) reel.comments = [];
+          reel.comments.push({
+            user: state.currentUser,
+            text: val
+          });
+          openReelCommentIds[rId] = true;
+          persist();
+          refreshAllViews();
+        }
+
+        sendBtn.onclick = sendComment;
+        inp.onkeydown = function (e) {
+          if (e.key === 'Enter') sendComment();
+        };
+      });
+    }
+
+    function applyPakkaEnhancements() {
+      applyDeleteFeature();
+      applyProfileBioAvatarFeature();
+      applyReelsFeature();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const prevFn = window[fnName];
+      if (typeof prevFn === 'function') {
+        window[fnName] = function () {
+          const res = prevFn.apply(this, arguments);
+          applyPakkaEnhancements();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyPakkaEnhancements);
+    } else {
+      applyPakkaEnhancements();
+    }
+  })();
+</script>
 
 </body>
 </html>
