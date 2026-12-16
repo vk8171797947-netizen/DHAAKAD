@@ -1316,6 +1316,204 @@
     });
   })();
 </script>
+<!-- ==================== हिस्सा 2: प्रोफ़ाइल बायो और फ़ोटो बदलना ==================== -->
+<style>
+  .profile-bio {
+    font-size: 13px;
+    color: #c8c8d8;
+    line-height: 1.4;
+    margin-top: 6px;
+    white-space: pre-line;
+  }
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+  }
+</style>
+
+<script>
+  (function () {
+    let selectedAvatarUrl = '';
+
+    function getAvatarMarkup(userName) {
+      if (window.state && userName === state.currentUser && state.avatar) {
+        const safeSrc = typeof escapeHtml === 'function' ? escapeHtml(state.avatar) : state.avatar;
+        return '<img src="' + safeSrc + '" alt="' + (typeof escapeHtml === 'function' ? escapeHtml(userName) : userName) + '" />';
+      }
+      const letter = (userName || 'ध').charAt(0).toUpperCase();
+      return typeof escapeHtml === 'function' ? escapeHtml(letter) : letter;
+    }
+
+    function ensureProfileEditorUi() {
+      if (!window.state) return;
+      if (typeof state.bio !== 'string') state.bio = 'अपना बायो लिखें और धाकड़ कम्युनिटी से जुड़ें।';
+      if (typeof state.avatar !== 'string') state.avatar = '';
+
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      const nameEl = document.getElementById('profile-display-name');
+      const avatarEl = document.getElementById('profile-avatar');
+      if (nameEl) nameEl.textContent = state.currentUser;
+      if (avatarEl) avatarEl.innerHTML = getAvatarMarkup(state.currentUser);
+
+      let bioEl = document.getElementById('profile-bio-text');
+      if (!bioEl && nameEl && nameEl.parentElement) {
+        bioEl = document.createElement('div');
+        bioEl.id = 'profile-bio-text';
+        bioEl.className = 'profile-bio';
+        nameEl.parentElement.appendChild(bioEl);
+      }
+      if (bioEl) bioEl.textContent = state.bio;
+
+      let editBox = document.getElementById('edit-profile-box');
+      if (!editBox) {
+        const statsEl = profileBox.querySelector('.profile-stats');
+        editBox = document.createElement('div');
+        editBox.id = 'edit-profile-box';
+        editBox.style.cssText = 'display:none; margin-bottom:14px; background:#101017; padding:12px; border-radius:10px; border:1px solid #282838;';
+        editBox.innerHTML =
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">नाम:</label>' +
+          '<input type="text" id="extra-username-input" class="input-field" placeholder="नया नाम लिखें..." />' +
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">बायो:</label>' +
+          '<textarea id="extra-bio-input" class="textarea-field" rows="2" placeholder="अपने बारे में कुछ लिखें..."></textarea>' +
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">प्रोफ़ाइल फ़ोटो (फ़ोन से चुनें):</label>' +
+          '<input type="file" id="extra-avatar-file" class="input-field" accept="image/*" />' +
+          '<label style="font-size:12px; color:#aaa; display:block; margin-bottom:4px;">या फ़ोटो लिंक (URL):</label>' +
+          '<input type="url" id="extra-avatar-url" class="input-field" placeholder="https://example.com/avatar.jpg" />' +
+          '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
+          '<button type="button" class="follow-btn" id="extra-cancel-profile-btn">रद्द करें</button>' +
+          '<button type="button" class="small-btn" id="extra-save-profile-btn">सेव करें</button>' +
+          '</div>';
+
+        if (statsEl) {
+          profileBox.insertBefore(editBox, statsEl);
+        } else {
+          profileBox.appendChild(editBox);
+        }
+
+        const fileInput = document.getElementById('extra-avatar-file');
+        if (fileInput) {
+          fileInput.addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+              selectedAvatarUrl = evt.target.result || '';
+              if (typeof showToast === 'function') showToast('प्रोफ़ाइल फ़ोटो लोड हो गई है!');
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        const cancelBtn = document.getElementById('extra-cancel-profile-btn');
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', function () {
+            editBox.style.display = 'none';
+          });
+        }
+
+        const saveBtn = document.getElementById('extra-save-profile-btn');
+        if (saveBtn) {
+          saveBtn.addEventListener('click', function () {
+            const nameVal = (document.getElementById('extra-username-input')?.value || '').trim();
+            const bioVal = (document.getElementById('extra-bio-input')?.value || '').trim();
+            const urlVal = (document.getElementById('extra-avatar-url')?.value || '').trim();
+
+            if (!nameVal) {
+              if (typeof showToast === 'function') showToast('नाम खाली नहीं हो सकता।');
+              return;
+            }
+
+            const oldUser = state.currentUser;
+            state.currentUser = nameVal;
+            state.bio = bioVal || 'धाकड़ क्रिएटर';
+            if (selectedAvatarUrl || urlVal) {
+              state.avatar = selectedAvatarUrl || urlVal;
+            }
+
+            if (oldUser !== nameVal) {
+              if (Array.isArray(state.posts)) {
+                state.posts.forEach(function (p) { if (p.user === oldUser) p.user = nameVal; });
+              }
+              if (Array.isArray(state.stories)) {
+                state.stories.forEach(function (s) { if (s.user === oldUser) s.user = nameVal; });
+              }
+            }
+
+            selectedAvatarUrl = '';
+            editBox.style.display = 'none';
+            if (typeof saveState === 'function') saveState();
+            ensureProfileEditorUi();
+            if (typeof renderStories === 'function') renderStories();
+            if (typeof renderFeed === 'function') renderFeed();
+            if (typeof renderReels === 'function') renderReels();
+            if (typeof showToast === 'function') showToast('प्रोफ़ाइल अपडेट हो गई है!');
+          });
+        }
+      }
+
+      const editTrigger = profileBox.querySelector('.profile-header button');
+      if (editTrigger && !editTrigger.dataset.bioBound) {
+        editTrigger.dataset.bioBound = '1';
+        editTrigger.textContent = 'एडिट प्रोफ़ाइल';
+        editTrigger.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const box = document.getElementById('edit-profile-box');
+          if (!box) return;
+          const openNow = box.style.display === 'none';
+          box.style.display = openNow ? 'block' : 'none';
+          if (openNow) {
+            selectedAvatarUrl = '';
+            const nInp = document.getElementById('extra-username-input');
+            const bInp = document.getElementById('extra-bio-input');
+            const uInp = document.getElementById('extra-avatar-url');
+            const fInp = document.getElementById('extra-avatar-file');
+            if (nInp) nInp.value = state.currentUser || '';
+            if (bInp) bInp.value = state.bio || '';
+            if (uInp) uInp.value = (state.avatar || '').startsWith('http') ? state.avatar : '';
+            if (fInp) fInp.value = '';
+          }
+        };
+      }
+
+      const feedAvatars = document.querySelectorAll('#feed-list .post-card');
+      if (Array.isArray(state.posts)) {
+        feedAvatars.forEach(function (card, idx) {
+          const post = state.posts[idx];
+          const av = card.querySelector('.post-head .avatar-circle');
+          if (post && av) {
+            av.innerHTML = getAvatarMarkup(post.user);
+          }
+        });
+      }
+    }
+
+    const origRenderProfile = window.renderProfile;
+    if (typeof origRenderProfile === 'function') {
+      window.renderProfile = function () {
+        origRenderProfile();
+        ensureProfileEditorUi();
+      };
+    }
+
+    const origRenderFeed2 = window.renderFeed;
+    if (typeof origRenderFeed2 === 'function') {
+      window.renderFeed = function () {
+        origRenderFeed2();
+        ensureProfileEditorUi();
+      };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      ensureProfileEditorUi();
+    });
+  })();
+</script>
 
 </body>
 </html>
