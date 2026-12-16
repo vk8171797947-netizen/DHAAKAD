@@ -1535,6 +1535,27 @@
     }
   }, 400);
 })();
+  (function() {
+  const KEY = 'dh_story_reactions_v1';
+  function getAll() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function saveAll(obj) {
+    try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+    if (window.dhFirebaseDb && window.dhFirebaseDb.ref) {
+      try { window.dhFirebaseDb.ref('storyReactions').set(obj); } catch (e) {}
+    }
+  }
+  window.dhRecordStoryReaction = function(storyId, type, emoji) {
+    const id = storyId || 'current_story';
+    const all = getAll();
+    if (!all[id]) all[id] = { likes: 0, emojis: {} };
+    if (type === 'like') all[id].likes = (all[id].likes || 0) + 1;
+    if (type === 'emoji' && emoji) all[id].emojis[emoji] = (all[id].emojis[emoji] || 0) + 1;
+    saveAll(all);
+    return all[id];
+  };
+})();
   </script>
 <!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
 <style>
