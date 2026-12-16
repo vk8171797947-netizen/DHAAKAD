@@ -6259,6 +6259,126 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: प्रचार ऑफर नोट + बैकअप संकेत + तेज़ शॉर्टकट ==================== -->
+<style>
+  .pakka-biz-box {
+    margin-top: 12px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  .pakka-biz-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .pakka-biz-input {
+    flex: 1;
+    min-width: 120px;
+    background: #1a1a27;
+    color: #fff;
+    border: 1px solid #2e2e42;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .pakka-biz-note {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #1a1a27;
+    border-radius: 8px;
+    color: #d4d4e8;
+    line-height: 1.45;
+  }
+</style>
+
+<script>
+  (function () {
+    function notifyBiz(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function renderBizAndShortcutBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let box = document.getElementById('pakka-biz-shortcut-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-biz-shortcut-box';
+        box.className = 'pakka-biz-box';
+        profileBox.appendChild(box);
+      }
+
+      const postsCount = (window.state && Array.isArray(state.posts)) ? state.posts.length : 0;
+      const backupTip = postsCount >= 5
+        ? 'पोस्ट की संख्या ' + postsCount + ' हो चुकी है — बैकअप फ़ाइल सेव रखना अच्छा रहेगा।'
+        : 'अभी ' + postsCount + ' पोस्ट हैं — ज़रूरत के हिसाब से बैकअप फ़ाइल संभालते रहें।';
+
+      box.innerHTML =
+        '<div style="font-weight:700; color:#fff;">' +
+          '<i class="fa-solid fa-store"></i> प्रचार ऑफर व तेज़ शॉर्टकट' +
+        '</div>' +
+        '<div class="pakka-biz-row">' +
+          '<input type="text" id="pakka-shop-name-inp" class="pakka-biz-input" placeholder="दुकान या काम का नाम..." />' +
+          '<input type="text" id="pakka-offer-text-inp" class="pakka-biz-input" placeholder="ऑफर या खास बात..." />' +
+        '</div>' +
+        '<div class="pakka-biz-row">' +
+          '<button type="button" class="small-btn" id="pakka-make-offer-btn">ऑफर लाइन कॉपी करें</button>' +
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-go-top-btn"><i class="fa-solid fa-arrow-up"></i> सबसे ऊपर</button>' +
+        '</div>' +
+        '<div class="pakka-biz-note">' + backupTip + '</div>';
+
+      const makeBtn = document.getElementById('pakka-make-offer-btn');
+      const topBtn = document.getElementById('pakka-go-top-btn');
+
+      if (makeBtn) {
+        makeBtn.onclick = function () {
+          const shop = ((document.getElementById('pakka-shop-name-inp') || {}).value || '').trim() || 'हमारा प्रतिष्ठान';
+          const offer = ((document.getElementById('pakka-offer-text-inp') || {}).value || '').trim() || 'खास सेवा और ऑफर उपलब्ध';
+          const line = shop + ' — ' + offer + '। धाकड़ पर देखें व शेयर करें! #प्रचार';
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(line).then(
+              function () { notifyBiz('प्रचार ऑफर लाइन कॉपी हो गई है।'); },
+              function () { notifyBiz('ऑफर लाइन तैयार है।'); }
+            );
+          } else {
+            notifyBiz('ऑफर लाइन तैयार है।');
+          }
+        };
+      }
+
+      if (topBtn) {
+        topBtn.onclick = function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      }
+    }
+
+    if (typeof renderProfile === 'function') {
+      const origProfile = window.renderProfile;
+      window.renderProfile = function () {
+        const res = origProfile.apply(this, arguments);
+        renderBizAndShortcutBox();
+        return res;
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderBizAndShortcutBox);
+    } else {
+      renderBizAndShortcutBox();
+    }
+  })();
+</script>
 
 </body>
 </html>
