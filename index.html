@@ -5999,6 +5999,151 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: प्रचार बैज + ऐप परिचय कॉपी + कुल स्थिति सार ==================== -->
+<style>
+  .pakka-promo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 193, 7, 0.16);
+    color: #ffd54f;
+    border: 1px solid rgba(255, 193, 7, 0.4);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 6px;
+  }
+  .pakka-summary-card {
+    margin-top: 12px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  .pakka-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+    margin-bottom: 10px;
+  }
+  .pakka-summary-cell {
+    background: #1a1a27;
+    border: 1px solid #29293b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #e4e4f2;
+  }
+</style>
+
+<script>
+  (function () {
+    function notifyLaunch(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    /* 1. #प्रचार या #स्पॉन्सर वाली पोस्ट/रील पर बैज */
+    function renderPromoBadges() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post || card.querySelector('.pakka-promo-badge')) return;
+        const cap = String(post.caption || '').toLowerCase();
+        if (cap.indexOf('#प्रचार') !== -1 || cap.indexOf('#स्पॉन्सर') !== -1 || cap.indexOf('#promo') !== -1 || cap.indexOf('#sponsor') !== -1) {
+          const headMeta = card.querySelector('.post-head > div:nth-child(2)') || card.querySelector('.post-head');
+          if (!headMeta) return;
+          const badge = document.createElement('span');
+          badge.className = 'pakka-promo-badge';
+          badge.innerHTML = '<i class="fa-solid fa-bullhorn"></i> प्रचार';
+          headMeta.appendChild(badge);
+        }
+      });
+    }
+
+    /* 2. प्रोफ़ाइल में संपूर्ण स्थिति का सार व ऐप परिचय कॉपी */
+    function renderLaunchSummaryCard() {
+      if (!window.state) return;
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      const posts = Array.isArray(state.posts) ? state.posts : [];
+      const totalPosts = posts.length;
+      const totalReels = posts.filter(function (p) { return p && p.type === 'video'; }).length;
+      const totalStories = Array.isArray(state.stories) ? state.stories.length : 0;
+      const totalSaved = Array.isArray(state.savedIds) ? state.savedIds.length : 0;
+
+      let card = document.getElementById('pakka-launch-summary-card');
+      if (!card) {
+        card = document.createElement('div');
+        card.id = 'pakka-launch-summary-card';
+        card.className = 'pakka-summary-card';
+        profileBox.appendChild(card);
+      }
+
+      card.innerHTML =
+        '<div style="font-weight:700; color:#fff;">' +
+          '<i class="fa-solid fa-chart-pie"></i> धाकड़ स्थिति सार' +
+        '</div>' +
+        '<div class="pakka-summary-grid">' +
+          '<div class="pakka-summary-cell">कुल पोस्ट: <strong>' + totalPosts + '</strong></div>' +
+          '<div class="pakka-summary-cell">कुल रील्स: <strong>' + totalReels + '</strong></div>' +
+          '<div class="pakka-summary-cell">कुल स्टोरी: <strong>' + totalStories + '</strong></div>' +
+          '<div class="pakka-summary-cell">सेव आइटम: <strong>' + totalSaved + '</strong></div>' +
+        '</div>' +
+        '<button type="button" class="small-btn" id="pakka-copy-intro-btn">' +
+          '<i class="fa-regular fa-copy"></i> ऐप परिचय कॉपी करें' +
+        '</button>';
+
+      const copyBtn = document.getElementById('pakka-copy-intro-btn');
+      if (copyBtn) {
+        copyBtn.onclick = function () {
+          const userName = state.currentUser || 'धाकड़ क्रिएटर';
+          const introText =
+            'धाकड़ वेब ऐप (' + userName + ')\n' +
+            'पोस्ट, रील्स, स्टोरी, फ़िल्टर/सर्च, सेव सूची और JSON बैकअप/रिस्टोर के साथ तैयार।';
+
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(introText).then(
+              function () { notifyLaunch('धाकड़ ऐप का परिचय कॉपी हो गया है।'); },
+              function () { notifyLaunch('परिचय टेक्स्ट तैयार है।'); }
+            );
+          } else {
+            notifyLaunch('परिचय टेक्स्ट तैयार है।');
+          }
+        };
+      }
+    }
+
+    function runLaunchSuite() {
+      renderPromoBadges();
+      renderLaunchSummaryCard();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runLaunchSuite();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runLaunchSuite);
+    } else {
+      runLaunchSuite();
+    }
+  })();
+</script>
 
 </body>
 </html>
