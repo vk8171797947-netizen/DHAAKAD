@@ -4077,6 +4077,274 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: फ़ॉलोइंग लिस्ट + कैप्शन कॉपी + फ़ॉन्ट साइज़ टॉगल ==================== -->
+<style>
+  .pakka-copy-btn {
+    background: #232332;
+    color: #d8d8e8;
+    border: 1px solid #38384c;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pakka-following-box {
+    margin-top: 14px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+  }
+  .pakka-following-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    background: #1a1a27;
+    border: 1px solid #29293b;
+    border-radius: 9px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .pakka-font-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  body.pakka-large-text,
+  body.pakka-large-text .post-caption,
+  body.pakka-large-text .comment-item,
+  body.pakka-large-text .pakka-stat-label {
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+  }
+</style>
+
+<script>
+  (function () {
+    let largeFontMode = false;
+
+    function notifyPakka(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function savePakkaData() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshAllPakka() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      runFollowingCopyAndFont();
+    }
+
+    function copyTextSafe(text, doneMsg) {
+      const val = String(text || '').trim();
+      if (!val) {
+        notifyPakka('कॉपी करने के लिए कोई कैप्शन नहीं है।');
+        return;
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(val).then(
+          function () { notifyPakka(doneMsg || 'कैप्शन कॉपी हो गया है।'); },
+          function () { fallbackCopy(val, doneMsg); }
+        );
+      } else {
+        fallbackCopy(val, doneMsg);
+      }
+    }
+
+    function fallbackCopy(val, doneMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        notifyPakka(doneMsg || 'कैप्शन कॉपी हो गया है।');
+      } catch (e) {
+        notifyPakka('कॉपी नहीं हो सका।');
+      }
+    }
+
+    /* 1. फ़ॉलो किए हुए लोगों की सूची व अनफ़ॉलो */
+    function renderFollowingListBox() {
+      if (!window.state) return;
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let box = document.getElementById('pakka-following-list-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-following-list-box';
+        box.className = 'pakka-following-box';
+        profileBox.appendChild(box);
+      }
+
+      const followed = Array.isArray(state.followedUsers) ? state.followedUsers : [];
+      if (followed.length === 0) {
+        box.innerHTML =
+          '<div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:4px;">' +
+            '<i class="fa-solid fa-user-check"></i> फ़ॉलो किए गए लोग (0)' +
+          '</div>' +
+          '<div style="font-size:12px; color:#9c9cb0;">आपने अभी किसी को फ़ॉलो नहीं किया है।</div>';
+        return;
+      }
+
+      let html =
+        '<div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:6px;">' +
+          '<i class="fa-solid fa-user-check"></i> फ़ॉलो किए गए लोग (' + followed.length + ')' +
+        '</div>';
+
+      followed.forEach(function (uName, idx) {
+        html +=
+          '<div class="pakka-following-row">' +
+            '<span style="font-weight:600; color:#fff;">' + String(uName) + '</span>' +
+            '<button type="button" class="pakka-btn-reset pakka-unfollow-btn" data-fidx="' + idx + '">अनफ़ॉलो</button>' +
+          '</div>';
+      });
+
+      box.innerHTML = html;
+
+      box.querySelectorAll('.pakka-unfollow-btn').forEach(function (btn) {
+        btn.onclick = function () {
+          const idx = Number(btn.getAttribute('data-fidx'));
+          if (!isNaN(idx) && Array.isArray(state.followedUsers) && state.followedUsers[idx] !== undefined) {
+            const removed = state.followedUsers[idx];
+            state.followedUsers.splice(idx, 1);
+            savePakkaData();
+            refreshAllPakka();
+            notifyPakka((removed || 'यूज़र') + ' को अनफ़ॉलो कर दिया गया है।');
+          }
+        };
+      });
+    }
+
+    /* 2. पोस्ट व रील का कैप्शन कॉपी */
+    function bindCaptionCopyButtons() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post) return;
+        const headRight = card.querySelector('.post-head-right') || card.querySelector('.post-head');
+        if (!headRight || headRight.querySelector('.pakka-copy-btn')) return;
+
+        const cBtn = document.createElement('button');
+        cBtn.type = 'button';
+        cBtn.className = 'pakka-copy-btn';
+        cBtn.innerHTML = '<i class="fa-regular fa-copy"></i> कॉपी';
+        cBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          copyTextSafe(post.caption, 'पोस्ट कैप्शन कॉपी हो गया है।');
+        };
+        headRight.appendChild(cBtn);
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      document.querySelectorAll('#reels-list .reel-card').forEach(function (card, idx) {
+        const reel = videoPosts[idx];
+        if (!reel) return;
+        const overlay = card.querySelector('.reel-overlay');
+        if (!overlay || overlay.querySelector('.pakka-reel-copy-btn')) return;
+
+        const rCopyBtn = document.createElement('button');
+        rCopyBtn.type = 'button';
+        rCopyBtn.className = 'pakka-copy-btn pakka-reel-copy-btn';
+        rCopyBtn.style.marginLeft = '8px';
+        rCopyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+        rCopyBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          copyTextSafe(reel.caption, 'रील कैप्शन कॉपी हो गया है।');
+        };
+        overlay.appendChild(rCopyBtn);
+      });
+    }
+
+    /* 3. फ़ॉन्ट साइज़ टॉगल */
+    function renderFontToggleBar() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let bar = document.getElementById('pakka-font-toggle-bar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'pakka-font-toggle-bar';
+        bar.className = 'pakka-font-bar';
+        bar.innerHTML =
+          '<span style="color:#d8d8e8; font-weight:600;"><i class="fa-solid fa-text-height"></i> पढ़ने का टेक्स्ट साइज़</span>' +
+          '<button type="button" class="pakka-btn-soft" id="pakka-font-toggle-btn"></button>';
+        profileBox.appendChild(bar);
+      }
+
+      document.body.classList.toggle('pakka-large-text', largeFontMode);
+      const btn = document.getElementById('pakka-font-toggle-btn');
+      if (btn) {
+        btn.textContent = largeFontMode ? 'सामान्य साइज़ करें' : 'बड़ा साइज़ करें';
+        btn.onclick = function () {
+          largeFontMode = !largeFontMode;
+          document.body.classList.toggle('pakka-large-text', largeFontMode);
+          btn.textContent = largeFontMode ? 'सामान्य साइज़ करें' : 'बड़ा साइज़ करें';
+          notifyPakka(largeFontMode ? 'टेक्स्ट बड़ा कर दिया गया है।' : 'टेक्स्ट सामान्य कर दिया गया है।');
+        };
+      }
+    }
+
+    function runFollowingCopyAndFont() {
+      renderFollowingListBox();
+      bindCaptionCopyButtons();
+      renderFontToggleBar();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runFollowingCopyAndFont();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runFollowingCopyAndFont);
+    } else {
+      runFollowingCopyAndFont();
+    }
+  })();
+</script>
 
 </body>
 </html>
