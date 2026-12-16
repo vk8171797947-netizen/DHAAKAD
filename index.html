@@ -5644,6 +5644,193 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: फ़िल्टर तालमेल + मीडिया/खाली सुरक्षा + JSON बैकअप डाउनलोड ==================== -->
+<style>
+  .pakka-backup-box {
+    margin-top: 12px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .pakka-empty-notice {
+    padding: 14px;
+    margin: 8px 0;
+    background: #14141e;
+    border: 1px dashed #2e2e42;
+    border-radius: 10px;
+    text-align: center;
+    color: #a6a6bc;
+    font-size: 12px;
+  }
+</style>
+
+<script>
+  (function () {
+    function notifyPolish(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function refreshPolishViews() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      runFinalPolishSuite();
+    }
+
+    /* 1. फ़िल्टर व सर्च एक साथ चलने पर सही दृश्य तालमेल */
+    function harmonizeFeedFiltersAndSearch() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const feedList = document.getElementById('feed-list');
+      if (!feedList) return;
+
+      const activeTypePill = document.querySelector('#pakka-type-filter-row .pakka-filter-pill.active');
+      const mediaType = activeTypePill ? (activeTypePill.getAttribute('data-ftype') || 'all') : 'all';
+
+      const searchInp = document.getElementById('pakka-feed-search-inp');
+      const kw = searchInp ? (searchInp.value || '').trim().toLowerCase() : '';
+
+      let visibleCount = 0;
+      const cards = feedList.querySelectorAll('.post-card');
+
+      cards.forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post) return;
+
+        const isVideo = post.type === 'video';
+        const typeOk =
+          mediaType === 'all' ||
+          (mediaType === 'video' && isVideo) ||
+          (mediaType === 'image' && !isVideo);
+
+        const hay = ((post.user || '') + ' ' + (post.caption || '')).toLowerCase();
+        const searchOk = !kw || hay.indexOf(kw) !== -1;
+
+        const shouldShow = typeOk && searchOk;
+        card.style.display = shouldShow ? '' : 'none';
+        if (shouldShow) visibleCount++;
+      });
+
+      let emptyMsg = document.getElementById('pakka-feed-empty-filter');
+      if (cards.length > 0 && visibleCount === 0) {
+        if (!emptyMsg) {
+          emptyMsg = document.createElement('div');
+          emptyMsg.id = 'pakka-feed-empty-filter';
+          emptyMsg.className = 'pakka-empty-notice';
+          emptyMsg.textContent = 'इस फ़िल्टर या खोज शब्द से कोई पोस्ट नहीं मिली।';
+          feedList.appendChild(emptyMsg);
+        }
+      } else if (emptyMsg) {
+        emptyMsg.remove();
+      }
+    }
+
+    /* 2. मीडिया लोड त्रुटि पर साफ़ fallback */
+    function guardMediaElements() {
+      document.querySelectorAll('img').forEach(function (img) {
+        if (img.dataset.pakkaGuarded === '1') return;
+        img.dataset.pakkaGuarded = '1';
+        img.addEventListener('error', function () {
+          if (img.dataset.pakkaFallbackDone === '1') return;
+          img.dataset.pakkaFallbackDone = '1';
+          img.style.display = 'none';
+          const note = document.createElement('div');
+          note.className = 'pakka-empty-notice';
+          note.textContent = 'फ़ोटो लोड नहीं हो सकी।';
+          if (img.parentElement) img.parentElement.appendChild(note);
+        });
+      });
+    }
+
+    /* 3. प्रोफ़ाइल में JSON बैकअप फ़ाइल डाउनलोड */
+    function renderJsonBackupDownloadBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox || document.getElementById('pakka-json-backup-box')) return;
+
+      const box = document.createElement('div');
+      box.id = 'pakka-json-backup-box';
+      box.className = 'pakka-backup-box';
+      box.innerHTML =
+        '<span><i class="fa-solid fa-file-export"></i> पूरा डेटा बैकअप फ़ाइल</span>' +
+        '<button type="button" class="small-btn" id="pakka-download-backup-btn">बैकअप डाउनलोड करें</button>';
+
+      const restoreBox = document.getElementById('pakka-json-restore-box');
+      if (restoreBox && restoreBox.parentElement === profileBox) {
+        profileBox.insertBefore(box, restoreBox);
+      } else {
+        profileBox.appendChild(box);
+      }
+
+      document.getElementById('pakka-download-backup-btn').onclick = function () {
+        try {
+          const payload = {
+            app: 'dhaakad',
+            exportedAt: new Date().toISOString(),
+            state: window.state || {}
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'dhaakad-backup.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          notifyPolish('बैकअप फ़ाइल (dhaakad-backup.json) डाउनलोड हो गई है।');
+        } catch (e) {
+          notifyPolish('बैकअप फ़ाइल बनाने में दिक्कत आई।');
+        }
+      };
+    }
+
+    function runFinalPolishSuite() {
+      harmonizeFeedFiltersAndSearch();
+      guardMediaElements();
+      renderJsonBackupDownloadBox();
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target && (e.target.closest('#pakka-type-filter-row') || e.target.id === 'pakka-feed-search-clear')) {
+        setTimeout(harmonizeFeedFiltersAndSearch, 10);
+      }
+    });
+
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'pakka-feed-search-inp') {
+        harmonizeFeedFiltersAndSearch();
+      }
+    });
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runFinalPolishSuite();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runFinalPolishSuite);
+    } else {
+      runFinalPolishSuite();
+    }
+  })();
+</script>
 
 </body>
 </html>
