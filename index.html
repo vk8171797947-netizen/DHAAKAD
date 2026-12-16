@@ -5375,6 +5375,275 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: सेव सूची + कीवर्ड सर्च + JSON रिस्टोर ==================== -->
+<style>
+  .pakka-saved-box {
+    margin-top: 14px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+  }
+  .pakka-saved-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #1a1a27;
+    border: 1px solid #29293b;
+    border-radius: 9px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .pakka-search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .pakka-search-input {
+    flex: 1;
+    background: #14141e;
+    color: #fff;
+    border: 1px solid #2e2e42;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .pakka-restore-box {
+    margin-top: 12px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+</style>
+
+<script>
+  (function () {
+    let searchKeyword = '';
+
+    function notifyFinalPack(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function saveFinalPack() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshFinalPack() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      runSavedSearchAndRestore();
+    }
+
+    /* 1. प्रोफ़ाइल में सेव की हुई पोस्ट/रील की सूची */
+    function renderSavedCleanBox() {
+      if (!window.state) return;
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let box = document.getElementById('pakka-saved-clean-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-saved-clean-box';
+        box.className = 'pakka-saved-box';
+        profileBox.appendChild(box);
+      }
+
+      const savedIds = Array.isArray(state.savedIds) ? state.savedIds : [];
+      const posts = Array.isArray(state.posts) ? state.posts : [];
+
+      const matched = savedIds
+        .map(function (id, sIdx) {
+          const p = posts.find(function (item, pIdx) {
+            return item && (item.id === id || String(pIdx) === String(id));
+          });
+          return p ? { item: p, sIdx: sIdx } : null;
+        })
+        .filter(Boolean);
+
+      if (matched.length === 0) {
+        box.innerHTML =
+          '<div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:4px;">' +
+            '<i class="fa-regular fa-bookmark"></i> सेव किए गए आइटम (0)' +
+          '</div>' +
+          '<div style="font-size:12px; color:#9c9cb0;">अभी कोई पोस्ट या रील सेव नहीं है।</div>';
+        return;
+      }
+
+      let html =
+        '<div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:6px;">' +
+          '<i class="fa-solid fa-bookmark"></i> सेव किए गए आइटम (' + matched.length + ')' +
+        '</div>';
+
+      matched.forEach(function (entry) {
+        const title = entry.item.caption
+          ? String(entry.item.caption).slice(0, 36)
+          : (entry.item.user || 'पोस्ट');
+        html +=
+          '<div class="pakka-saved-row">' +
+            '<span style="color:#e6e6f2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
+              '<strong>' + (entry.item.user || 'यूज़र') + ':</strong> ' + title +
+            '</span>' +
+            '<button type="button" class="pakka-btn-reset pakka-unsave-btn" data-sidx="' + entry.sIdx + '">हटाएं</button>' +
+          '</div>';
+      });
+
+      box.innerHTML = html;
+
+      box.querySelectorAll('.pakka-unsave-btn').forEach(function (btn) {
+        btn.onclick = function () {
+          const sIdx = Number(btn.getAttribute('data-sidx'));
+          if (!isNaN(sIdx) && Array.isArray(state.savedIds) && state.savedIds[sIdx] !== undefined) {
+            state.savedIds.splice(sIdx, 1);
+            saveFinalPack();
+            refreshFinalPack();
+            notifyFinalPack('सेव सूची से आइटम हटा दिया गया है।');
+          }
+        };
+      });
+    }
+
+    /* 2. फ़ीड में कीवर्ड सर्च */
+    function applyFeedKeywordSearch() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const feedSec = document.getElementById('tab-feed') || document.getElementById('feed-list')?.parentElement;
+      const feedList = document.getElementById('feed-list');
+      if (!feedSec || !feedList) return;
+
+      let bar = document.getElementById('pakka-keyword-search-bar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'pakka-keyword-search-bar';
+        bar.className = 'pakka-search-bar';
+        bar.innerHTML =
+          '<input type="text" id="pakka-feed-search-inp" class="pakka-search-input" placeholder="नाम या कैप्शन से खोजें..." />' +
+          '<button type="button" class="pakka-zoom-btn" id="pakka-feed-search-clear">साफ़</button>';
+        feedSec.insertBefore(bar, feedList);
+
+        const inp = document.getElementById('pakka-feed-search-inp');
+        const clr = document.getElementById('pakka-feed-search-clear');
+
+        inp.addEventListener('input', function () {
+          searchKeyword = (inp.value || '').trim().toLowerCase();
+          filterCardsByKeyword();
+        });
+
+        clr.onclick = function () {
+          inp.value = '';
+          searchKeyword = '';
+          filterCardsByKeyword();
+        };
+      }
+
+      const inpEl = document.getElementById('pakka-feed-search-inp');
+      if (inpEl && document.activeElement !== inpEl && inpEl.value !== searchKeyword) {
+        inpEl.value = searchKeyword;
+      }
+
+      function filterCardsByKeyword() {
+        const cards = feedList.querySelectorAll('.post-card');
+        cards.forEach(function (card, idx) {
+          const post = state.posts[idx];
+          if (!post) return;
+          const hay = ((post.user || '') + ' ' + (post.caption || '')).toLowerCase();
+          const matchesSearch = !searchKeyword || hay.indexOf(searchKeyword) !== -1;
+
+          if (!matchesSearch) {
+            card.style.display = 'none';
+            card.dataset.hiddenBySearch = '1';
+          } else if (card.dataset.hiddenBySearch === '1') {
+            card.style.display = '';
+            card.dataset.hiddenBySearch = '0';
+          }
+        });
+      }
+
+      filterCardsByKeyword();
+    }
+
+    /* 3. JSON बैकअप फ़ाइल से सीधा रिस्टोर */
+    function renderJsonRestoreBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox || document.getElementById('pakka-json-restore-box')) return;
+
+      const box = document.createElement('div');
+      box.id = 'pakka-json-restore-box';
+      box.className = 'pakka-restore-box';
+      box.innerHTML =
+        '<div style="font-weight:700; color:#fff; margin-bottom:6px;">' +
+          '<i class="fa-solid fa-file-import"></i> बैकअप JSON फ़ाइल से रिस्टोर करें' +
+        '</div>' +
+        '<input type="file" id="pakka-restore-file-inp" accept=".json,application/json" style="font-size:12px; color:#d8d8e8; width:100%;" />';
+
+      profileBox.appendChild(box);
+
+      const fileInp = document.getElementById('pakka-restore-file-inp');
+      fileInp.onchange = function (e) {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const nextState = parsed && parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+            if (!nextState || typeof nextState !== 'object') {
+              notifyFinalPack('मान्य बैकअप डेटा नहीं मिला।');
+              return;
+            }
+            window.state = Object.assign(window.state || {}, nextState);
+            saveFinalPack();
+            refreshFinalPack();
+            notifyFinalPack('बैकअप डेटा सफलतापूर्वक रिस्टोर हो गया है!');
+          } catch (err) {
+            notifyFinalPack('JSON फ़ाइल पढ़ने में दिक्कत आई।');
+          }
+          fileInp.value = '';
+        };
+        reader.readAsText(file);
+      };
+    }
+
+    function runSavedSearchAndRestore() {
+      renderSavedCleanBox();
+      applyFeedKeywordSearch();
+      renderJsonRestoreBox();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runSavedSearchAndRestore();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runSavedSearchAndRestore);
+    } else {
+      runSavedSearchAndRestore();
+    }
+  })();
+</script>
 
 </body>
 </html>
