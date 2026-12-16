@@ -4937,6 +4937,227 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: स्टोरी कैप्शन/समय + शेयर टेक्स्ट + स्टैट्स जंप ==================== -->
+<style>
+  .pakka-story-meta-bar {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #14141e;
+    border: 1px solid #2a2a3c;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #e4e4f0;
+  }
+  .pakka-story-meta-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 3px;
+  }
+  .pakka-share-card-btn {
+    background: #232332;
+    color: #9be7ff;
+    border: 1px solid rgba(155, 231, 255, 0.35);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pakka-stat-card {
+    cursor: pointer;
+  }
+  .pakka-stat-card:hover {
+    border-color: #ff6b2b;
+  }
+</style>
+
+<script>
+  (function () {
+    function notifyFinal(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function formatStoryClock(story) {
+      if (!story) return 'अभी';
+      if (story.createdLabel) return String(story.createdLabel);
+      const raw = story.createdAt || story.timestamp || story.time;
+      if (raw) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        return String(raw);
+      }
+      return '24 घंटे तक सक्रिय';
+    }
+
+    function shareItemText(item, kindLabel) {
+      if (!item) return;
+      const lines = [
+        'धाकड़ (' + (kindLabel || 'पोस्ट') + ')',
+        'यूज़र: ' + (item.user || 'यूज़र'),
+        item.caption ? 'कैप्शन: ' + item.caption : ''
+      ].filter(Boolean);
+      const fullText = lines.join('\n');
+
+      if (navigator.share) {
+        navigator.share({ title: 'धाकड़', text: fullText }).catch(function () {});
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(fullText).then(
+          function () { notifyFinal((kindLabel || 'पोस्ट') + ' का टेक्स्ट कॉपी हो गया है।'); },
+          function () { notifyFinal((kindLabel || 'पोस्ट') + ' शेयर के लिए तैयार है।'); }
+        );
+      } else {
+        notifyFinal((kindLabel || 'पोस्ट') + ' का टेक्स्ट तैयार है।');
+      }
+    }
+
+    /* 1. स्टोरी में कैप्शन व समय साफ़ दिखाना */
+    function renderStoryCaptionAndTime() {
+      if (!window.state) return;
+      const stories = Array.isArray(state.stories) ? state.stories : [];
+      const storyContainer =
+        document.getElementById('story-viewer') ||
+        document.getElementById('story-modal') ||
+        document.getElementById('stories-list') ||
+        document.querySelector('.story-viewer, .story-modal');
+
+      if (!storyContainer) return;
+
+      const activeStory =
+        stories.find(function (s) { return s && (s.active || s.isCurrent); }) ||
+        stories[0] ||
+        null;
+
+      let bar = document.getElementById('pakka-story-meta-bar');
+      if (!activeStory) {
+        if (bar) bar.remove();
+        return;
+      }
+
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'pakka-story-meta-bar';
+        bar.className = 'pakka-story-meta-bar';
+        storyContainer.appendChild(bar);
+      }
+
+      bar.innerHTML =
+        '<div class="pakka-story-meta-top">' +
+          '<span><i class="fa-regular fa-circle-user"></i> ' + (activeStory.user || 'यूज़र') + '</span>' +
+          '<span style="color:#b8b8cc; font-weight:500;"><i class="fa-regular fa-clock"></i> ' + formatStoryClock(activeStory) + '</span>' +
+        '</div>' +
+        '<div style="color:#d8d8e8;">' + (activeStory.caption ? activeStory.caption : 'स्टोरी अपडेट') + '</div>';
+    }
+
+    /* 2. पोस्ट व रील की जानकारी व कैप्शन एक साथ शेयर/कॉपी */
+    function bindShareTextButtons() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post) return;
+        const headRight = card.querySelector('.post-head-right') || card.querySelector('.post-head');
+        if (!headRight || headRight.querySelector('.pakka-share-card-btn')) return;
+
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button';
+        sBtn.className = 'pakka-share-card-btn';
+        sBtn.innerHTML = '<i class="fa-solid fa-share-nodes"></i> शेयर';
+        sBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          shareItemText(post, 'पोस्ट');
+        };
+        headRight.appendChild(sBtn);
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      document.querySelectorAll('#reels-list .reel-card').forEach(function (card, idx) {
+        const reel = videoPosts[idx];
+        if (!reel) return;
+        const overlay = card.querySelector('.reel-overlay');
+        if (!overlay || overlay.querySelector('.pakka-reel-share-btn')) return;
+
+        const rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = 'pakka-share-card-btn pakka-reel-share-btn';
+        rBtn.style.marginLeft = '8px';
+        rBtn.innerHTML = '<i class="fa-solid fa-share-nodes"></i>';
+        rBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          shareItemText(reel, 'रील');
+        };
+        overlay.appendChild(rBtn);
+      });
+    }
+
+    /* 3. प्रोफ़ाइल स्टैट्स कार्ड पर क्लिक करके सीधे सेक्शन पर जाना */
+    function bindStatsJumpLinks() {
+      const grid = document.getElementById('pakka-profile-stats');
+      if (!grid) return;
+      const cards = grid.querySelectorAll('.pakka-stat-card');
+      if (cards.length < 4) return;
+
+      cards[0].onclick = function () {
+        const tabFeed = document.getElementById('tab-feed') || document.getElementById('feed-list');
+        if (tabFeed) tabFeed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
+      cards[1].onclick = function () {
+        const tabReels = document.getElementById('tab-reels') || document.getElementById('reels-list');
+        if (tabReels) tabReels.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
+      cards[2].onclick = function () {
+        const savedBox = document.getElementById('pakka-saved-clean-box');
+        if (savedBox) savedBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      cards[3].onclick = function () {
+        const folBox = document.getElementById('pakka-following-list-box');
+        if (folBox) folBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    }
+
+    function runFinalPolish() {
+      renderStoryCaptionAndTime();
+      bindShareTextButtons();
+      bindStatsJumpLinks();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runFinalPolish();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runFinalPolish);
+    } else {
+      runFinalPolish();
+    }
+  })();
+</script>
 
 </body>
 </html>
