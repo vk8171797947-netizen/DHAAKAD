@@ -1576,6 +1576,102 @@
     if (data) localStorage.setItem('dh_story_reactions_v1', JSON.stringify(data));
   });
 })();
+  (function() {
+  const EMOJIS = ['😂', '😢', '😮', '😍', '🔥'];
+  let likesCount = 0;
+
+  function flyEmoji(sym) {
+    const el = document.createElement('div');
+    el.textContent = sym;
+    el.style.cssText = 'position:fixed;left:50%;bottom:105px;transform:translateX(-50%) scale(0.7);font-size:46px;z-index:2147483647;pointer-events:none;transition:transform 0.6s ease-out,opacity 0.6s ease-out;opacity:1;';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.transform = 'translateX(-50%) translateY(-85px) scale(1.3)';
+      el.style.opacity = '0';
+    });
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 650);
+  }
+
+  function ensureReactionBar() {
+    let bar = document.getElementById('dh-story-react-bar');
+    if (bar) return bar;
+    bar = document.createElement('div');
+    bar.id = 'dh-story-react-bar';
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:14px;z-index:2147483646;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;background:linear-gradient(transparent,rgba(0,0,0,0.8));';
+
+    const likeBtn = document.createElement('button');
+    likeBtn.type = 'button';
+    likeBtn.textContent = '🤍 ' + likesCount;
+    likeBtn.style.cssText = 'border:none;border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.22);color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
+    likeBtn.onclick = (e) => {
+      e.stopPropagation();
+      likesCount += 1;
+      likeBtn.textContent = '❤️ ' + likesCount;
+      flyEmoji('❤️');
+      if (typeof window.dhRecordStoryReaction === 'function') {
+        window.dhRecordStoryReaction('active_story', 'like');
+      }
+    };
+    bar.appendChild(likeBtn);
+
+    EMOJIS.forEach((em) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = em;
+      btn.style.cssText = 'border:none;border-radius:50%;width:38px;height:38px;background:rgba(255,255,255,0.18);font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        flyEmoji(em);
+        if (typeof window.dhRecordStoryReaction === 'function') {
+          window.dhRecordStoryReaction('active_story', 'emoji', em);
+        }
+        if (typeof showToast === 'function') showToast('रिएक्शन भेजा: ' + em);
+      };
+      bar.appendChild(btn);
+    });
+
+    document.body.appendChild(bar);
+    return bar;
+  }
+
+  function tuneVideoSmoothly() {
+    const vid = document.querySelector('video');
+    if (!vid || vid.dataset.dhSmoothLock === '1') return;
+    vid.dataset.dhSmoothLock = '1';
+    vid.controls = false;
+    vid.removeAttribute('controls');
+    vid.playsInline = true;
+    vid.setAttribute('playsinline', '');
+    vid.loop = false;
+    vid.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;border-radius:0;object-fit:cover;background:#000;z-index:2147483640;will-change:transform;';
+    vid.onended = () => {
+      const nextBtn = Array.from(document.querySelectorAll('button')).find(b => b.offsetParent !== null && b.textContent.includes('अगली'));
+      const closeBtn = Array.from(document.querySelectorAll('button')).find(b => b.offsetParent !== null && b.textContent.trim() === '✕');
+      if (nextBtn) nextBtn.click();
+      else if (closeBtn) closeBtn.click();
+    };
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        vid.muted = true;
+        vid.play().catch(() => {});
+      });
+    }
+  }
+
+  setInterval(() => {
+    const hasStoryUI = Array.from(document.querySelectorAll('button')).some(
+      b => b.offsetParent !== null && (b.textContent.includes('अगली') || b.textContent.includes('पिछली') || b.textContent.trim() === '✕')
+    );
+    const bar = document.getElementById('dh-story-react-bar');
+    if (hasStoryUI) {
+      ensureReactionBar();
+      tuneVideoSmoothly();
+    } else if (bar) {
+      bar.remove();
+    }
+  }, 600);
+})();
   </script>
 <!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
 <style>
