@@ -199,6 +199,393 @@
       }
     });
   </script>
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>धाकड़</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0b0f;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding-bottom: 66px;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #14141b;
+      border-bottom: 1px solid #262633;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(45deg, #ff512f, #f09819);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .screen {
+      display: none;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .screen.active {
+      display: block;
+    }
+    .box {
+      background: #16161f;
+      border: 1px solid #292938;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .post-card {
+      background: #16161f;
+      border: 1px solid #292938;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .post-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+    }
+    .post-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, #ff512f, #f09819);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff;
+    }
+    .follow-btn {
+      background: #252534;
+      color: #fff;
+      border: 1px solid #3a3a4e;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .follow-btn.following {
+      background: #ff6b2b;
+      border-color: #ff6b2b;
+    }
+    .post-media {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      display: block;
+      background: #101016;
+    }
+    .post-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px 6px;
+    }
+    .act-left {
+      display: flex;
+      gap: 16px;
+    }
+    .act-btn {
+      background: none;
+      border: none;
+      color: #e4e4ec;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .act-btn.liked {
+      color: #ff3b5c;
+    }
+    .act-btn.saved {
+      color: #f09819;
+    }
+    .post-body {
+      padding: 4px 14px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #d6d6e2;
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: #14141b;
+      border-top: 1px solid #262633;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 50;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #8e8ea0;
+      font-size: 20px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: #ff6b2b;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">धाकड़</div>
+    <i class="fa-regular fa-paper-plane" style="font-size: 19px; color: #ddd;"></i>
+  </header>
+
+  <main id="home-screen" class="screen active">
+    <div id="stories-bar"></div>
+    <div id="feed-list"></div>
+  </main>
+
+  <section id="explore-screen" class="screen">
+    <div id="explore-box" class="box"><h3>एक्सप्लोर</h3></div>
+  </section>
+
+  <section id="create-screen" class="screen">
+    <div id="create-box" class="box"><h3>नई पोस्ट / रील</h3></div>
+  </section>
+
+  <section id="reels-screen" class="screen">
+    <div id="reels-list" class="box"><h3>रील्स</h3></div>
+  </section>
+
+  <section id="profile-screen" class="screen">
+    <div id="profile-box" class="box"><h3>मेरी प्रोफ़ाइल</h3></div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home', this)">
+      <i class="fa-solid fa-house"></i>
+    </button>
+    <button type="button" class="nav-btn" data-tab="explore" onclick="switchTab('explore', this)">
+      <i class="fa-solid fa-magnifying-glass"></i>
+    </button>
+    <button type="button" class="nav-btn" data-tab="create" onclick="switchTab('create', this)">
+      <i class="fa-solid fa-square-plus"></i>
+    </button>
+    <button type="button" class="nav-btn" data-tab="reels" onclick="switchTab('reels', this)">
+      <i class="fa-solid fa-clapperboard"></i>
+    </button>
+    <button type="button" class="nav-btn" data-tab="profile" onclick="switchTab('profile', this)">
+      <i class="fa-solid fa-user"></i>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'dhaakad_v1_state';
+
+    const DEFAULT_STATE = {
+      currentUser: 'धाकड़ यूज़र',
+      stories: [],
+      posts: [],
+      followedUsers: [],
+      savedIds: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_STATE };
+        const parsed = JSON.parse(raw);
+        return {
+          currentUser: typeof parsed.currentUser === 'string' && parsed.currentUser.trim() ? parsed.currentUser : DEFAULT_STATE.currentUser,
+          stories: Array.isArray(parsed.stories) ? parsed.stories : [],
+          posts: Array.isArray(parsed.posts) ? parsed.posts : [],
+          followedUsers: Array.isArray(parsed.followedUsers) ? parsed.followedUsers : [],
+          savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds : []
+        };
+      } catch (e) {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function ensureSamplePosts() {
+      if (!Array.isArray(state.posts) || state.posts.length === 0) {
+        state.posts = [
+          {
+            id: 'post_1',
+            user: 'धाकड़ ऑफिशियल',
+            caption: 'धाकड़ का नया और साफ़ वर्ज़न शुरू हो चुका है। अब हर फीचर पक्का बनेगा!',
+            media: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80',
+            type: 'image',
+            likes: 12,
+            liked: false,
+            comments: []
+          }
+        ];
+        saveState();
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderFeed() {
+      const container = document.getElementById('feed-list');
+      if (!container) return;
+      ensureSamplePosts();
+
+      container.innerHTML = state.posts.map((post) => {
+        const isFollowing = state.followedUsers.includes(post.user);
+        const isSaved = state.savedIds.includes(String(post.id));
+        const firstLetter = (post.user || 'ध').charAt(0).toUpperCase();
+        const mediaHtml = post.type === 'video'
+          ? `<video class="post-media" src="${escapeHtml(post.media)}" controls playsinline ondblclick="toggleLike('${escapeHtml(post.id)}')"></video>`
+          : `<img class="post-media" src="${escapeHtml(post.media)}" alt="Post" ondblclick="toggleLike('${escapeHtml(post.id)}')" />`;
+
+        return `
+          <article class="post-card">
+            <div class="post-head">
+              <div class="post-user">
+                <div class="avatar-circle">${escapeHtml(firstLetter)}</div>
+                <div>
+                  <div style="font-weight:700; font-size:14px;">${escapeHtml(post.user)}</div>
+                  <div style="font-size:11px; color:#8e8ea0;">धाकड़ फ़ीड</div>
+                </div>
+              </div>
+              <button type="button" class="follow-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${escapeHtml(post.user)}')">
+                ${isFollowing ? 'Following' : 'Follow'}
+              </button>
+            </div>
+            ${mediaHtml}
+            <div class="post-actions">
+              <div class="act-left">
+                <button type="button" class="act-btn ${post.liked ? 'liked' : ''}" onclick="toggleLike('${escapeHtml(post.id)}')">
+                  <i class="fa-${post.liked ? 'solid' : 'regular'} fa-heart"></i>
+                </button>
+                <button type="button" class="act-btn" onclick="sharePost('${escapeHtml(post.id)}')">
+                  <i class="fa-regular fa-paper-plane"></i>
+                </button>
+              </div>
+              <button type="button" class="act-btn ${isSaved ? 'saved' : ''}" onclick="toggleSave('${escapeHtml(post.id)}')">
+                <i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark"></i>
+              </button>
+            </div>
+            <div class="post-body">
+              <div style="font-weight:700; margin-bottom:4px;">${post.likes || 0} Likes</div>
+              <div><strong>${escapeHtml(post.user)}</strong> ${escapeHtml(post.caption)}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleLike(postId) {
+      try {
+        const post = state.posts.find((p) => String(p.id) === String(postId));
+        if (!post) return;
+        post.liked = !post.liked;
+        post.likes = Math.max(0, (Number(post.likes) || 0) + (post.liked ? 1 : -1));
+        saveState();
+        renderFeed();
+      } catch (e) {}
+    }
+
+    function toggleFollow(userName) {
+      try {
+        if (!userName) return;
+        if (state.followedUsers.includes(userName)) {
+          state.followedUsers = state.followedUsers.filter((u) => u !== userName);
+        } else {
+          state.followedUsers.push(userName);
+        }
+        saveState();
+        renderFeed();
+      } catch (e) {}
+    }
+
+    function toggleSave(postId) {
+      try {
+        const idStr = String(postId);
+        if (state.savedIds.includes(idStr)) {
+          state.savedIds = state.savedIds.filter((id) => id !== idStr);
+        } else {
+          state.savedIds.push(idStr);
+        }
+        saveState();
+        renderFeed();
+      } catch (e) {}
+    }
+
+    function sharePost(postId) {
+      try {
+        const post = state.posts.find((p) => String(p.id) === String(postId));
+        const text = post ? `${post.user}: ${post.caption}` : 'धाकड़ पोस्ट देखें';
+        if (navigator.share) {
+          navigator.share({ title: 'धाकड़', text: text, url: window.location.href }).catch(() => {});
+        } else {
+          alert(text);
+        }
+      } catch (e) {}
+    }
+
+    function switchTab(tabName, btn) {
+      try {
+        const screens = document.querySelectorAll('.screen');
+        const buttons = document.querySelectorAll('.nav-btn');
+        screens.forEach((s) => s.classList.remove('active'));
+        buttons.forEach((b) => b.classList.remove('active'));
+
+        const targetScreen = document.getElementById(tabName + '-screen');
+        if (targetScreen) {
+          targetScreen.classList.add('active');
+        }
+        if (btn) {
+          btn.classList.add('active');
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderFeed();
+      } catch (e) {}
+    });
+  </script>
 
 </body>
 </html>
