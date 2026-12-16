@@ -1175,6 +1175,147 @@
       renderProfile();
     });
   </script>
+<!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
+<style>
+  .post-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .delete-btn {
+    background: rgba(255, 59, 92, 0.14);
+    color: #ff6b81;
+    border: 1px solid rgba(255, 59, 92, 0.35);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  (function () {
+    let currentViewedStoryIndex = -1;
+
+    function ensureStoryDeleteUi() {
+      const modal = document.getElementById('view-story-modal');
+      if (!modal) return;
+
+      let delBtn = document.getElementById('viewer-delete-btn');
+      if (!delBtn) {
+        const headerRow = modal.querySelector('.modal-content > div:nth-child(2)');
+        const closeBtn = headerRow ? headerRow.querySelector('button[onclick*="closeStoryViewer"]') : null;
+        if (headerRow && closeBtn) {
+          delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.id = 'viewer-delete-btn';
+          delBtn.className = 'delete-btn';
+          delBtn.style.display = 'none';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i> हटाएं';
+          delBtn.onclick = function () {
+            if (currentViewedStoryIndex < 0 || !window.state || !Array.isArray(state.stories)) return;
+            const st = state.stories[currentViewedStoryIndex];
+            if (!st || st.user !== state.currentUser) return;
+            state.stories.splice(currentViewedStoryIndex, 1);
+            currentViewedStoryIndex = -1;
+            if (typeof saveState === 'function') saveState();
+            if (typeof closeStoryViewer === 'function') closeStoryViewer();
+            if (typeof renderStories === 'function') renderStories();
+            if (typeof showToast === 'function') showToast('स्टोरी हटा दी गई है।');
+          };
+          headerRow.insertBefore(delBtn, closeBtn);
+        }
+      }
+
+      const storiesBar = document.getElementById('stories-bar');
+      if (storiesBar && window.state && Array.isArray(state.stories)) {
+        const items = storiesBar.querySelectorAll('.story-item');
+        items.forEach((item, idx) => {
+          if (idx === 0) return;
+          const storyIdx = idx - 1;
+          item.addEventListener('click', function () {
+            currentViewedStoryIndex = storyIdx;
+            setTimeout(function () {
+              const btn = document.getElementById('viewer-delete-btn');
+              const st = state.stories[storyIdx];
+              if (btn) {
+                btn.style.display = (st && st.user === state.currentUser) ? 'inline-flex' : 'none';
+              }
+            }, 30);
+          });
+        });
+      }
+    }
+
+    function addPostDeleteButtons() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const cards = document.querySelectorAll('#feed-list .post-card');
+
+      cards.forEach(function (card, index) {
+        const post = state.posts[index];
+        if (!post || post.user !== state.currentUser) return;
+
+        const head = card.querySelector('.post-head');
+        if (!head) return;
+
+        let rightBox = head.querySelector('.post-head-right');
+        if (!rightBox) {
+          rightBox = document.createElement('div');
+          rightBox.className = 'post-head-right';
+          const followBtn = head.querySelector('.follow-btn');
+          if (followBtn) {
+            followBtn.remove();
+          }
+          head.appendChild(rightBox);
+        }
+
+        if (!rightBox.querySelector('.delete-btn')) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'delete-btn';
+          delBtn.title = 'पोस्ट डिलीट करें';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.onclick = function () {
+            const pIdx = state.posts.findIndex(function (p) { return String(p.id) === String(post.id); });
+            if (pIdx === -1) return;
+            state.posts.splice(pIdx, 1);
+            if (Array.isArray(state.savedIds)) {
+              state.savedIds = state.savedIds.filter(function (id) { return String(id) !== String(post.id); });
+            }
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderFeed === 'function') renderFeed();
+            if (typeof renderExplore === 'function') renderExplore();
+            if (typeof renderReels === 'function') renderReels();
+            if (typeof renderProfile === 'function') renderProfile();
+            if (typeof showToast === 'function') showToast('पोस्ट डिलीट हो गई है।');
+          };
+          rightBox.appendChild(delBtn);
+        }
+      });
+    }
+
+    const origRenderFeed = window.renderFeed;
+    if (typeof origRenderFeed === 'function') {
+      window.renderFeed = function () {
+        origRenderFeed();
+        addPostDeleteButtons();
+      };
+    }
+
+    const origRenderStories = window.renderStories;
+    if (typeof origRenderStories === 'function') {
+      window.renderStories = function () {
+        origRenderStories();
+        ensureStoryDeleteUi();
+      };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      ensureStoryDeleteUi();
+      addPostDeleteButtons();
+    });
+  })();
+</script>
 
 </body>
 </html>
