@@ -2477,6 +2477,254 @@
     }
   })();
 </script>
+<!-- ==================== कस्टम डिलीट कन्फर्मेशन पॉपअप ==================== -->
+<style>
+  #pakka-custom-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 16px;
+  }
+  #pakka-custom-confirm-backdrop.show {
+    display: flex;
+  }
+  #pakka-custom-confirm-box {
+    width: 100%;
+    max-width: 340px;
+    background: #171722;
+    border: 1px solid #2d2d40;
+    border-radius: 14px;
+    padding: 18px;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  #pakka-custom-confirm-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  #pakka-custom-confirm-msg {
+    font-size: 13px;
+    color: #c8c8d8;
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+  .pakka-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .pakka-btn-cancel {
+    background: #252534;
+    color: #e4e4f0;
+    border: 1px solid #3a3a4e;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .pakka-btn-danger {
+    background: #ff3b5c;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  (function () {
+    let pendingConfirmAction = null;
+
+    function ensureCustomModal() {
+      if (document.getElementById('pakka-custom-confirm-backdrop')) return;
+      const wrap = document.createElement('div');
+      wrap.id = 'pakka-custom-confirm-backdrop';
+      wrap.innerHTML =
+        '<div id="pakka-custom-confirm-box" role="dialog" aria-modal="true">' +
+          '<div id="pakka-custom-confirm-title">पुष्टि करें</div>' +
+          '<div id="pakka-custom-confirm-msg">क्या आप वाकई इसे डिलीट करना चाहते हैं?</div>' +
+          '<div class="pakka-confirm-actions">' +
+            '<button type="button" class="pakka-btn-cancel" id="pakka-confirm-no">रद्द करें</button>' +
+            '<button type="button" class="pakka-btn-danger" id="pakka-confirm-yes">डिलीट करें</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(wrap);
+
+      document.getElementById('pakka-confirm-no').addEventListener('click', function () {
+        pendingConfirmAction = null;
+        wrap.classList.remove('show');
+      });
+
+      document.getElementById('pakka-confirm-yes').addEventListener('click', function () {
+        const fn = pendingConfirmAction;
+        pendingConfirmAction = null;
+        wrap.classList.remove('show');
+        if (typeof fn === 'function') {
+          fn();
+        }
+      });
+
+      wrap.addEventListener('click', function (e) {
+        if (e.target === wrap) {
+          pendingConfirmAction = null;
+          wrap.classList.remove('show');
+        }
+      });
+    }
+
+    function openCustomConfirm(title, message, onConfirm) {
+      ensureCustomModal();
+      const wrap = document.getElementById('pakka-custom-confirm-backdrop');
+      document.getElementById('pakka-custom-confirm-title').textContent = title || 'पुष्टि करें';
+      document.getElementById('pakka-custom-confirm-msg').textContent = message || 'क्या आप वाकई इसे हटाना चाहते हैं?';
+      pendingConfirmAction = onConfirm;
+      wrap.classList.add('show');
+    }
+
+    function saveApp() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function toastMsg(m) {
+      if (typeof showToast === 'function') {
+        showToast(m);
+      } else {
+        alert(m);
+      }
+    }
+
+    function refreshViews() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      bindCustomDeleteButtons();
+    }
+
+    function bindCustomDeleteButtons() {
+      if (!window.state) return;
+      ensureCustomModal();
+
+      if (Array.isArray(state.posts)) {
+        document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+          const post = state.posts[idx];
+          const btn = card.querySelector('.delete-btn');
+          if (!post || !btn) return;
+
+          btn.onclick = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            openCustomConfirm(
+              'पोस्ट डिलीट करें',
+              'क्या आप वाकई अपनी यह पोस्ट हमेशा के लिए हटाना चाहते हैं?',
+              function () {
+                const pIdx = state.posts.findIndex(function (p) { return String(p.id) === String(post.id); });
+                if (pIdx !== -1) state.posts.splice(pIdx, 1);
+                if (Array.isArray(state.savedIds)) {
+                  state.savedIds = state.savedIds.filter(function (id) { return String(id) !== String(post.id); });
+                }
+                saveApp();
+                refreshViews();
+                toastMsg('पोस्ट डिलीट हो गई है।');
+              }
+            );
+          };
+        });
+
+        const reelCards = document.querySelectorAll('#reels-list .reel-card');
+        const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+        reelCards.forEach(function (card, idx) {
+          const reel = videoPosts[idx];
+          const rBtn = card.querySelector('.pakka-reel-del, .reel-del-btn');
+          if (!reel || !rBtn) return;
+
+          rBtn.onclick = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            openCustomConfirm(
+              'रील डिलीट करें',
+              'क्या आप वाकई अपनी यह रील हटाना चाहते हैं?',
+              function () {
+                const rIdx = state.posts.findIndex(function (p) { return String(p.id) === String(reel.id); });
+                if (rIdx !== -1) state.posts.splice(rIdx, 1);
+                if (Array.isArray(state.savedIds)) {
+                  state.savedIds = state.savedIds.filter(function (id) { return String(id) !== String(reel.id); });
+                }
+                saveApp();
+                refreshViews();
+                toastMsg('रील डिलीट हो गई है।');
+              }
+            );
+          };
+        });
+      }
+
+      const storyBtn = document.getElementById('pakka-story-del-btn') || document.getElementById('viewer-delete-btn');
+      if (storyBtn) {
+        storyBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openCustomConfirm(
+            'स्टोरी हटाएं',
+            'क्या आप वाकई अपनी यह स्टोरी हटाना चाहते हैं?',
+            function () {
+              const storiesBar = document.getElementById('stories-bar');
+              let targetIdx = -1;
+              if (storiesBar && Array.isArray(state.stories)) {
+                const activeName = document.getElementById('story-viewer-user')?.textContent?.trim();
+                targetIdx = state.stories.findIndex(function (s) {
+                  return s.user === state.currentUser && (!activeName || s.user === activeName);
+                });
+                if (targetIdx === -1) {
+                  targetIdx = state.stories.findIndex(function (s) { return s.user === state.currentUser; });
+                }
+              }
+              if (targetIdx !== -1) {
+                state.stories.splice(targetIdx, 1);
+                saveApp();
+                if (typeof closeStoryViewer === 'function') closeStoryViewer();
+                refreshViews();
+                toastMsg('स्टोरी हटा दी गई है।');
+              }
+            }
+          );
+        };
+      }
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fn) {
+      const orig = window[fn];
+      if (typeof orig === 'function') {
+        window[fn] = function () {
+          const r = orig.apply(this, arguments);
+          bindCustomDeleteButtons();
+          return r;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindCustomDeleteButtons);
+    } else {
+      bindCustomDeleteButtons();
+    }
+  })();
+</script>
 
 </body>
 </html>
