@@ -6144,6 +6144,121 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: प्रचार कैप्शन टेम्पलेट + शेयर संदेश + गतिविधि लॉग ==================== -->
+<style>
+  .pakka-growth-box {
+    margin-top: 12px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  .pakka-growth-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .pakka-growth-log {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #1a1a27;
+    border-radius: 8px;
+    color: #d0d0e4;
+    line-height: 1.5;
+  }
+</style>
+
+<script>
+  (function () {
+    let promoShareCount = 0;
+
+    function notifyGrowth(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function copyGrowthText(text, successMsg) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          function () { notifyGrowth(successMsg); },
+          function () { notifyGrowth('टेक्स्ट तैयार है।'); }
+        );
+      } else {
+        notifyGrowth('टेक्स्ट तैयार है।');
+      }
+    }
+
+    function renderGrowthToolkitBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let box = document.getElementById('pakka-growth-toolkit-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-growth-toolkit-box';
+        box.className = 'pakka-growth-box';
+        profileBox.appendChild(box);
+      }
+
+      const creatorName = (window.state && state.currentUser) || 'धाकड़ क्रिएटर';
+
+      box.innerHTML =
+        '<div style="font-weight:700; color:#fff;">' +
+          '<i class="fa-solid fa-rocket"></i> प्रचार व शेयर सहायता' +
+        '</div>' +
+        '<div class="pakka-growth-btns">' +
+          '<button type="button" class="small-btn" id="pakka-copy-promo-sample">प्रचार कैप्शन कॉपी करें</button>' +
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-copy-invite-msg">शेयर संदेश कॉपी करें</button>' +
+        '</div>' +
+        '<div class="pakka-growth-log" id="pakka-growth-status-line">' +
+          'क्रिएटर: <strong>' + creatorName + '</strong> | कॉपी/शेयर उपयोग: <strong>' + promoShareCount + '</strong>' +
+        '</div>';
+
+      const promoBtn = document.getElementById('pakka-copy-promo-sample');
+      const inviteBtn = document.getElementById('pakka-copy-invite-msg');
+
+      if (promoBtn) {
+        promoBtn.onclick = function () {
+          promoShareCount++;
+          const samplePromo =
+            'विशेष ऑफर व स्थानीय जानकारी — धाकड़ (' + creatorName + ') पर ताज़ा अपडेट देखें और साझा करें! #प्रचार';
+          copyGrowthText(samplePromo, 'प्रचार कैप्शन (#प्रचार) कॉपी हो गया है।');
+          renderGrowthToolkitBox();
+        };
+      }
+
+      if (inviteBtn) {
+        inviteBtn.onclick = function () {
+          promoShareCount++;
+          const inviteText =
+            'नमस्ते! ' + creatorName + ' के धाकड़ वेब ऐप पर पोस्ट, रील्स और स्टोरी देखें — फ़ोन पर तेज़ और साफ़ अनुभव के साथ तैयार।';
+          copyGrowthText(inviteText, 'शेयर संदेश कॉपी हो गया है।');
+          renderGrowthToolkitBox();
+        };
+      }
+    }
+
+    if (typeof renderProfile === 'function') {
+      const origProfile = window.renderProfile;
+      window.renderProfile = function () {
+        const res = origProfile.apply(this, arguments);
+        renderGrowthToolkitBox();
+        return res;
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderGrowthToolkitBox);
+    } else {
+      renderGrowthToolkitBox();
+    }
+  })();
+</script>
 
 </body>
 </html>
