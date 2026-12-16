@@ -1174,6 +1174,70 @@
       renderReels();
       renderProfile();
     });
+    window.dhaakadFilterCam = {
+  target: 'story', stream: null, recorder: null, chunks: [],
+  filters: ['none', 'contrast(1.15) saturate(1.35) sepia(0.18)', 'contrast(1.1) saturate(1.25) hue-rotate(15deg) brightness(1.05)', 'grayscale(1) contrast(1.2)', 'sepia(0.55) contrast(1.08) brightness(0.95)'],
+  fIdx: 0,
+  async open(mode = 'story') {
+    this.target = mode; this.fIdx = 0; this.chunks = [];
+    let box = document.getElementById('dh-fcam-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'dh-fcam-box';
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;justify-content:space-between;padding:16px;';
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;color:#fff"><span id="dh-fcam-mode"></span><button type="button" onclick="dhaakadFilterCam.close()" style="background:#222;color:#fff;border:none;padding:8px 14px;border-radius:8px">बंद करें</button></div><video id="dh-fcam-v" autoplay playsinline muted style="width:100%;max-height:65vh;border-radius:12px;object-fit:cover;background:#111"></video><div style="display:flex;gap:8px;overflow-x:auto;padding:8px 0"><button type="button" onclick="dhaakadFilterCam.setF(0)">Normal</button><button type="button" onclick="dhaakadFilterCam.setF(1)">Warm</button><button type="button" onclick="dhaakadFilterCam.setF(2)">Cool</button><button type="button" onclick="dhaakadFilterCam.setF(3)">B&W</button><button type="button" onclick="dhaakadFilterCam.setF(4)">Vintage</button></div><div style="display:flex;justify-content:center;gap:14px"><button type="button" id="dh-rec-btn" onclick="dhaakadFilterCam.toggleRec()" style="background:#e11d48;color:#fff;border:none;padding:12px 22px;border-radius:999px;font-weight:bold">रिकॉर्ड शुरू</button></div>`;
+      document.body.appendChild(box);
+    }
+    document.getElementById('dh-fcam-mode').textContent = mode === 'reel' ? 'रील फ़िल्टर कैमरा' : 'स्टोरी फ़िल्टर कैमरा';
+    document.getElementById('dh-rec-btn').textContent = 'रिकॉर्ड शुरू';
+    box.style.display = 'flex';
+    this.setF(0);
+    this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+    const vid = document.getElementById('dh-fcam-v');
+    vid.srcObject = this.stream;
+  },
+  setF(i) {
+    this.fIdx = i;
+    const vid = document.getElementById('dh-fcam-v');
+    if (vid) vid.style.filter = this.filters[i] || 'none';
+  },
+  toggleRec() {
+    if (this.recorder && this.recorder.state === 'recording') {
+      this.recorder.stop();
+      document.getElementById('dh-rec-btn').textContent = 'रिकॉर्ड शुरू';
+      return;
+    }
+    this.chunks = [];
+    this.recorder = new MediaRecorder(this.stream);
+    this.recorder.ondataavailable = e => { if (e.data.size) this.chunks.push(e.data); };
+    this.recorder.onstop = () => {
+      const blob = new Blob(this.chunks, { type: 'video/webm' });
+      const reader = new FileReader();
+      reader.onload = () => this.sendToTarget(reader.result);
+      reader.readAsDataURL(blob);
+    };
+    this.recorder.start();
+    document.getElementById('dh-rec-btn').textContent = 'रोकें और सेव करें';
+  },
+  sendToTarget(dataUrl) {
+    this.close();
+    if (this.target === 'story') {
+      if (typeof openAddStoryModal === 'function') openAddStoryModal();
+      selectedStoryDataUrl = dataUrl;
+      if (typeof saveNewStory === 'function') saveNewStory();
+    } else {
+      window.dhaakadLastReelVideo = dataUrl;
+      document.dispatchEvent(new CustomEvent('dhaakad:reelVideoReady', { detail: { video: dataUrl, filter: this.filters[this.fIdx] } }));
+    }
+  },
+  close() {
+    if (this.recorder && this.recorder.state === 'recording') this.recorder.stop();
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.stream = null;
+    const box = document.getElementById('dh-fcam-box');
+    if (box) box.style.display = 'none';
+  }
+};
   </script>
 <!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
 <style>
