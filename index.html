@@ -6379,6 +6379,132 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: दुकानदार पिच + ऑफर बिल्डर + आगे की चेकलिस्ट ==================== -->
+<style>
+  .pakka-pitch-box {
+    margin-top: 12px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  .pakka-pitch-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .pakka-pitch-input {
+    flex: 1;
+    min-width: 120px;
+    background: #1a1a27;
+    color: #fff;
+    border: 1px solid #2e2e42;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .pakka-pitch-list {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #1a1a27;
+    border-radius: 8px;
+    color: #d4d4e8;
+    line-height: 1.5;
+  }
+</style>
+
+<script>
+  (function () {
+    function notifyPitch(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function copyPitchText(text, okMsg) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          function () { notifyPitch(okMsg); },
+          function () { notifyPitch('टेक्स्ट तैयार है।'); }
+        );
+      } else {
+        notifyPitch('टेक्स्ट तैयार है।');
+      }
+    }
+
+    function renderPitchAndChecklistBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let box = document.getElementById('pakka-pitch-checklist-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-pitch-checklist-box';
+        box.className = 'pakka-pitch-box';
+        profileBox.appendChild(box);
+      }
+
+      const postsCount = (window.state && Array.isArray(state.posts)) ? state.posts.length : 0;
+
+      box.innerHTML =
+        '<div style="font-weight:700; color:#fff;">' +
+          '<i class="fa-solid fa-handshake"></i> लोकल प्रचार पिच व आगे की तैयारी' +
+        '</div>' +
+        '<div class="pakka-pitch-row">' +
+          '<input type="text" id="pakka-biz-place-inp" class="pakka-pitch-input" placeholder="जगह या बाज़ार का नाम..." />' +
+          '<input type="text" id="pakka-biz-deal-inp" class="pakka-pitch-input" placeholder="छूट या ऑफर..." />' +
+        '</div>' +
+        '<div class="pakka-pitch-row">' +
+          '<button type="button" class="small-btn" id="pakka-copy-shop-pitch">दुकानदार पिच कॉपी करें</button>' +
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-copy-deal-post">ऑफर पोस्ट कॉपी करें</button>' +
+        '</div>' +
+        '<div class="pakka-pitch-list">' +
+          '• ऐप फ़ीचर व बैकअप: तैयार (' + postsCount + ' पोस्ट)<br>' +
+          '• अगला काम: लोकल दुकानदार को डेमो दिखाना व लिंक पर ले जाना' +
+        '</div>';
+
+      const pitchBtn = document.getElementById('pakka-copy-shop-pitch');
+      const dealBtn = document.getElementById('pakka-copy-deal-post');
+
+      if (pitchBtn) {
+        pitchBtn.onclick = function () {
+          const place = ((document.getElementById('pakka-biz-place-inp') || {}).value || '').trim() || 'हमारे क्षेत्र';
+          const pitchText =
+            'नमस्ते भाई! हमने ' + place + ' के लिए धाकड़ ऐप तैयार किया है, जिस पर स्थानीय दुकानों के ऑफर और पोस्ट सीधा दिखते हैं। एक बार फ़ोन पर डेमो ज़रूर देखें।';
+          copyPitchText(pitchText, 'दुकानदार पिच कॉपी हो गई है।');
+        };
+      }
+
+      if (dealBtn) {
+        dealBtn.onclick = function () {
+          const place = ((document.getElementById('pakka-biz-place-inp') || {}).value || '').trim() || 'स्थानीय दुकान';
+          const deal = ((document.getElementById('pakka-biz-deal-inp') || {}).value || '').trim() || 'विशेष ऑफर शुरू';
+          const postText = place + ' (' + deal + ') — धाकड़ पर पूरी जानकारी देखें! #प्रचार';
+          copyPitchText(postText, 'ऑफर पोस्ट (#प्रचार) कॉपी हो गई है।');
+        };
+      }
+    }
+
+    if (typeof renderProfile === 'function') {
+      const origProfile = window.renderProfile;
+      window.renderProfile = function () {
+        const res = origProfile.apply(this, arguments);
+        renderPitchAndChecklistBox();
+        return res;
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderPitchAndChecklistBox);
+    } else {
+      renderPitchAndChecklistBox();
+    }
+  })();
+</script>
 
 </body>
 </html>
