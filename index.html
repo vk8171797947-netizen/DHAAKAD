@@ -1176,7 +1176,7 @@
     });
     window.dhaakadFilterCam = {
   target: 'story', stream: null, recorder: null, chunks: [],
-  filters: ['none', 'contrast(1.15) saturate(1.35) sepia(0.18)', 'contrast(1.1) saturate(1.25) hue-rotate(15deg) brightness(1.05)', 'grayscale(1) contrast(1.2)', 'sepia(0.55) contrast(1.08) brightness(0.95)'],
+  filters: ['none', 'brightness(1.12) contrast(1.06) saturate(1.28) sepia(0.14)', 'brightness(1.14) contrast(1.05) saturate(1.35) hue-rotate(-10deg)', 'brightness(1.1) contrast(1.08) saturate(1.25) hue-rotate(15deg)', 'grayscale(1) contrast(1.2)'],
   async open(mode = 'story') {
     this.target = mode; this.fIdx = 0; this.chunks = [];
     let box = document.getElementById('dh-fcam-box');
