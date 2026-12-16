@@ -1250,6 +1250,33 @@
   btn.onclick = () => window.dhaakadFilterCam && window.dhaakadFilterCam.open('story');
   box.appendChild(btn);
 })();
+  (function() {
+  const reelsSec = document.getElementById('reels-screen') || document.querySelector('[data-screen="reels"], .reels-container, #reels');
+  if (reelsSec && !document.getElementById('dh-reel-fcam-btn')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'dh-reel-fcam-btn';
+    btn.innerHTML = '🎬 रील फ़िल्टर कैमरा';
+    btn.style.cssText = 'margin:10px;padding:10px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,#7928ca,#ff0080);color:#fff;font-weight:bold;cursor:pointer;';
+    btn.onclick = () => window.dhaakadFilterCam && window.dhaakadFilterCam.open('reel');
+    reelsSec.prepend(btn);
+  }
+  document.addEventListener('dhaakad:reelVideoReady', function(e) {
+    const vidSrc = e.detail && e.detail.video;
+    if (!vidSrc || typeof state === 'undefined') return;
+    if (!Array.isArray(state.reels)) state.reels = [];
+    state.reels.unshift({
+      id: 'reel_' + Date.now(),
+      user: (state.profile && state.profile.name) || 'आप',
+      video: vidSrc,
+      caption: 'फ़िल्टर कैमरा रील',
+      likes: 0
+    });
+    if (typeof saveState === 'function') saveState();
+    if (typeof renderReels === 'function') renderReels();
+    if (typeof showToast === 'function') showToast('रील सेव हो गई!');
+  });
+})();
   </script>
 <!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
 <style>
