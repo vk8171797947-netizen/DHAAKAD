@@ -2168,6 +2168,315 @@
     }
   })();
 </script>
+<!-- ==================== विकल्प 2 और 3: डिलीट कन्फर्मेशन + रील्स फ़ॉलो व बेहतर कमेंट ==================== -->
+<style>
+  .reel-follow-btn {
+    background: #252534;
+    color: #fff;
+    border: 1px solid #3a3a4e;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  .reel-follow-btn.following {
+    background: #ff6b2b;
+    border-color: #ff6b2b;
+  }
+  .reel-meta-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+</style>
+
+<script>
+  (function () {
+    const activeReelCommentBox = {};
+
+    function escText(val) {
+      if (typeof escapeHtml === 'function') return escapeHtml(val);
+      return String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showMsg(text) {
+      if (typeof showToast === 'function') {
+        showToast(text);
+      } else {
+        alert(text);
+      }
+    }
+
+    function saveData() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshAll() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      upgradeReelsAndConfirmations();
+    }
+
+    /* विकल्प 2: पोस्ट और स्टोरी डिलीट से पहले कन्फर्मेशन */
+    function bindDeleteConfirmations() {
+      if (!window.state) return;
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = Array.isArray(state.posts) ? state.posts[idx] : null;
+        const delBtn = card.querySelector('.delete-btn');
+        if (!post || !delBtn) return;
+
+        delBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const ok = confirm('क्या आप वाकई इस पोस्ट को डिलीट करना चाहते हैं?');
+          if (!ok) return;
+
+          const pIdx = state.posts.findIndex(function (p) { return String(p.id) === String(post.id); });
+          if (pIdx !== -1) {
+            state.posts.splice(pIdx, 1);
+          }
+          if (Array.isArray(state.savedIds)) {
+            state.savedIds = state.savedIds.filter(function (id) { return String(id) !== String(post.id); });
+          }
+          saveData();
+          refreshAll();
+          showMsg('पोस्ट डिलीट हो गई है।');
+        };
+      });
+
+      const storyDelBtn = document.getElementById('pakka-story-del-btn') || document.getElementById('viewer-delete-btn');
+      if (storyDelBtn && !storyDelBtn.dataset.confirmBound) {
+        storyDelBtn.dataset.confirmBound = '1';
+        const prevHandler = storyDelBtn.onclick;
+        storyDelBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const ok = confirm('क्या आप अपनी यह स्टोरी हटाना चाहते हैं?');
+          if (!ok) return;
+          if (typeof prevHandler === 'function') {
+            prevHandler.call(this, e);
+          }
+        };
+      }
+    }
+
+    /* विकल्प 3: रील्स में फ़ॉलो बटन + बेहतर कमेंट और डिलीट कन्फर्मेशन */
+    function upgradeReelsSection() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const container = document.getElementById('reels-list');
+      if (!container) return;
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      const cards = container.querySelectorAll('.reel-card');
+
+      cards.forEach(function (card, index) {
+        const reel = videoPosts[index];
+        if (!reel) return;
+
+        const rId = String(reel.id);
+        const isOwner = reel.user === state.currentUser;
+        const isFollowing = Array.isArray(state.followedUsers) && state.followedUsers.includes(reel.user);
+        const isSaved = Array.isArray(state.savedIds) && state.savedIds.includes(rId);
+        const comments = Array.isArray(reel.comments) ? reel.comments : [];
+
+        const overlay = card.querySelector('.reel-overlay');
+        if (overlay) {
+          let rightGroup = overlay.querySelector('.reel-meta-right');
+          if (!rightGroup) {
+            rightGroup = document.createElement('div');
+            rightGroup.className = 'reel-meta-right';
+            const likeBtn = overlay.querySelector('.act-btn');
+            if (likeBtn) {
+              rightGroup.appendChild(likeBtn);
+            }
+            overlay.appendChild(rightGroup);
+          }
+
+          let followBtn = rightGroup.querySelector('.reel-follow-btn');
+          if (!isOwner) {
+            if (!followBtn) {
+              followBtn = document.createElement('button');
+              followBtn.type = 'button';
+              followBtn.className = 'reel-follow-btn';
+              rightGroup.insertBefore(followBtn, rightGroup.firstChild);
+            }
+            followBtn.textContent = isFollowing ? 'Following' : 'Follow';
+            followBtn.classList.toggle('following', isFollowing);
+            followBtn.onclick = function () {
+              if (!Array.isArray(state.followedUsers)) state.followedUsers = [];
+              if (state.followedUsers.includes(reel.user)) {
+                state.followedUsers = state.followedUsers.filter(function (u) { return u !== reel.user; });
+                showMsg(reel.user + ' को अनफ़ॉलो किया');
+              } else {
+                state.followedUsers.push(reel.user);
+                showMsg(reel.user + ' को फ़ॉलो किया');
+              }
+              saveData();
+              refreshAll();
+            };
+          } else if (followBtn) {
+            followBtn.remove();
+          }
+
+          let reelDelBtn = rightGroup.querySelector('.pakka-reel-del');
+          if (isOwner) {
+            if (!reelDelBtn) {
+              reelDelBtn = document.createElement('button');
+              reelDelBtn.type = 'button';
+              reelDelBtn.className = 'delete-btn pakka-reel-del';
+              reelDelBtn.title = 'रील डिलीट करें';
+              reelDelBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+              rightGroup.appendChild(reelDelBtn);
+            }
+            reelDelBtn.onclick = function () {
+              const ok = confirm('क्या आप वाकई इस रील को डिलीट करना चाहते हैं?');
+              if (!ok) return;
+              const pIdx = state.posts.findIndex(function (p) { return String(p.id) === rId; });
+              if (pIdx !== -1) state.posts.splice(pIdx, 1);
+              if (Array.isArray(state.savedIds)) {
+                state.savedIds = state.savedIds.filter(function (id) { return String(id) !== rId; });
+              }
+              saveData();
+              refreshAll();
+              showMsg('रील डिलीट हो गई है।');
+            };
+          } else if (reelDelBtn) {
+            reelDelBtn.remove();
+          }
+        }
+
+        const oldBar = card.querySelector('.reel-extra-bar');
+        if (oldBar) oldBar.remove();
+        const oldBox = card.querySelector('.pakka-reel-cmt-box');
+        if (oldBox) oldBox.remove();
+
+        const bar = document.createElement('div');
+        bar.className = 'reel-extra-bar';
+        bar.innerHTML =
+          '<div class="reel-extra-left">' +
+            '<button type="button" class="act-btn reel-cmt-toggle-btn">' +
+              '<i class="fa-regular fa-comment"></i>' +
+              '<span style="font-size:14px;">' + comments.length + '</span>' +
+            '</button>' +
+            '<button type="button" class="act-btn reel-share-btn">' +
+              '<i class="fa-regular fa-paper-plane"></i>' +
+            '</button>' +
+          '</div>' +
+          '<button type="button" class="act-btn reel-save-btn ' + (isSaved ? 'saved' : '') + '">' +
+            '<i class="fa-' + (isSaved ? 'solid' : 'regular') + ' fa-bookmark"></i>' +
+          '</button>';
+
+        const cmtBox = document.createElement('div');
+        cmtBox.className = 'comments-box pakka-reel-cmt-box' + (activeReelCommentBox[rId] ? ' open' : '');
+
+        const listHtml = comments.length
+          ? comments.map(function (c) {
+              return '<div class="comment-item"><strong>' + escText(c.user) + ':</strong> ' + escText(c.text) + '</div>';
+            }).join('')
+          : '<div style="color:#777; font-size:12px;">इस रील पर अभी कोई कमेंट नहीं है। पहला कमेंट लिखें!</div>';
+
+        cmtBox.innerHTML =
+          '<div class="comment-list">' + listHtml + '</div>' +
+          '<div class="comment-form">' +
+            '<input type="text" class="input-field reel-cmt-input" style="margin-bottom:0; padding:8px 10px;" placeholder="रील पर कमेंट लिखें..." />' +
+            '<button type="button" class="small-btn reel-cmt-send">भेजें</button>' +
+          '</div>';
+
+        card.appendChild(bar);
+        card.appendChild(cmtBox);
+
+        bar.querySelector('.reel-cmt-toggle-btn').onclick = function () {
+          const nextState = !cmtBox.classList.contains('open');
+          activeReelCommentBox[rId] = nextState;
+          cmtBox.classList.toggle('open', nextState);
+        };
+
+        bar.querySelector('.reel-share-btn').onclick = function () {
+          if (typeof sharePost === 'function') sharePost(reel.id);
+        };
+
+        bar.querySelector('.reel-save-btn').onclick = function () {
+          if (!Array.isArray(state.savedIds)) state.savedIds = [];
+          if (state.savedIds.includes(rId)) {
+            state.savedIds = state.savedIds.filter(function (id) { return id !== rId; });
+            showMsg('सेव लिस्ट से हटाया गया');
+          } else {
+            state.savedIds.push(rId);
+            showMsg('रील सेव हो गई');
+          }
+          saveData();
+          refreshAll();
+        };
+
+        const inp = cmtBox.querySelector('.reel-cmt-input');
+        const sendBtn = cmtBox.querySelector('.reel-cmt-send');
+
+        function postReelComment() {
+          const txt = (inp.value || '').trim();
+          if (!txt) return;
+          if (!Array.isArray(reel.comments)) reel.comments = [];
+          reel.comments.push({
+            user: state.currentUser,
+            text: txt
+          });
+          activeReelCommentBox[rId] = true;
+          saveData();
+          refreshAll();
+          const freshBox = card.querySelector('.pakka-reel-cmt-box');
+          if (freshBox) {
+            const listEl = freshBox.querySelector('.comment-list');
+            if (listEl) listEl.scrollTop = listEl.scrollHeight;
+          }
+        }
+
+        sendBtn.onclick = postReelComment;
+        inp.onkeydown = function (e) {
+          if (e.key === 'Enter') postReelComment();
+        };
+      });
+    }
+
+    function upgradeReelsAndConfirmations() {
+      bindDeleteConfirmations();
+      upgradeReelsSection();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          upgradeReelsAndConfirmations();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', upgradeReelsAndConfirmations);
+    } else {
+      upgradeReelsAndConfirmations();
+    }
+  })();
+</script>
 
 </body>
 </html>
