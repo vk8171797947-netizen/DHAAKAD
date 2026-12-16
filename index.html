@@ -1558,6 +1558,24 @@
     return all[id];
   };
 })();
+  (function() {
+  const firebaseConfig = {
+    apiKey: "यहाँ_अपनी_API_KEY_पेस्ट_करें",
+    authDomain: "यहाँ_अपना_AUTH_DOMAIN_पेस्ट_करें",
+    databaseURL: "यहाँ_अपना_DATABASE_URL_पेस्ट_करें",
+    projectId: "यहाँ_अपना_PROJECT_ID_पेस्ट_करें",
+    storageBucket: "यहाँ_अपना_STORAGE_BUCKET_पेस्ट_करें",
+    messagingSenderId: "यहाँ_अपना_SENDER_ID_पेस्ट_करें",
+    appId: "यहाँ_अपना_APP_ID_पेस्ट_करें"
+  };
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  window.dhFirebaseDb = firebase.database();
+
+  window.dhFirebaseDb.ref('storyReactions').on('value', (snap) => {
+    const data = snap.val();
+    if (data) localStorage.setItem('dh_story_reactions_v1', JSON.stringify(data));
+  });
+})();
   </script>
 <!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
 <style>
