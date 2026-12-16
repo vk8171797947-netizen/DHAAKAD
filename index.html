@@ -4696,6 +4696,247 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: क्विक प्रोफ़ाइल एडिट + समय टैग + स्क्रॉल टॉप बटन ==================== -->
+<style>
+  .pakka-quick-profile-box {
+    margin-top: 14px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+  }
+  .pakka-time-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #b8b8cc;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    margin-left: 6px;
+  }
+  #pakka-scroll-top-btn {
+    position: fixed;
+    right: 16px;
+    bottom: 78px;
+    z-index: 9998;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: #ff6b2b;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+  #pakka-scroll-top-btn.visible {
+    display: inline-flex;
+  }
+</style>
+
+<script>
+  (function () {
+    function notifyTop(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function saveTopState() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshTopViews() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      runQuickProfileTimeAndScroll();
+    }
+
+    function formatItemTime(item) {
+      if (item && item.createdLabel) return String(item.createdLabel);
+      const raw = item && (item.createdAt || item.timestamp || item.time);
+      if (raw) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        return String(raw);
+      }
+      return 'अभी';
+    }
+
+    /* 1. प्रोफ़ाइल नाम और बायो सीधे एडिट करना */
+    function renderQuickProfileEditor() {
+      if (!window.state) return;
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let box = document.getElementById('pakka-quick-profile-editor');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-quick-profile-editor';
+        box.className = 'pakka-quick-profile-box';
+        box.innerHTML =
+          '<div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:8px;">' +
+            '<i class="fa-solid fa-user-pen"></i> नाम और बायो जल्दी बदलें' +
+          '</div>' +
+          '<input type="text" id="pakka-quick-name" class="input-field" style="margin-bottom:8px; padding:8px 10px; font-size:13px;" placeholder="अपना नाम लिखें..." />' +
+          '<textarea id="pakka-quick-bio" class="textarea-field" rows="2" style="margin-bottom:8px; font-size:12px;" placeholder="अपना बायो लिखें..."></textarea>' +
+          '<button type="button" class="small-btn" id="pakka-quick-save-btn">प्रोफ़ाइल सेव करें</button>';
+
+        profileBox.appendChild(box);
+      }
+
+      const nameInp = document.getElementById('pakka-quick-name');
+      const bioInp = document.getElementById('pakka-quick-bio');
+      const saveBtn = document.getElementById('pakka-quick-save-btn');
+
+      if (nameInp && document.activeElement !== nameInp) {
+        nameInp.value = state.currentUser || '';
+      }
+      if (bioInp && document.activeElement !== bioInp) {
+        bioInp.value = state.bio || '';
+      }
+
+      if (saveBtn) {
+        saveBtn.onclick = function () {
+          const oldName = state.currentUser || '';
+          const nextName = (nameInp ? nameInp.value : '').trim();
+          const nextBio = (bioInp ? bioInp.value : '').trim();
+
+          if (!nextName) {
+            notifyTop('कृपया खाली नाम न छोड़ें।');
+            return;
+          }
+
+          state.currentUser = nextName;
+          state.bio = nextBio;
+
+          if (oldName && oldName !== nextName) {
+            if (Array.isArray(state.posts)) {
+              state.posts.forEach(function (p) {
+                if (p && p.user === oldName) p.user = nextName;
+              });
+            }
+            if (Array.isArray(state.stories)) {
+              state.stories.forEach(function (s) {
+                if (s && s.user === oldName) s.user = nextName;
+              });
+            }
+          }
+
+          saveTopState();
+          refreshTopViews();
+          notifyTop('प्रोफ़ाइल नाम और बायो सेव हो गया है!');
+        };
+      }
+    }
+
+    /* 2. पोस्ट व रील पर समय/तारीख टैग */
+    function renderTimeBadges() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      state.posts.forEach(function (p) {
+        if (p && !p.createdAt) {
+          p.createdAt = Date.now();
+        }
+      });
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post || card.querySelector('.pakka-time-tag')) return;
+        const headMeta = card.querySelector('.post-head > div:nth-child(2)') || card.querySelector('.post-head');
+        if (!headMeta) return;
+
+        const tag = document.createElement('span');
+        tag.className = 'pakka-time-tag';
+        tag.innerHTML = '<i class="fa-regular fa-clock"></i> ' + formatItemTime(post);
+        headMeta.appendChild(tag);
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      document.querySelectorAll('#reels-list .reel-card').forEach(function (card, idx) {
+        const reel = videoPosts[idx];
+        if (!reel || card.querySelector('.pakka-reel-time-tag')) return;
+        const overlay = card.querySelector('.reel-overlay');
+        if (!overlay) return;
+
+        const rTag = document.createElement('span');
+        rTag.className = 'pakka-time-tag pakka-reel-time-tag';
+        rTag.style.marginLeft = '8px';
+        rTag.innerHTML = '<i class="fa-regular fa-clock"></i> ' + formatItemTime(reel);
+        overlay.appendChild(rTag);
+      });
+    }
+
+    /* 3. सबसे ऊपर जाने का स्क्रॉल बटन */
+    function ensureScrollTopButton() {
+      if (document.getElementById('pakka-scroll-top-btn')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pakka-scroll-top-btn';
+      btn.title = 'सबसे ऊपर जाएं';
+      btn.innerHTML = '<i class="fa-solid fa-arrow-up"></i> ऊपर';
+
+      btn.onclick = function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      document.body.appendChild(btn);
+
+      function toggleScrollBtn() {
+        if (window.scrollY > 260) {
+          btn.classList.add('visible');
+        } else {
+          btn.classList.remove('visible');
+        }
+      }
+
+      window.addEventListener('scroll', toggleScrollBtn, { passive: true });
+      toggleScrollBtn();
+    }
+
+    function runQuickProfileTimeAndScroll() {
+      renderQuickProfileEditor();
+      renderTimeBadges();
+      ensureScrollTopButton();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runQuickProfileTimeAndScroll();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runQuickProfileTimeAndScroll);
+    } else {
+      runQuickProfileTimeAndScroll();
+    }
+  })();
+</script>
 
 </body>
 </html>
