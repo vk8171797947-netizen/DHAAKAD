@@ -5158,6 +5158,223 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: व्यू रीफ़्रेश + स्टोरी आगे/पीछे + डेटा KB ==================== -->
+<style>
+  .pakka-story-nav-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    margin-bottom: 10px;
+  }
+  .pakka-story-nav-btn {
+    background: #232332;
+    color: #fff;
+    border: 1px solid #38384c;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pakka-refresh-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+  }
+  .pakka-storage-badge {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+    font-size: 12px;
+    color: #d8d8e8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+</style>
+
+<script>
+  (function () {
+    let activeStoryIdx = 0;
+
+    function notifySync(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function saveSync() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshAllSync() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      runRefreshStoryNavAndStorage();
+    }
+
+    /* 1. बिना पेज रीलोड किए तुरंत व्यू रीफ़्रेश */
+    function bindInstantRefreshButtons() {
+      const feedSec = document.getElementById('tab-feed') || document.getElementById('feed-list')?.parentElement;
+      if (feedSec && !document.getElementById('pakka-feed-refresh-wrap')) {
+        const wrap = document.createElement('div');
+        wrap.id = 'pakka-feed-refresh-wrap';
+        wrap.className = 'pakka-refresh-row';
+        wrap.innerHTML =
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-feed-refresh-btn">' +
+            '<i class="fa-solid fa-rotate-right"></i> फ़ीड रीफ़्रेश करें' +
+          '</button>';
+        feedSec.insertBefore(wrap, feedSec.firstChild);
+
+        document.getElementById('pakka-feed-refresh-btn').onclick = function () {
+          refreshAllSync();
+          notifySync('फ़ीड व्यू ताज़ा कर दिया गया है।');
+        };
+      }
+
+      const reelsSec = document.getElementById('tab-reels') || document.getElementById('reels-list')?.parentElement;
+      if (reelsSec && !document.getElementById('pakka-reels-refresh-wrap')) {
+        const rWrap = document.createElement('div');
+        rWrap.id = 'pakka-reels-refresh-wrap';
+        rWrap.className = 'pakka-refresh-row';
+        rWrap.innerHTML =
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-reels-refresh-btn">' +
+            '<i class="fa-solid fa-rotate-right"></i> रील्स रीफ़्रेश करें' +
+          '</button>';
+        reelsSec.insertBefore(rWrap, reelsSec.firstChild);
+
+        document.getElementById('pakka-reels-refresh-btn').onclick = function () {
+          refreshAllSync();
+          notifySync('रील्स व्यू ताज़ा कर दिया गया है।');
+        };
+      }
+    }
+
+    /* 2. स्टोरी में आगे / पीछे जाने का बटन */
+    function renderStoryPrevNextNav() {
+      if (!window.state) return;
+      const stories = Array.isArray(state.stories) ? state.stories : [];
+      const host =
+        document.getElementById('story-viewer') ||
+        document.getElementById('story-modal') ||
+        document.getElementById('stories-list') ||
+        document.querySelector('.story-viewer, .story-modal');
+
+      if (!host || stories.length === 0) return;
+
+      if (activeStoryIdx < 0) activeStoryIdx = 0;
+      if (activeStoryIdx >= stories.length) activeStoryIdx = stories.length - 1;
+
+      stories.forEach(function (s, idx) {
+        if (s && typeof s === 'object') s.active = (idx === activeStoryIdx);
+      });
+
+      let nav = document.getElementById('pakka-story-nav-row');
+      if (!nav) {
+        nav = document.createElement('div');
+        nav.id = 'pakka-story-nav-row';
+        nav.className = 'pakka-story-nav-row';
+        nav.innerHTML =
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-story-prev"><i class="fa-solid fa-chevron-left"></i> पिछली</button>' +
+          '<button type="button" class="pakka-story-nav-btn" id="pakka-story-next">अगली <i class="fa-solid fa-chevron-right"></i></button>' +
+          '<span id="pakka-story-counter" style="align-self:center; font-size:12px; color:#b8b8cc; margin-left:auto;"></span>';
+        host.appendChild(nav);
+      }
+
+      const counter = document.getElementById('pakka-story-counter');
+      if (counter) {
+        counter.textContent = (activeStoryIdx + 1) + ' / ' + stories.length;
+      }
+
+      const prevBtn = document.getElementById('pakka-story-prev');
+      const nextBtn = document.getElementById('pakka-story-next');
+
+      if (prevBtn) {
+        prevBtn.onclick = function () {
+          activeStoryIdx = activeStoryIdx > 0 ? activeStoryIdx - 1 : stories.length - 1;
+          saveSync();
+          refreshAllSync();
+        };
+      }
+
+      if (nextBtn) {
+        nextBtn.onclick = function () {
+          activeStoryIdx = activeStoryIdx < stories.length - 1 ? activeStoryIdx + 1 : 0;
+          saveSync();
+          refreshAllSync();
+        };
+      }
+    }
+
+    /* 3. प्रोफ़ाइल में कुल डेटा साइज़ (KB) दिखाना */
+    function renderStorageSizeBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let totalBytes = 0;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          const v = localStorage.getItem(k) || '';
+          totalBytes += (k.length + v.length) * 2;
+        }
+      } catch (e) {}
+
+      const kbVal = (totalBytes / 1024).toFixed(1);
+
+      let box = document.getElementById('pakka-storage-size-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'pakka-storage-size-box';
+        box.className = 'pakka-storage-badge';
+        profileBox.appendChild(box);
+      }
+
+      box.innerHTML =
+        '<span><i class="fa-solid fa-database"></i> सेव डेटा स्टोरेज</span>' +
+        '<strong style="color:#fff;">' + kbVal + ' KB</strong>';
+    }
+
+    function runRefreshStoryNavAndStorage() {
+      bindInstantRefreshButtons();
+      renderStoryPrevNextNav();
+      renderStorageSizeBox();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runRefreshStoryNavAndStorage();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runRefreshStoryNavAndStorage);
+    } else {
+      runRefreshStoryNavAndStorage();
+    }
+  })();
+</script>
 
 </body>
 </html>
