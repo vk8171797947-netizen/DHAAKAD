@@ -1044,7 +1044,7 @@ container.innerHTML = orderedReels.map((r) =>
     
       <div class="reel-item">
         ${r.type === 'video'
-          ? `<video src="${r.media}" style="filter:${r.filter || 'none'}" loop playsinline autoplay></video>`
+          ? `<video src="${r.media}" style="filter:${r.filter || 'none'}" loop playsinline autoplay muted></video>`
           : `<img src="${r.media}" style="filter:${r.filter || 'none'}" alt="Reel">`}
         <div class="reel-overlay">
           <div class="reel-details">
