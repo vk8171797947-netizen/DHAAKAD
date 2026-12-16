@@ -1093,16 +1093,6 @@ container.innerHTML = orderedReels.map((r) =>
     } else if (!isFollowing) {
       state.followedUsers = state.followedUsers.filter((u) => u !== userName);
     }
-
-    if (typeof saveState === 'function') {
-      saveState();
-    } else {
-      try {
-        localStorage.setItem('dhaakad_state', JSON.stringify(state));
-      } catch (e) {}
-    }
-  }
-}
 function shareReel(reelId, userName) {
   const shareText = `${userName} ki reel dekho - DHAKAD (ID: ${reelId})`;
   if (navigator.share) {
