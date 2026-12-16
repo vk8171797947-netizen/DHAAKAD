@@ -4345,6 +4345,357 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: मीडिया ज़ूम प्रीव्यू + फ़ीड टाइप फ़िल्टर + कैप्शन ड्राफ्ट ==================== -->
+<style>
+  #pakka-media-lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 14px;
+  }
+  #pakka-media-lightbox.open {
+    display: flex;
+  }
+  .pakka-lightbox-card {
+    width: 100%;
+    max-width: 480px;
+    background: #14141e;
+    border: 1px solid #2d2d40;
+    border-radius: 14px;
+    padding: 14px;
+    color: #fff;
+  }
+  .pakka-lightbox-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .pakka-lightbox-stage {
+    width: 100%;
+    max-height: 62vh;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b0b11;
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .pakka-lightbox-stage img,
+  .pakka-lightbox-stage video {
+    max-width: 100%;
+    max-height: 58vh;
+    border-radius: 8px;
+    transition: transform 0.18s ease;
+    transform-origin: center center;
+  }
+  .pakka-zoom-btn {
+    background: #232332;
+    color: #fff;
+    border: 1px solid #38384c;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pakka-type-filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .pakka-draft-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+</style>
+
+<script>
+  (function () {
+    const DRAFT_KEY = 'dhaakad_v1_caption_draft';
+    let feedMediaType = 'all'; // 'all' | 'image' | 'video'
+    let currentZoom = 1;
+
+    function notifyBox(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function ensureLightbox() {
+      if (document.getElementById('pakka-media-lightbox')) return;
+      const box = document.createElement('div');
+      box.id = 'pakka-media-lightbox';
+      box.innerHTML =
+        '<div class="pakka-lightbox-card" role="dialog" aria-modal="true">' +
+          '<div class="pakka-lightbox-top">' +
+            '<div style="display:flex; gap:6px; align-items:center;">' +
+              '<button type="button" class="pakka-zoom-btn" id="pakka-zoom-in">ज़ूम +</button>' +
+              '<button type="button" class="pakka-zoom-btn" id="pakka-zoom-out">ज़ूम -</button>' +
+              '<button type="button" class="pakka-zoom-btn" id="pakka-zoom-reset">रीसेट</button>' +
+            '</div>' +
+            '<button type="button" class="pakka-btn-cancel" id="pakka-lightbox-close">बंद करें</button>' +
+          '</div>' +
+          '<div class="pakka-lightbox-stage" id="pakka-lightbox-stage"></div>' +
+          '<div id="pakka-lightbox-cap" style="margin-top:8px; font-size:12px; color:#c8c8d8;"></div>' +
+        '</div>';
+      document.body.appendChild(box);
+
+      function applyZoom() {
+        const media = document.querySelector('#pakka-lightbox-stage img, #pakka-lightbox-stage video');
+        if (media && media.tagName === 'IMG') {
+          media.style.transform = 'scale(' + currentZoom + ')';
+        }
+      }
+
+      document.getElementById('pakka-zoom-in').onclick = function () {
+        currentZoom = Math.min(2.5, Number((currentZoom + 0.25).toFixed(2)));
+        applyZoom();
+      };
+      document.getElementById('pakka-zoom-out').onclick = function () {
+        currentZoom = Math.max(1, Number((currentZoom - 0.25).toFixed(2)));
+        applyZoom();
+      };
+      document.getElementById('pakka-zoom-reset').onclick = function () {
+        currentZoom = 1;
+        applyZoom();
+      };
+
+      function closeBox() {
+        const stage = document.getElementById('pakka-lightbox-stage');
+        if (stage) stage.innerHTML = '';
+        currentZoom = 1;
+        box.classList.remove('open');
+      }
+
+      document.getElementById('pakka-lightbox-close').onclick = closeBox;
+      box.onclick = function (e) {
+        if (e.target === box) closeBox();
+      };
+    }
+
+    function openMediaPreview(post) {
+      if (!post || !post.media) return;
+      ensureLightbox();
+      currentZoom = 1;
+      const box = document.getElementById('pakka-media-lightbox');
+      const stage = document.getElementById('pakka-lightbox-stage');
+      const cap = document.getElementById('pakka-lightbox-cap');
+
+      if (stage) {
+        if (post.type === 'video') {
+          stage.innerHTML = '<video src="' + post.media + '" controls autoplay playsinline></video>';
+        } else {
+          stage.innerHTML = '<img src="' + post.media + '" alt="preview" />';
+        }
+      }
+      if (cap) {
+        cap.textContent = (post.user ? post.user + ': ' : '') + (post.caption || '');
+      }
+      if (box) box.classList.add('open');
+    }
+
+    /* 1. फ़ोटो व रील का बड़ा प्रीव्यू बटन */
+    function bindMediaPreviewButtons() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post || !post.media) return;
+        const headRight = card.querySelector('.post-head-right') || card.querySelector('.post-head');
+        if (!headRight || headRight.querySelector('.pakka-preview-btn')) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pakka-copy-btn pakka-preview-btn';
+        btn.innerHTML = '<i class="fa-solid fa-expand"></i> बड़ा देखें';
+        btn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openMediaPreview(post);
+        };
+        headRight.insertBefore(btn, headRight.firstChild);
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      document.querySelectorAll('#reels-list .reel-card').forEach(function (card, idx) {
+        const reel = videoPosts[idx];
+        if (!reel || !reel.media) return;
+        const overlay = card.querySelector('.reel-overlay');
+        if (!overlay || overlay.querySelector('.pakka-reel-preview-btn')) return;
+
+        const rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = 'pakka-copy-btn pakka-reel-preview-btn';
+        rBtn.style.marginLeft = '8px';
+        rBtn.innerHTML = '<i class="fa-solid fa-expand"></i>';
+        rBtn.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openMediaPreview(reel);
+        };
+        overlay.appendChild(rBtn);
+      });
+    }
+
+    /* 2. फ़ीड में टाइप फ़िल्टर (सभी / फ़ोटो / रील्स) */
+    function applyFeedTypeFilter() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const feedSec = document.getElementById('tab-feed') || document.getElementById('feed-list')?.parentElement;
+      const feedList = document.getElementById('feed-list');
+      if (!feedSec || !feedList) return;
+
+      let row = document.getElementById('pakka-type-filter-row');
+      if (!row) {
+        row = document.createElement('div');
+        row.id = 'pakka-type-filter-row';
+        row.className = 'pakka-type-filter-row';
+        row.innerHTML =
+          '<button type="button" class="pakka-filter-pill active" data-ftype="all">सभी</button>' +
+          '<button type="button" class="pakka-filter-pill" data-ftype="image">केवल फ़ोटो</button>' +
+          '<button type="button" class="pakka-filter-pill" data-ftype="video">केवल रील्स</button>';
+
+        const folBar = document.getElementById('pakka-following-filter-bar');
+        if (folBar && folBar.parentElement === feedSec) {
+          feedSec.insertBefore(row, folBar.nextSibling);
+        } else {
+          feedSec.insertBefore(row, feedList);
+        }
+
+        row.querySelectorAll('.pakka-filter-pill').forEach(function (pill) {
+          pill.onclick = function () {
+            feedMediaType = pill.getAttribute('data-ftype') || 'all';
+            applyFeedTypeFilter();
+          };
+        });
+      }
+
+      row.querySelectorAll('.pakka-filter-pill').forEach(function (pill) {
+        pill.classList.toggle('active', pill.getAttribute('data-ftype') === feedMediaType);
+      });
+
+      const cards = feedList.querySelectorAll('.post-card');
+      cards.forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post) return;
+        const isVideo = post.type === 'video';
+        const matchesType =
+          feedMediaType === 'all' ||
+          (feedMediaType === 'video' && isVideo) ||
+          (feedMediaType === 'image' && !isVideo);
+
+        if (!matchesType) {
+          card.style.display = 'none';
+          card.dataset.hiddenByType = '1';
+        } else if (card.dataset.hiddenByType === '1') {
+          card.style.display = '';
+          card.dataset.hiddenByType = '0';
+        }
+      });
+    }
+
+    /* 3. कैप्शन ड्राफ्ट सेव व वापस लाने की सुविधा */
+    function bindCaptionDraftHelper() {
+      const capInput =
+        document.getElementById('post-caption') ||
+        document.getElementById('caption-input') ||
+        document.querySelector('#tab-create textarea, #create-post-modal textarea, .create-box textarea');
+
+      if (!capInput || document.getElementById('pakka-draft-bar')) return;
+
+      const bar = document.createElement('div');
+      bar.id = 'pakka-draft-bar';
+      bar.className = 'pakka-draft-bar';
+      bar.innerHTML =
+        '<span id="pakka-draft-status" style="color:#b8b8cc;">ड्राफ्ट तैयार है</span>' +
+        '<div style="display:flex; gap:6px;">' +
+          '<button type="button" class="pakka-zoom-btn" id="pakka-draft-apply">ड्राफ्ट लगाएं</button>' +
+          '<button type="button" class="pakka-zoom-btn" id="pakka-draft-clear">ड्राफ्ट साफ़</button>' +
+        '</div>';
+
+      capInput.parentElement.insertBefore(bar, capInput.nextSibling);
+
+      function updateDraftStatus() {
+        const st = document.getElementById('pakka-draft-status');
+        let savedDraft = '';
+        try { savedDraft = localStorage.getItem(DRAFT_KEY) || ''; } catch (e) {}
+        if (st) {
+          st.textContent = savedDraft.trim()
+            ? 'सेव ड्राफ्ट: "' + savedDraft.trim().slice(0, 28) + (savedDraft.trim().length > 28 ? '...' : '') + '"'
+            : 'कोई सेव ड्राफ्ट नहीं है';
+        }
+      }
+
+      capInput.addEventListener('input', function () {
+        try {
+          localStorage.setItem(DRAFT_KEY, capInput.value || '');
+        } catch (e) {}
+        updateDraftStatus();
+      });
+
+      document.getElementById('pakka-draft-apply').onclick = function () {
+        let savedDraft = '';
+        try { savedDraft = localStorage.getItem(DRAFT_KEY) || ''; } catch (e) {}
+        if (!savedDraft.trim()) {
+          notifyBox('लगाने के लिए कोई ड्राफ्ट सेव नहीं है।');
+          return;
+        }
+        capInput.value = savedDraft;
+        capInput.dispatchEvent(new Event('input', { bubbles: true }));
+        notifyBox('ड्राफ्ट कैप्शन लगा दिया गया है।');
+      };
+
+      document.getElementById('pakka-draft-clear').onclick = function () {
+        try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        updateDraftStatus();
+        notifyBox('ड्राफ्ट साफ़ कर दिया गया है।');
+      };
+
+      updateDraftStatus();
+    }
+
+    function runPreviewFilterAndDraft() {
+      bindMediaPreviewButtons();
+      applyFeedTypeFilter();
+      bindCaptionDraftHelper();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runPreviewFilterAndDraft();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runPreviewFilterAndDraft);
+    } else {
+      runPreviewFilterAndDraft();
+    }
+  })();
+</script>
 
 </body>
 </html>
