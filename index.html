@@ -6743,6 +6743,98 @@
     }
   })();
 </script>
+<!-- === पक्का कैमरा + सिंगल ऑडियो कंट्रोल (सबसे नीचे जोड़ें) === -->
+<div id="dh-cam-bar" style="position:fixed;bottom:72px;right:14px;z-index:9999;">
+  <button type="button" onclick="openDirectVideoCam()" style="background:#e11d48;color:#fff;border:none;padding:11px 15px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,0.45);cursor:pointer;">
+    🎥 वीडियो बनाएँ
+  </button>
+  <input id="dh-direct-cam-input" type="file" accept="video/*" capture="environment" style="display:none;" onchange="handleDirectCamVideo(event)" />
+</div>
+
+<div id="dh-cam-preview-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10000;padding:16px;align-items:center;justify-content:center;">
+  <div style="background:#181c2b;border:1px solid #333b58;border-radius:14px;padding:14px;width:100%;max-width:420px;color:#fff;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong>🎥 रिकॉर्ड की गई वीडियो</strong>
+      <button type="button" onclick="closeDirectCamModal()" style="background:#2d354d;color:#fff;border:none;border-radius:8px;padding:5px 10px;cursor:pointer;">बंद करें</button>
+    </div>
+    <video id="dh-cam-preview-video" controls playsinline style="width:100%;max-height:300px;border-radius:10px;background:#000;"></video>
+    <p style="font-size:13px;color:#cbd5e1;margin:8px 0 0;">वीडियो तैयार है। नीचे से अपने फ़ोन में सेव या शेयर कर सकते हैं।</p>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <a id="dh-cam-download-link" download="dhaakad-video.mp4" style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;padding:9px;border-radius:9px;font-weight:700;font-size:14px;">फ़ोन में सेव करें</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 1. डबल गाना / डबल वीडियो बजने से रोकने वाला पक्का सिस्टम
+  function dhStopAllMediaExcept(activeEl) {
+    document.querySelectorAll("audio, video").forEach(function (el) {
+      if (el !== activeEl) {
+        try {
+          el.pause();
+        } catch (e) {}
+      }
+    });
+  }
+
+  // कोई भी गाना या वीडियो चलना शुरू हो, तो बाकी सब तुरंत रुक जाएँ
+  document.addEventListener("play", function (e) {
+    if (e.target && (e.target.tagName === "AUDIO" || e.target.tagName === "VIDEO")) {
+      dhStopAllMediaExcept(e.target);
+    }
+  }, true);
+
+  // टैब या बटन बदलने पर (होम <-> रील्स) सभी पुराने ऑडियो/वीडियो रुक जाएँ
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button, [role='tab'], .tab, .nav-btn");
+    if (btn && !btn.closest("#dh-cam-bar") && !btn.closest("#dh-cam-preview-modal")) {
+      setTimeout(function () {
+        var playingVideos = Array.from(document.querySelectorAll("video")).filter(function (v) {
+          return !v.paused && v.offsetParent !== null;
+        });
+        if (playingVideos.length > 0) {
+          dhStopAllMediaExcept(playingVideos[0]);
+        } else {
+          dhStopAllMediaExcept(null);
+        }
+      }, 120);
+    }
+  }, true);
+
+  // 2. सीधा फ़ोन कैमरा खोलने वाला सिस्टम
+  function openDirectVideoCam() {
+    dhStopAllMediaExcept(null);
+    var inp = document.getElementById("dh-direct-cam-input");
+    if (inp) {
+      inp.value = "";
+      inp.click();
+    }
+  }
+
+  function handleDirectCamVideo(event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    dhStopAllMediaExcept(null);
+    var url = URL.createObjectURL(file);
+    var vid = document.getElementById("dh-cam-preview-video");
+    var dl = document.getElementById("dh-cam-download-link");
+    var modal = document.getElementById("dh-cam-preview-modal");
+    vid.src = url;
+    dl.href = url;
+    modal.style.display = "flex";
+    vid.play().catch(function () {});
+  }
+
+  function closeDirectCamModal() {
+    var vid = document.getElementById("dh-cam-preview-video");
+    var modal = document.getElementById("dh-cam-preview-modal");
+    if (vid) {
+      vid.pause();
+      vid.removeAttribute("src");
+    }
+    if (modal) modal.style.display = "none";
+  }
+</script>
 
 </body>
 </html>
