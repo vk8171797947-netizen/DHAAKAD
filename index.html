@@ -3218,6 +3218,311 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: बैकअप रिस्टोर (Import) + कैप्शन एडिट ==================== -->
+<style>
+  .pakka-edit-cap-btn {
+    background: #232332;
+    color: #e4e4f0;
+    border: 1px solid #38384c;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pakka-cap-editor {
+    margin-top: 8px;
+    background: #101017;
+    border: 1px solid #2b2b3d;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .pakka-cap-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  .pakka-restore-panel {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #262636;
+  }
+</style>
+
+<script>
+  (function () {
+    const editingCaptionIds = {};
+
+    function showNotice(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function saveAppState() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshAllSections() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      applyRestoreAndCaptionEdit();
+    }
+
+    function applyImportedStateObject(parsed) {
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.posts)) {
+        showNotice('यह बैकअप डेटा सही फ़ॉर्मेट में नहीं है।');
+        return false;
+      }
+
+      if (!window.state) window.state = {};
+      state.currentUser = typeof parsed.currentUser === 'string' && parsed.currentUser.trim()
+        ? parsed.currentUser.trim()
+        : (state.currentUser || 'धाकड़ यूज़र');
+      state.bio = typeof parsed.bio === 'string' ? parsed.bio : (state.bio || '');
+      state.avatar = typeof parsed.avatar === 'string' ? parsed.avatar : (state.avatar || '');
+      state.posts = parsed.posts;
+      state.stories = Array.isArray(parsed.stories) ? parsed.stories : [];
+      state.savedIds = Array.isArray(parsed.savedIds) ? parsed.savedIds : [];
+      state.followedUsers = Array.isArray(parsed.followedUsers) ? parsed.followedUsers : [];
+
+      saveAppState();
+      refreshAllSections();
+      showNotice('बैकअप डेटा सफलतापूर्वक रिस्टोर हो गया है!');
+      return true;
+    }
+
+    /* 1. बैकअप JSON रिस्टोर */
+    function bindRestoreControls() {
+      const backupBox = document.getElementById('pakka-backup-box');
+      if (!backupBox || document.getElementById('pakka-restore-panel')) return;
+
+      const panel = document.createElement('div');
+      panel.id = 'pakka-restore-panel';
+      panel.className = 'pakka-restore-panel';
+      panel.innerHTML =
+        '<div style="font-size:12px; color:#c8c8d8; margin-bottom:6px; font-weight:600;">बैकअप फ़ाइल या JSON पेस्ट करके रिस्टोर करें:</div>' +
+        '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">' +
+          '<label class="pakka-btn-soft" style="cursor:pointer;">' +
+            '<i class="fa-solid fa-file-import"></i> फ़ाइल चुनें (.json)' +
+            '<input type="file" id="pakka-restore-file" accept=".json,application/json" style="display:none;" />' +
+          '</label>' +
+          '<button type="button" class="pakka-btn-soft" id="pakka-restore-text-btn">' +
+            '<i class="fa-solid fa-upload"></i> पेस्ट किया डेटा लोड करें' +
+          '</button>' +
+        '</div>' +
+        '<textarea id="pakka-restore-textarea" class="textarea-field" rows="2" style="margin-bottom:0; font-size:12px;" placeholder="यहाँ JSON बैकअप पेस्ट करें (वैकल्पिक)..."></textarea>';
+
+      backupBox.appendChild(panel);
+
+      const fileInput = document.getElementById('pakka-restore-file');
+      if (fileInput) {
+        fileInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (evt) {
+            try {
+              const obj = JSON.parse(String(evt.target.result || ''));
+              applyImportedStateObject(obj);
+            } catch (err) {
+              showNotice('JSON फ़ाइल पढ़ी नहीं जा सकी।');
+            }
+            fileInput.value = '';
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      const textBtn = document.getElementById('pakka-restore-text-btn');
+      if (textBtn) {
+        textBtn.addEventListener('click', function () {
+          const ta = document.getElementById('pakka-restore-textarea');
+          const raw = (ta && ta.value ? ta.value : '').trim();
+          if (!raw) {
+            showNotice('पहले JSON डेटा पेस्ट करें या फ़ाइल चुनें।');
+            return;
+          }
+          try {
+            const obj = JSON.parse(raw);
+            if (applyImportedStateObject(obj) && ta) {
+              ta.value = '';
+            }
+          } catch (err) {
+            showNotice('गलत JSON डेटा है, कृपया सही बैकअप पेस्ट करें।');
+          }
+        });
+      }
+    }
+
+    /* 2. अपनी पोस्ट और रील का कैप्शन एडिट */
+    function bindCaptionEditors() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      const feedCards = document.querySelectorAll('#feed-list .post-card');
+      feedCards.forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post || post.user !== state.currentUser) return;
+
+        const pId = String(post.id);
+        const headRight = card.querySelector('.post-head-right') || card.querySelector('.post-head');
+        if (!headRight) return;
+
+        let editBtn = headRight.querySelector('.pakka-edit-cap-btn');
+        if (!editBtn) {
+          editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'pakka-edit-cap-btn';
+          editBtn.innerHTML = '<i class="fa-solid fa-pen"></i> कैप्शन';
+          const delBtn = headRight.querySelector('.delete-btn');
+          if (delBtn) {
+            headRight.insertBefore(editBtn, delBtn);
+          } else {
+            headRight.appendChild(editBtn);
+          }
+        }
+
+        editBtn.onclick = function () {
+          editingCaptionIds[pId] = !editingCaptionIds[pId];
+          refreshAllSections();
+        };
+
+        const oldEditor = card.querySelector('.pakka-cap-editor');
+        if (oldEditor) oldEditor.remove();
+
+        if (editingCaptionIds[pId]) {
+          const editor = document.createElement('div');
+          editor.className = 'pakka-cap-editor';
+          editor.innerHTML =
+            '<textarea class="textarea-field pakka-cap-input" rows="2" style="margin-bottom:0; font-size:13px;"></textarea>' +
+            '<div class="pakka-cap-actions">' +
+              '<button type="button" class="pakka-btn-cancel pakka-cap-cancel">रद्द करें</button>' +
+              '<button type="button" class="small-btn pakka-cap-save">सेव करें</button>' +
+            '</div>';
+
+          const actionsEl = card.querySelector('.post-actions');
+          if (actionsEl) {
+            card.insertBefore(editor, actionsEl);
+          } else {
+            card.appendChild(editor);
+          }
+
+          const ta = editor.querySelector('.pakka-cap-input');
+          if (ta) ta.value = post.caption || '';
+
+          editor.querySelector('.pakka-cap-cancel').onclick = function () {
+            editingCaptionIds[pId] = false;
+            refreshAllSections();
+          };
+
+          editor.querySelector('.pakka-cap-save').onclick = function () {
+            const nextCap = (ta ? ta.value : '').trim();
+            post.caption = nextCap;
+            editingCaptionIds[pId] = false;
+            saveAppState();
+            refreshAllSections();
+            showNotice('कैप्शन अपडेट हो गया है।');
+          };
+        }
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      const reelCards = document.querySelectorAll('#reels-list .reel-card');
+      reelCards.forEach(function (card, idx) {
+        const reel = videoPosts[idx];
+        if (!reel || reel.user !== state.currentUser) return;
+
+        const rId = String(reel.id);
+        const overlay = card.querySelector('.reel-overlay');
+        if (!overlay) return;
+
+        let rEditBtn = overlay.querySelector('.pakka-reel-cap-btn');
+        if (!rEditBtn) {
+          rEditBtn = document.createElement('button');
+          rEditBtn.type = 'button';
+          rEditBtn.className = 'pakka-edit-cap-btn pakka-reel-cap-btn';
+          rEditBtn.style.marginLeft = '8px';
+          rEditBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+          overlay.appendChild(rEditBtn);
+        }
+
+        rEditBtn.onclick = function () {
+          editingCaptionIds[rId] = !editingCaptionIds[rId];
+          refreshAllSections();
+        };
+
+        const oldREditor = card.querySelector('.pakka-reel-cap-editor');
+        if (oldREditor) oldREditor.remove();
+
+        if (editingCaptionIds[rId]) {
+          const rEditor = document.createElement('div');
+          rEditor.className = 'pakka-cap-editor pakka-reel-cap-editor';
+          rEditor.innerHTML =
+            '<input type="text" class="input-field pakka-reel-cap-input" style="margin-bottom:0; padding:8px 10px; font-size:13px;" placeholder="नया रील कैप्शन लिखें..." />' +
+            '<div class="pakka-cap-actions">' +
+              '<button type="button" class="pakka-btn-cancel pakka-rcap-cancel">रद्द करें</button>' +
+              '<button type="button" class="small-btn pakka-rcap-save">सेव करें</button>' +
+            '</div>';
+
+          card.appendChild(rEditor);
+
+          const inp = rEditor.querySelector('.pakka-reel-cap-input');
+          if (inp) inp.value = reel.caption || '';
+
+          rEditor.querySelector('.pakka-rcap-cancel').onclick = function () {
+            editingCaptionIds[rId] = false;
+            refreshAllSections();
+          };
+
+          rEditor.querySelector('.pakka-rcap-save').onclick = function () {
+            reel.caption = (inp ? inp.value : '').trim();
+            editingCaptionIds[rId] = false;
+            saveAppState();
+            refreshAllSections();
+            showNotice('रील कैप्शन अपडेट हो गया है।');
+          };
+        }
+      });
+    }
+
+    function applyRestoreAndCaptionEdit() {
+      bindRestoreControls();
+      bindCaptionEditors();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          applyRestoreAndCaptionEdit();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyRestoreAndCaptionEdit);
+    } else {
+      applyRestoreAndCaptionEdit();
+    }
+  })();
+</script>
 
 </body>
 </html>
