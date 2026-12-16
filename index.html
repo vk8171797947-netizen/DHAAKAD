@@ -1346,6 +1346,30 @@
   };
   new MutationObserver(fixViewer).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
+  (function() {
+  setInterval(() => {
+    document.querySelectorAll('*').forEach(el => {
+      if (el.children.length === 0 && el.textContent && el.textContent.includes('फ़ोटो लोड नहीं हो सकी')) {
+        let vidSrc = '';
+        for (let i = 0; i < localStorage.length; i++) {
+          const raw = localStorage.getItem(localStorage.key(i)) || '';
+          const m = raw.match(/data:video\/[^"'\s\\]+/);
+          if (m) { vidSrc = m[0]; break; }
+        }
+        if (!vidSrc) return;
+        const v = document.createElement('video');
+        v.src = vidSrc;
+        v.autoplay = true;
+        v.loop = true;
+        v.muted = true;
+        v.controls = true;
+        v.playsInline = true;
+        v.style.cssText = 'width:100%;max-height:55vh;border-radius:12px;margin-top:8px;background:#000;object-fit:contain;';
+        el.replaceWith(v);
+      }
+    });
+  }, 500);
+})();
   </script>
 <!-- ==================== हिस्सा 1: पोस्ट और स्टोरी डिलीट फीचर ==================== -->
 <style>
