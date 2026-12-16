@@ -1065,15 +1065,35 @@
       </div>
     `).join('');
   }
-  function toggleFollow(btn) {
-  if (btn.innerText.trim() === "Follow") {
+  function toggleFollow(btn, userName) {
+  const isFollowing = btn.innerText.trim() === "Follow";
+  if (isFollowing) {
     btn.innerText = "Following";
     btn.classList.add("following");
   } else {
     btn.innerText = "Follow";
     btn.classList.remove("following");
   }
+
+  if (typeof state !== 'undefined' && userName) {
+    if (!Array.isArray(state.followedUsers)) {
+      state.followedUsers = [];
+    }
+    if (isFollowing && !state.followedUsers.includes(userName)) {
+      state.followedUsers.push(userName);
+    } else if (!isFollowing) {
+      state.followedUsers = state.followedUsers.filter((u) => u !== userName);
+    }
+
+    if (typeof saveState === 'function') {
+      saveState();
+    } else {
+      try {
+        localStorage.setItem('dhaakad_state', JSON.stringify(state));
+      } catch (e) {}
+    }
   }
+}
 function shareReel(reelId, userName) {
   const shareText = `${userName} ki reel dekho - DHAKAD (ID: ${reelId})`;
   if (navigator.share) {
