@@ -1108,30 +1108,7 @@ function shareReel(reelId, userName) {
 
   if (typeof state !== 'undefined' && Array.isArray(state.reels)) {
     const reel = state.reels.find((item) => String(item.id) === String(reelId));
-    if (reel) { function toggleSaveReel(reelId, btn) {
-  const icon = btn.querySelector('i');
-  const isSaved = btn.classList.toggle('saved');
-
-  if (icon) {
-    if (isSaved) {
-      icon.classList.remove('fa-regular');
-      icon.classList.add('fa-solid');
-    } else {
-      icon.classList.remove('fa-solid');
-      icon.classList.add('fa-regular');
-    }
-  }
-
-  if (typeof state !== 'undefined' && Array.isArray(state.reels)) {
-    const reel = state.reels.find((item) => String(item.id) === String(reelId));
-    if (reel) {
-      reel.saved = isSaved;
-      if (typeof saveState === 'function') {
-        saveState();
-      }
-    }
-  }
-}
+    if (reel) { 
       reel.saved = isSaved;
     }
     if (typeof saveState === 'function') {
