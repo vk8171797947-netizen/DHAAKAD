@@ -1032,7 +1032,16 @@
   function renderReels() {
     const container = document.getElementById('reels-screen');
     const reels = state.posts.filter(p => p.isReel || p.type === 'video');
-    container.innerHTML = reels.map(r => `
+   const followedList = (typeof state !== 'undefined' && Array.isArray(state.followedUsers)) ? state.followedUsers : [];
+const orderedReels = Array.isArray(reels)
+  ? [...reels].sort((a, b) => {
+      const aFollow = followedList.includes(a.user) ? 0 : 1;
+      const bFollow = followedList.includes(b.user) ? 0 : 1;
+      return aFollow - bFollow;
+    })
+  : [];
+container.innerHTML = orderedReels.map((r) => 
+    
       <div class="reel-item">
         ${r.type === 'video'
           ? `<video src="${r.media}" style="filter:${r.filter || 'none'}" loop playsinline autoplay></video>`
