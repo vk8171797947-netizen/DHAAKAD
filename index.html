@@ -2932,6 +2932,292 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: सर्च बार + प्रोफ़ाइल डेटा बैकअप/रीसेट ==================== -->
+<style>
+  .pakka-search-wrap {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .pakka-search-input {
+    flex: 1;
+    margin-bottom: 0 !important;
+    padding: 9px 12px !important;
+    font-size: 13px;
+  }
+  .pakka-search-clear {
+    background: #252534;
+    color: #e4e4f0;
+    border: 1px solid #3a3a4e;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pakka-backup-box {
+    margin-top: 14px;
+    padding: 12px;
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 12px;
+  }
+  .pakka-backup-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .pakka-backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pakka-btn-soft {
+    background: #232332;
+    color: #fff;
+    border: 1px solid #38384c;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pakka-btn-reset {
+    background: rgba(255, 59, 92, 0.16);
+    color: #ff6b81;
+    border: 1px solid rgba(255, 59, 92, 0.45);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+
+<script>
+  (function () {
+    let searchQueryText = '';
+
+    function toast(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function askConfirm(title, message, onYes) {
+      if (typeof window.openCustomConfirm === 'function') {
+        window.openCustomConfirm(title, message, onYes);
+        return;
+      }
+      const backdrop = document.getElementById('pakka-custom-confirm-backdrop');
+      const titleEl = document.getElementById('pakka-custom-confirm-title');
+      const msgEl = document.getElementById('pakka-custom-confirm-msg');
+      const yesBtn = document.getElementById('pakka-confirm-yes');
+      const noBtn = document.getElementById('pakka-confirm-no');
+
+      if (backdrop && titleEl && msgEl && yesBtn && noBtn) {
+        titleEl.textContent = title || 'पुष्टि करें';
+        msgEl.textContent = message || 'क्या आप वाकई आगे बढ़ना चाहते हैं?';
+        backdrop.classList.add('show');
+
+        const cleanup = function () {
+          backdrop.classList.remove('show');
+          yesBtn.onclick = null;
+          noBtn.onclick = null;
+        };
+
+        noBtn.onclick = cleanup;
+        yesBtn.onclick = function () {
+          cleanup();
+          if (typeof onYes === 'function') onYes();
+        };
+        return;
+      }
+
+      if (confirm(message || title)) {
+        if (typeof onYes === 'function') onYes();
+      }
+    }
+
+    function matchesSearch(post, q) {
+      if (!q) return true;
+      const needle = q.toLowerCase();
+      const u = String((post && post.user) || '').toLowerCase();
+      const c = String((post && post.caption) || '').toLowerCase();
+      return u.includes(needle) || c.includes(needle);
+    }
+
+    /* 1. सर्च और फ़िल्टर */
+    function filterVisibleLists() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const q = searchQueryText.trim();
+
+      const feedCards = document.querySelectorAll('#feed-list .post-card');
+      feedCards.forEach(function (card, idx) {
+        const p = state.posts[idx];
+        if (!p) return;
+        card.style.display = matchesSearch(p, q) ? '' : 'none';
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      const reelCards = document.querySelectorAll('#reels-list .reel-card');
+      reelCards.forEach(function (card, idx) {
+        const r = videoPosts[idx];
+        if (!r) return;
+        card.style.display = matchesSearch(r, q) ? '' : 'none';
+      });
+
+      const exploreItems = document.querySelectorAll('#explore-grid > *');
+      exploreItems.forEach(function (el, idx) {
+        const p = state.posts[idx];
+        if (!p) return;
+        el.style.display = matchesSearch(p, q) ? '' : 'none';
+      });
+    }
+
+    function ensureSearchBar() {
+      const feedSec = document.getElementById('tab-feed') || document.getElementById('feed-list')?.parentElement;
+      const feedList = document.getElementById('feed-list');
+      if (!feedSec || !feedList) return;
+
+      let wrap = document.getElementById('pakka-search-bar');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'pakka-search-bar';
+        wrap.className = 'pakka-search-wrap';
+        wrap.innerHTML =
+          '<input type="search" id="pakka-search-input" class="input-field pakka-search-input" placeholder="यूज़र या कैप्शन से खोजें..." />' +
+          '<button type="button" id="pakka-search-clear" class="pakka-search-clear">साफ़ करें</button>';
+
+        feedSec.insertBefore(wrap, feedList);
+
+        const inp = document.getElementById('pakka-search-input');
+        const clr = document.getElementById('pakka-search-clear');
+
+        inp.addEventListener('input', function () {
+          searchQueryText = inp.value || '';
+          filterVisibleLists();
+        });
+
+        clr.addEventListener('click', function () {
+          inp.value = '';
+          searchQueryText = '';
+          filterVisibleLists();
+        });
+      } else {
+        const inp = document.getElementById('pakka-search-input');
+        if (inp && inp.value !== searchQueryText) {
+          inp.value = searchQueryText;
+        }
+      }
+
+      filterVisibleLists();
+    }
+
+    /* 2. प्रोफ़ाइल डेटा बैकअप और रीसेट */
+    function downloadJsonBackup() {
+      if (!window.state) return;
+      try {
+        const raw = JSON.stringify(state, null, 2);
+        const blob = new Blob([raw], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dhaakad-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        toast('बैकअप फ़ाइल डाउनलोड हो गई है।');
+      } catch (e) {
+        toast('बैकअप बनाने में समस्या आई।');
+      }
+    }
+
+    function copyJsonBackup() {
+      if (!window.state) return;
+      const raw = JSON.stringify(state);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(raw).then(
+          function () { toast('बैकअप डेटा कॉपी हो गया है।'); },
+          function () { toast('कॉपी नहीं हो सका, डाउनलोड का उपयोग करें।'); }
+        );
+      } else {
+        toast('इस ब्राउज़र में कॉपी उपलब्ध नहीं है, डाउनलोड दबाएं।');
+      }
+    }
+
+    function resetAppData() {
+      askConfirm(
+        'डेटा रीसेट करें',
+        'क्या आप वाकई अपना सेव किया हुआ सारा लोकल डेटा रीसेट करना चाहते हैं?',
+        function () {
+          try {
+            localStorage.removeItem('dhaakad_v1_state');
+          } catch (e) {}
+          toast('डेटा रीसेट हो रहा है...');
+          setTimeout(function () {
+            location.reload();
+          }, 300);
+        }
+      );
+    }
+
+    function ensureProfileBackupBox() {
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox || document.getElementById('pakka-backup-box')) return;
+
+      const box = document.createElement('div');
+      box.id = 'pakka-backup-box';
+      box.className = 'pakka-backup-box';
+      box.innerHTML =
+        '<div class="pakka-backup-title"><i class="fa-solid fa-database"></i> डेटा बैकअप और रीसेट</div>' +
+        '<div class="pakka-backup-actions">' +
+          '<button type="button" class="pakka-btn-soft" id="pakka-dl-backup"><i class="fa-solid fa-download"></i> बैकअप डाउनलोड</button>' +
+          '<button type="button" class="pakka-btn-soft" id="pakka-cp-backup"><i class="fa-regular fa-copy"></i> बैकअप कॉपी</button>' +
+          '<button type="button" class="pakka-btn-reset" id="pakka-reset-data"><i class="fa-solid fa-rotate-left"></i> डेटा रीसेट</button>' +
+        '</div>';
+
+      profileBox.appendChild(box);
+
+      document.getElementById('pakka-dl-backup').onclick = downloadJsonBackup;
+      document.getElementById('pakka-cp-backup').onclick = copyJsonBackup;
+      document.getElementById('pakka-reset-data').onclick = resetAppData;
+    }
+
+    function applySearchAndBackup() {
+      ensureSearchBar();
+      ensureProfileBackupBox();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          applySearchAndBackup();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applySearchAndBackup);
+    } else {
+      applySearchAndBackup();
+    }
+  })();
+</script>
 
 </body>
 </html>
