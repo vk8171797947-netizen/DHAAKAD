@@ -3844,6 +3844,239 @@
     }
   })();
 </script>
+<!-- ==================== पक्का अपडेट: कमेंट डिलीट + लाइव गिनती + प्रोफ़ाइल स्टैट्स ==================== -->
+<style>
+  .pakka-cmt-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .pakka-cmt-del-btn {
+    background: transparent;
+    color: #ff6b81;
+    border: 1px solid rgba(255, 107, 129, 0.35);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .pakka-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .pakka-stat-card {
+    background: #14141e;
+    border: 1px solid #282838;
+    border-radius: 10px;
+    padding: 9px 6px;
+    text-align: center;
+  }
+  .pakka-stat-num {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .pakka-stat-label {
+    font-size: 11px;
+    color: #a6a6bc;
+    margin-top: 2px;
+  }
+</style>
+
+<script>
+  (function () {
+    function escSafe(str) {
+      if (typeof escapeHtml === 'function') return escapeHtml(str);
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showPakkaMsg(msg) {
+      if (typeof showToast === 'function') {
+        showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function savePakkaState() {
+      if (typeof saveState === 'function') {
+        saveState();
+      } else if (window.state) {
+        try {
+          localStorage.setItem('dhaakad_v1_state', JSON.stringify(window.state));
+        } catch (e) {}
+      }
+    }
+
+    function refreshPakkaAll() {
+      if (typeof renderStories === 'function') renderStories();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderExplore === 'function') renderExplore();
+      if (typeof renderReels === 'function') renderReels();
+      if (typeof renderProfile === 'function') renderProfile();
+      runStatsCountsAndCommentDelete();
+    }
+
+    function getLikeCount(item) {
+      if (!item) return 0;
+      if (typeof item.likes === 'number' && !isNaN(item.likes)) return Math.max(0, item.likes);
+      if (Array.isArray(item.likedBy)) return item.likedBy.length;
+      return 0;
+    }
+
+    /* 1. पोस्ट व रील में कमेंट डिलीट और लाइव लाइक/कमेंट गिनती */
+    function bindCommentDeleteAndLiveCounts() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+
+      document.querySelectorAll('#feed-list .post-card').forEach(function (card, idx) {
+        const post = state.posts[idx];
+        if (!post) return;
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+
+        const likeSpan = card.querySelector('.like-btn span, .like-count');
+        if (likeSpan) likeSpan.textContent = String(getLikeCount(post));
+
+        const cmtCountSpan = card.querySelector('.comment-btn span, .comment-count');
+        if (cmtCountSpan) cmtCountSpan.textContent = String(comments.length);
+
+        const cmtList = card.querySelector('.comment-list');
+        if (cmtList) {
+          if (comments.length === 0) {
+            cmtList.innerHTML = '<div style="color:#777; font-size:12px;">अभी कोई कमेंट नहीं है।</div>';
+          } else {
+            cmtList.innerHTML = comments.map(function (c, cIdx) {
+              return (
+                '<div class="comment-item pakka-cmt-row">' +
+                  '<div><strong>' + escSafe(c.user) + ':</strong> ' + escSafe(c.text) + '</div>' +
+                  '<button type="button" class="pakka-cmt-del-btn" data-cidx="' + cIdx + '" title="कमेंट हटाएं">' +
+                    '<i class="fa-solid fa-xmark"></i>' +
+                  '</button>' +
+                '</div>'
+              );
+            }).join('');
+
+            cmtList.querySelectorAll('.pakka-cmt-del-btn').forEach(function (btn) {
+              btn.onclick = function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const cIdx = Number(btn.getAttribute('data-cidx'));
+                if (!isNaN(cIdx) && Array.isArray(post.comments) && post.comments[cIdx]) {
+                  post.comments.splice(cIdx, 1);
+                  savePakkaState();
+                  refreshPakkaAll();
+                  showPakkaMsg('कमेंट हटा दिया गया है।');
+                }
+              };
+            });
+          }
+        }
+      });
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      document.querySelectorAll('#reels-list .reel-card').forEach(function (card, idx) {
+        const reel = videoPosts[idx];
+        if (!reel) return;
+        const comments = Array.isArray(reel.comments) ? reel.comments : [];
+
+        const rLikeSpan = card.querySelector('.reel-overlay .act-btn span, .reel-like-count');
+        if (rLikeSpan) rLikeSpan.textContent = String(getLikeCount(reel));
+
+        const rCmtSpan = card.querySelector('.reel-cmt-toggle-btn span');
+        if (rCmtSpan) rCmtSpan.textContent = String(comments.length);
+
+        const rCmtList = card.querySelector('.pakka-reel-cmt-box .comment-list');
+        if (rCmtList) {
+          if (comments.length === 0) {
+            rCmtList.innerHTML = '<div style="color:#777; font-size:12px;">इस रील पर अभी कोई कमेंट नहीं है। पहला कमेंट लिखें!</div>';
+          } else {
+            rCmtList.innerHTML = comments.map(function (c, cIdx) {
+              return (
+                '<div class="comment-item pakka-cmt-row">' +
+                  '<div><strong>' + escSafe(c.user) + ':</strong> ' + escSafe(c.text) + '</div>' +
+                  '<button type="button" class="pakka-cmt-del-btn" data-rcidx="' + cIdx + '" title="कमेंट हटाएं">' +
+                    '<i class="fa-solid fa-xmark"></i>' +
+                  '</button>' +
+                '</div>'
+              );
+            }).join('');
+
+            rCmtList.querySelectorAll('.pakka-cmt-del-btn').forEach(function (btn) {
+              btn.onclick = function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const cIdx = Number(btn.getAttribute('data-rcidx'));
+                if (!isNaN(cIdx) && Array.isArray(reel.comments) && reel.comments[cIdx]) {
+                  reel.comments.splice(cIdx, 1);
+                  savePakkaState();
+                  refreshPakkaAll();
+                  showPakkaMsg('रील कमेंट हटा दिया गया है।');
+                }
+              };
+            });
+          }
+        }
+      });
+    }
+
+    /* 2. प्रोफ़ाइल में कुल पोस्ट, रील, सेव और फ़ॉलोइंग की गिनती */
+    function renderProfileStats() {
+      if (!window.state) return;
+      const profileBox = document.getElementById('profile-box');
+      if (!profileBox) return;
+
+      let grid = document.getElementById('pakka-profile-stats');
+      if (!grid) {
+        grid = document.createElement('div');
+        grid.id = 'pakka-profile-stats';
+        grid.className = 'pakka-stats-grid';
+        profileBox.insertBefore(grid, profileBox.firstChild);
+      }
+
+      const posts = Array.isArray(state.posts) ? state.posts : [];
+      const myPosts = posts.filter(function (p) { return p.user === state.currentUser && p.type !== 'video'; }).length;
+      const myReels = posts.filter(function (p) { return p.user === state.currentUser && p.type === 'video'; }).length;
+      const savedCount = Array.isArray(state.savedIds) ? state.savedIds.length : 0;
+      const followingCount = Array.isArray(state.followedUsers) ? state.followedUsers.length : 0;
+
+      grid.innerHTML =
+        '<div class="pakka-stat-card"><div class="pakka-stat-num">' + myPosts + '</div><div class="pakka-stat-label">पोस्ट</div></div>' +
+        '<div class="pakka-stat-card"><div class="pakka-stat-num">' + myReels + '</div><div class="pakka-stat-label">रील्स</div></div>' +
+        '<div class="pakka-stat-card"><div class="pakka-stat-num">' + savedCount + '</div><div class="pakka-stat-label">सेव</div></div>' +
+        '<div class="pakka-stat-card"><div class="pakka-stat-num">' + followingCount + '</div><div class="pakka-stat-label">फ़ॉलोइंग</div></div>';
+    }
+
+    function runStatsCountsAndCommentDelete() {
+      bindCommentDeleteAndLiveCounts();
+      renderProfileStats();
+    }
+
+    ['renderFeed', 'renderStories', 'renderReels', 'renderProfile', 'renderExplore'].forEach(function (fnName) {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function () {
+          const res = orig.apply(this, arguments);
+          runStatsCountsAndCommentDelete();
+          return res;
+        };
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runStatsCountsAndCommentDelete);
+    } else {
+      runStatsCountsAndCommentDelete();
+    }
+  })();
+</script>
 
 </body>
 </html>
