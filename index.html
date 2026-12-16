@@ -1514,6 +1514,172 @@
     });
   })();
 </script>
+<!-- ==================== हिस्सा 3: रील्स टैब में कमेंट, सेव और डिलीट ==================== -->
+<style>
+  .reel-extra-bar {
+    padding: 8px 14px 10px;
+    background: #16161f;
+    border-top: 1px solid #242432;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .reel-extra-left {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+</style>
+
+<script>
+  (function () {
+    function safeText(t) {
+      return typeof escapeHtml === 'function'
+        ? escapeHtml(t)
+        : String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function enhanceReelsTab() {
+      if (!window.state || !Array.isArray(state.posts)) return;
+      const container = document.getElementById('reels-list');
+      if (!container) return;
+
+      const videoPosts = state.posts.filter(function (p) { return p.type === 'video'; });
+      const cards = container.querySelectorAll('.reel-card');
+
+      cards.forEach(function (card, index) {
+        const reel = videoPosts[index];
+        if (!reel) return;
+
+        const reelIdStr = String(reel.id);
+        const comments = Array.isArray(reel.comments) ? reel.comments : [];
+        const isSaved = Array.isArray(state.savedIds) && state.savedIds.includes(reelIdStr);
+        const isOwner = reel.user === state.currentUser;
+
+        // 1. अपनी रील हो तो डिलीट बटन जोड़ें
+        const overlay = card.querySelector('.reel-overlay');
+        if (overlay && isOwner && !overlay.querySelector('.reel-del-btn')) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'delete-btn reel-del-btn';
+          delBtn.title = 'रील डिलीट करें';
+          delBtn.style.marginLeft = '8px';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.onclick = function () {
+            const pIdx = state.posts.findIndex(function (p) { return String(p.id) === reelIdStr; });
+            if (pIdx === -1) return;
+            state.posts.splice(pIdx, 1);
+            if (Array.isArray(state.savedIds)) {
+              state.savedIds = state.savedIds.filter(function (id) { return String(id) !== reelIdStr; });
+            }
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderReels === 'function') renderReels();
+            if (typeof renderFeed === 'function') renderFeed();
+            if (typeof renderExplore === 'function') renderExplore();
+            if (typeof renderProfile === 'function') renderProfile();
+            if (typeof showToast === 'function') showToast('रील डिलीट हो गई है।');
+          };
+          overlay.appendChild(delBtn);
+        }
+
+        // 2. कमेंट, शेयर और सेव बार जोड़ें
+        if (!card.querySelector('.reel-extra-bar')) {
+          const extraBar = document.createElement('div');
+          extraBar.className = 'reel-extra-bar';
+          extraBar.innerHTML =
+            '<div class="reel-extra-left">' +
+              '<button type="button" class="act-btn reel-cmt-toggle">' +
+                '<i class="fa-regular fa-comment"></i>' +
+                '<span style="font-size:14px;">' + comments.length + '</span>' +
+              '</button>' +
+              '<button type="button" class="act-btn reel-share-btn">' +
+                '<i class="fa-regular fa-paper-plane"></i>' +
+              '</button>' +
+            '</div>' +
+            '<button type="button" class="act-btn reel-save-btn ' + (isSaved ? 'saved' : '') + '">' +
+              '<i class="fa-' + (isSaved ? 'solid' : 'regular') + ' fa-bookmark"></i>' +
+            '</button>';
+
+          card.appendChild(extraBar);
+
+          // कमेंट बॉक्स बनाएं
+          const cmtBox = document.createElement('div');
+          cmtBox.className = 'comments-box';
+          cmtBox.id = 'reel-extra-comments-' + reelIdStr;
+
+          const commentsHtml = comments.length
+            ? comments.map(function (c) {
+                return '<div class="comment-item"><strong>' + safeText(c.user) + ':</strong> ' + safeText(c.text) + '</div>';
+              }).join('')
+            : '<div style="color:#777; font-size:12px;">इस रील पर अभी कोई कमेंट नहीं है।</div>';
+
+          cmtBox.innerHTML =
+            '<div class="comment-list">' + commentsHtml + '</div>' +
+            '<div class="comment-form">' +
+              '<input type="text" class="input-field reel-cmt-input" style="margin-bottom:0; padding:8px 10px;" placeholder="रील पर कमेंट लिखें..." />' +
+              '<button type="button" class="small-btn reel-cmt-send">भेजें</button>' +
+            '</div>';
+
+          card.appendChild(cmtBox);
+
+          // इवेंट्स जोड़ें
+          const toggleBtn = extraBar.querySelector('.reel-cmt-toggle');
+          toggleBtn.onclick = function () {
+            cmtBox.classList.toggle('open');
+          };
+
+          const shareBtn = extraBar.querySelector('.reel-share-btn');
+          shareBtn.onclick = function () {
+            if (typeof sharePost === 'function') sharePost(reel.id);
+          };
+
+          const saveBtn = extraBar.querySelector('.reel-save-btn');
+          saveBtn.onclick = function () {
+            if (typeof toggleSave === 'function') {
+              toggleSave(reel.id);
+              if (typeof renderReels === 'function') renderReels();
+            }
+          };
+
+          const inputEl = cmtBox.querySelector('.reel-cmt-input');
+          const sendBtn = cmtBox.querySelector('.reel-cmt-send');
+
+          function submitReelComment() {
+            const text = (inputEl.value || '').trim();
+            if (!text) return;
+            if (!Array.isArray(reel.comments)) reel.comments = [];
+            reel.comments.push({
+              user: state.currentUser,
+              text: text
+            });
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderFeed === 'function') renderFeed();
+            if (typeof renderReels === 'function') renderReels();
+            const reopened = document.getElementById('reel-extra-comments-' + reelIdStr);
+            if (reopened) reopened.classList.add('open');
+          }
+
+          sendBtn.onclick = submitReelComment;
+          inputEl.onkeydown = function (e) {
+            if (e.key === 'Enter') submitReelComment();
+          };
+        }
+      });
+    }
+
+    const origRenderReels = window.renderReels;
+    if (typeof origRenderReels === 'function') {
+      window.renderReels = function () {
+        origRenderReels();
+        enhanceReelsTab();
+      };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      enhanceReelsTab();
+    });
+  })();
+</script>
 
 </body>
 </html>
