@@ -447,6 +447,69 @@
     }
     .nav-btn span { font-size: 10px; }
     .nav-btn.active { color: #ff6b2b; }
+    /* === लाइक और इमोजी फीचर CSS === */
+#igS_likeBtn {
+  position: fixed;
+  bottom: 26px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 25px;
+  font-size: 15px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  z-index: 25;
+  backdrop-filter: blur(6px);
+}
+#igS_likeBtn.liked {
+  background: rgba(220, 39, 67, 0.28);
+  border-color: #ff2e55;
+  color: #ff2e55;
+}
+
+#igS_bigHeartAnim {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  font-size: 92px;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+#igS_bigHeartAnim.show {
+  transform: translate(-50%, -50%) scale(1.15);
+  opacity: 1;
+}
+
+#igS_emojiPickerBar {
+  display: none;
+  position: absolute;
+  bottom: 145px;
+  left: 12px;
+  right: 12px;
+  background: rgba(20, 20, 20, 0.92);
+  border: 1px solid #333;
+  border-radius: 16px;
+  padding: 10px;
+  gap: 10px;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  z-index: 20;
+}
+.igS-emoji-choice {
+  font-size: 24px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
   </style>
 </head>
 <body>
