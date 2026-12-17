@@ -7147,7 +7147,380 @@
     if (modal) modal.style.display = "none";
   }
 </script>
-  
+  <!-- क्रिएटर / कैमरा मोडल -->
+<div id="igS_creatorModal">
+  <div class="igS-canvas-wrap">
+    <video id="igS_video" autoplay playsinline muted></video>
+    <img id="igS_previewImg" alt="Preview" />
+    <div id="igS_musicBadge">🎵 <span id="igS_songLabel"></span></div>
+    <div id="igS_overlayText"></div>
+
+    <div class="igS-top-bar">
+      <button class="igS-btn" onclick="igS_closeCreator()">✕</button>
+      <div style="display:flex; gap:10px;">
+        <button class="igS-btn" onclick="igS_addText()" title="टेक्स्ट">Aa</button>
+        <button class="igS-btn" onclick="igS_openMusic()" title="गाना लगाएं">🎵</button>
+        <button class="igS-btn" onclick="igS_flipCam()" title="कैमरा बदलें">🔄</button>
+      </div>
+    </div>
+
+    <!-- 12 बेहतरीन फिल्टर्स -->
+    <div class="igS-filter-strip">
+      <button class="igS-filter-btn active" onclick="igS_setFilter('none', this)">Normal</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('contrast(125%) saturate(155%)', this)">Vivid</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('grayscale(100%) contrast(115%)', this)">B&W</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('sepia(70%) contrast(110%) brightness(105%)', this)">Vintage</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('sepia(35%) saturate(145%) brightness(108%)', this)">Golden</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('brightness(118%) contrast(108%)', this)">Bright</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('brightness(90%) contrast(135%) saturate(90%)', this)">Moody</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('hue-rotate(190deg) saturate(125%)', this)">Cool</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('sepia(45%) hue-rotate(-15deg) saturate(140%)', this)">Sunset</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('contrast(140%) saturate(190%) hue-rotate(20deg)', this)">Drama</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('saturate(60%) brightness(115%) contrast(95%)', this)">Pastel</button>
+      <button class="igS-filter-btn" onclick="igS_setFilter('sepia(90%) hue-rotate(300deg) saturate(130%)', this)">Retro</button>
+    </div>
+
+    <div class="igS-bottom-bar">
+      <label class="igS-btn" title="गैलरी">
+        🖼️
+        <input type="file" accept="image/*" style="display:none;" onchange="igS_pickGallery(event)" />
+      </label>
+      <button class="igS-shutter" id="igS_shutterBtn" onclick="igS_capture()"></button>
+      <button class="igS-share-btn" id="igS_shareBtn" onclick="igS_publish()">स्टोरी शेयर करें ➤</button>
+      <button class="igS-btn" id="igS_retakeBtn" style="display:none;" onclick="igS_retake()">↺</button>
+    </div>
+  </div>
+</div>
+
+<!-- म्यूज़िक सर्च मोडल -->
+<div id="igS_musicModal">
+  <div class="igS-music-head">
+    <input type="text" id="igS_songInput" placeholder="गाना सर्च करें (जैसे: Haryanvi, Hindi)..." onkeydown="if(event.key==='Enter') igS_searchSongs()" />
+    <button class="igS-share-btn" style="display:block; padding:8px 16px;" onclick="igS_searchSongs()">सर्च</button>
+    <button class="igS-btn" onclick="igS_closeMusic()">✕</button>
+  </div>
+  <div class="igS-music-list" id="igS_musicResults">
+    <p style="color:#aaa; text-align:center; margin-top:30px;">गाने का नाम लिखकर सर्च दबाएं...</p>
+  </div>
+</div>
+
+<!-- स्टोरी व्यूअर मोडल -->
+<div id="igS_viewerModal" onclick="igS_nextOrClose()">
+  <div class="igS-prog-wrap" id="igS_progWrap"></div>
+  <div class="igS-viewer-head">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <img src="https://via.placeholder.com/100/333/fff?text=You" style="width:34px; height:34px; border-radius:50%;" alt="You" />
+      <div>
+        <div style="font-size:14px; font-weight:bold; color:#fff;">आपकी स्टोरी</div>
+        <div style="font-size:11px; color:#ccc;" id="igS_timeAgo"></div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="igS-btn" onclick="event.stopPropagation(); igS_openCreator()" title="नई स्टोरी जोड़ें">＋</button>
+      <button class="igS-btn" onclick="event.stopPropagation(); igS_deleteCurrent()" title="डिलीट करें">🗑️</button>
+      <button class="igS-btn" onclick="event.stopPropagation(); igS_closeViewer()">✕</button>
+    </div>
+  </div>
+  <img id="igS_viewerMedia" alt="Story" />
+  <div id="igS_viewerMusic"></div>
+  <div id="igS_viewerText"></div>
+</div>
+
+<audio id="igS_audio"></audio>
+/* === धाकड़ NEW INSTAGRAM STORY JS === */
+let igS_stream = null;
+let igS_facing = "user";
+let igS_filter = "none";
+let igS_capturedImg = "";
+let igS_song = null;
+let igS_text = "";
+let igS_timer = null;
+let igS_viewIdx = 0;
+
+const IGS_KEY = "dhakad_ig_stories_v2";
+const IGS_24H = 24 * 60 * 60 * 1000;
+
+function igS_getStories() {
+  try {
+    let arr = JSON.parse(localStorage.getItem(IGS_KEY) || "[]");
+    const now = Date.now();
+    arr = arr.filter(s => (now - s.ts) < IGS_24H);
+    localStorage.setItem(IGS_KEY, JSON.stringify(arr));
+    return arr;
+  } catch (e) {
+    return [];
+  }
+}
+
+function igS_updateUI() {
+  const list = igS_getStories();
+  const ring = document.getElementById("igS_ring");
+  const avatar = document.getElementById("igS_avatar");
+  const plus = document.getElementById("igS_plusBtn");
+  if (!ring || !avatar || !plus) return;
+
+  if (list.length > 0) {
+    ring.classList.remove("igS-empty");
+    avatar.src = list[list.length - 1].img;
+    plus.style.display = "none";
+  } else {
+    ring.classList.add("igS-empty");
+    avatar.src = "https://via.placeholder.com/100/333/fff?text=You";
+    plus.style.display = "flex";
+  }
+}
+
+function igS_handleYourStoryClick() {
+  const list = igS_getStories();
+  if (list.length > 0) igS_openViewer(0);
+  else igS_openCreator();
+}
+
+async function igS_openCreator() {
+  igS_closeViewer();
+  document.getElementById("igS_creatorModal").style.display = "flex";
+  igS_retake();
+  await igS_startCam();
+}
+
+async function igS_startCam() {
+  if (igS_stream) {
+    igS_stream.getTracks().forEach(t => t.stop());
+  }
+  try {
+    igS_stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: igS_facing },
+      audio: false
+    });
+    const vid = document.getElementById("igS_video");
+    vid.srcObject = igS_stream;
+    vid.style.display = "block";
+    document.getElementById("igS_previewImg").style.display = "none";
+  } catch (e) {
+    alert("कैमरा खुलने में दिक्कत आई। कृपया परमिशन दें या गैलरी से फोटो चुनें।");
+  }
+}
+
+function igS_flipCam() {
+  igS_facing = igS_facing === "user" ? "environment" : "user";
+  igS_startCam();
+}
+
+function igS_setFilter(css, btn) {
+  igS_filter = css;
+  document.getElementById("igS_video").style.filter = css;
+  document.getElementById("igS_previewImg").style.filter = css;
+  document.querySelectorAll(".igS-filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function igS_capture() {
+  const vid = document.getElementById("igS_video");
+  const canvas = document.createElement("canvas");
+  canvas.width = vid.videoWidth || 720;
+  canvas.height = vid.videoHeight || 1280;
+  const ctx = canvas.getContext("2d");
+  ctx.filter = igS_filter;
+  ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+  igS_capturedImg = canvas.toDataURL("image/jpeg", 0.8);
+  igS_showPreview(igS_capturedImg);
+}
+
+function igS_pickGallery(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    igS_capturedImg = ev.target.result;
+    igS_showPreview(igS_capturedImg);
+  };
+  reader.readAsDataURL(file);
+}
+
+function igS_showPreview(src) {
+  document.getElementById("igS_video").style.display = "none";
+  const img = document.getElementById("igS_previewImg");
+  img.src = src;
+  img.style.filter = igS_filter;
+  img.style.display = "block";
+  document.getElementById("igS_shutterBtn").style.display = "none";
+  document.getElementById("igS_shareBtn").style.display = "block";
+  document.getElementById("igS_retakeBtn").style.display = "flex";
+}
+
+function igS_retake() {
+  igS_capturedImg = "";
+  document.getElementById("igS_video").style.display = "block";
+  document.getElementById("igS_previewImg").style.display = "none";
+  document.getElementById("igS_shutterBtn").style.display = "block";
+  document.getElementById("igS_shareBtn").style.display = "none";
+  document.getElementById("igS_retakeBtn").style.display = "none";
+}
+
+function igS_addText() {
+  const t = prompt("स्टोरी पर क्या लिखना चाहते हैं?", igS_text);
+  if (t !== null) {
+    igS_text = t;
+    const el = document.getElementById("igS_overlayText");
+    el.innerText = igS_text;
+    el.style.display = igS_text ? "block" : "none";
+  }
+}
+
+function igS_openMusic() {
+  document.getElementById("igS_musicModal").style.display = "flex";
+}
+function igS_closeMusic() {
+  document.getElementById("igS_musicModal").style.display = "none";
+}
+
+async function igS_searchSongs() {
+  const q = document.getElementById("igS_songInput").value.trim();
+  if (!q) return;
+  const list = document.getElementById("igS_musicResults");
+  list.innerHTML = "<p style='text-align:center;color:#aaa;'>गाना खोजा जा रहा है...</p>";
+  try {
+    const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=15`);
+    const d = await r.json();
+    list.innerHTML = "";
+    if (!d.results || !d.results.length) {
+      list.innerHTML = "<p style='text-align:center;color:#aaa;'>कोई गाना नहीं मिला।</p>";
+      return;
+    }
+    d.results.forEach(track => {
+      const row = document.createElement("div");
+      row.className = "igS-song-row";
+      row.innerHTML = `
+        <img src="${track.artworkUrl60}" alt="Art" />
+        <div class="igS-song-info">
+          <div class="igS-song-title">${track.trackName}</div>
+          <div class="igS-song-artist">${track.artistName}</div>
+        </div>
+        <span>➕</span>
+      `;
+      row.onclick = () => {
+        igS_song = {
+          title: track.trackName,
+          artist: track.artistName,
+          url: track.previewUrl
+        };
+        document.getElementById("igS_songLabel").innerText = `${track.trackName} - ${track.artistName}`;
+        document.getElementById("igS_musicBadge").style.display = "flex";
+        igS_closeMusic();
+      };
+      list.appendChild(row);
+    });
+  } catch (e) {
+    list.innerHTML = "<p style='text-align:center;color:#f55;'>इंटरनेट कनेक्शन जांचें।</p>";
+  }
+}
+
+function igS_publish() {
+  if (!igS_capturedImg) return;
+  const list = igS_getStories();
+  list.push({
+    id: Date.now(),
+    img: igS_capturedImg,
+    filter: igS_filter,
+    text: igS_text,
+    song: igS_song,
+    ts: Date.now()
+  });
+  try {
+    localStorage.setItem(IGS_KEY, JSON.stringify(list));
+  } catch (e) {
+    alert("स्टोरेज भर गया है, पुरानी स्टोरी डिलीट करके फिर से कोशिश करें।");
+    return;
+  }
+  igS_closeCreator();
+  igS_updateUI();
+}
+
+function igS_closeCreator() {
+  if (igS_stream) {
+    igS_stream.getTracks().forEach(t => t.stop());
+    igS_stream = null;
+  }
+  document.getElementById("igS_creatorModal").style.display = "none";
+  igS_text = "";
+  igS_song = null;
+  document.getElementById("igS_overlayText").style.display = "none";
+  document.getElementById("igS_musicBadge").style.display = "none";
+}
+
+function igS_openViewer(idx) {
+  const list = igS_getStories();
+  if (!list.length) return;
+  igS_viewIdx = idx;
+  const s = list[idx];
+
+  document.getElementById("igS_viewerModal").style.display = "flex";
+  const media = document.getElementById("igS_viewerMedia");
+  media.src = s.img;
+  media.style.filter = s.filter || "none";
+
+  const tEl = document.getElementById("igS_viewerText");
+  tEl.innerText = s.text || "";
+  tEl.style.display = s.text ? "block" : "none";
+
+  const mEl = document.getElementById("igS_viewerMusic");
+  const aud = document.getElementById("igS_audio");
+  if (s.song && s.song.url) {
+    mEl.innerText = `🎵 ${s.song.title}`;
+    mEl.style.display = "block";
+    aud.src = s.song.url;
+    aud.play().catch(() => {});
+  } else {
+    mEl.style.display = "none";
+    aud.pause();
+  }
+
+  const mins = Math.floor((Date.now() - s.ts) / 60000);
+  document.getElementById("igS_timeAgo").innerText = mins < 60 ? `${mins} मिनट पहले` : `${Math.floor(mins / 60)} घंटे पहले`;
+
+  const wrap = document.getElementById("igS_progWrap");
+  wrap.innerHTML = "";
+  list.forEach((_, i) => {
+    const seg = document.createElement("div");
+    seg.className = "igS-prog-seg";
+    const fill = document.createElement("div");
+    fill.className = "igS-prog-fill";
+    if (i < idx) fill.style.width = "100%";
+    if (i === idx) {
+      fill.style.transition = "width 10s linear";
+      setTimeout(() => fill.style.width = "100%", 50);
+    }
+    seg.appendChild(fill);
+    wrap.appendChild(seg);
+  });
+
+  clearTimeout(igS_timer);
+  igS_timer = setTimeout(igS_nextOrClose, 10000);
+}
+
+function igS_nextOrClose() {
+  const list = igS_getStories();
+  if (igS_viewIdx + 1 < list.length) igS_openViewer(igS_viewIdx + 1);
+  else igS_closeViewer();
+}
+
+function igS_deleteCurrent() {
+  let list = igS_getStories();
+  list.splice(igS_viewIdx, 1);
+  localStorage.setItem(IGS_KEY, JSON.stringify(list));
+  igS_closeViewer();
+  igS_updateUI();
+}
+
+function igS_closeViewer() {
+  clearTimeout(igS_timer);
+  const aud = document.getElementById("igS_audio");
+  if (aud) aud.pause();
+  document.getElementById("igS_viewerModal").style.display = "none";
+}
+
+igS_updateUI();
+
 </body>
 </html>
 
