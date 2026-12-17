@@ -7268,7 +7268,7 @@
 </div>
 
 <!-- म्यूज़िक सर्च मोडल -->
-<div id="igS_musicModal">
+<div id="igS_musicModal" style="display:none;">
   <div class="igS-music-head">
     <input type="text" id="igS_songInput" placeholder="गाना सर्च करें (जैसे: Haryanvi, Hindi)..." onkeydown="if(event.key==='Enter') igS_searchSongs()" />
     <button class="igS-share-btn" style="display:block; padding:8px 16px;" onclick="igS_searchSongs()">सर्च</button>
@@ -7280,7 +7280,7 @@
 </div>
 
 <!-- स्टोरी व्यूअर मोडल -->
-<div id="igS_viewerModal" onclick="igS_nextOrClose()">
+<div id="igS_viewerModal" style="display:none;" onclick="igS_nextOrClose()">
   <div class="igS-prog-wrap" id="igS_progWrap"></div>
   <div class="igS-viewer-head">
     <div style="display:flex; align-items:center; gap:8px;">
