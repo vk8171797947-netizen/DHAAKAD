@@ -705,7 +705,349 @@
         toast.style.display = 'none';
       }, 2600);
     }
+/* === धाकड़ NEW INSTAGRAM STORY CSS === */
+.igS-bar {
+  display: flex;
+  gap: 14px;
+  padding: 12px 10px;
+  background: #121212;
+  border-bottom: 1px solid #262626;
+  overflow-x: auto;
+  align-items: center;
+}
+.igS-bar::-webkit-scrollbar { display: none; }
 
+.igS-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  min-width: 72px;
+}
+
+.igS-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.igS-ring.igS-empty {
+  background: #333;
+}
+.igS-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #000;
+  background: #222;
+}
+
+.igS-plus {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  background: #0095f6;
+  color: #fff;
+  border-radius: 50%;
+  border: 2px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.igS-name {
+  font-size: 12px;
+  margin-top: 5px;
+  color: #eee;
+  max-width: 74px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* क्रिएटर / कैमरा स्क्रीन */
+#igS_creatorModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 99990;
+  flex-direction: column;
+}
+.igS-canvas-wrap {
+  position: relative;
+  flex: 1;
+  background: #111;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#igS_video, #igS_previewImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: filter 0.2s ease;
+}
+#igS_previewImg { display: none; }
+
+#igS_overlayText {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+  background: rgba(0,0,0,0.35);
+  padding: 6px 14px;
+  border-radius: 10px;
+  text-align: center;
+  max-width: 85%;
+  display: none;
+  word-wrap: break-word;
+  z-index: 6;
+}
+#igS_musicBadge {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,0.95);
+  color: #000;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  z-index: 6;
+  white-space: nowrap;
+  max-width: 85%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.igS-top-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 15;
+}
+.igS-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: none;
+  color: #fff;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* 12 फिल्टर पट्टी */
+.igS-filter-strip {
+  position: absolute;
+  bottom: 98px;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 8px;
+  padding: 0 12px;
+  overflow-x: auto;
+  z-index: 15;
+}
+.igS-filter-strip::-webkit-scrollbar { display: none; }
+.igS-filter-btn {
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.45);
+  background: rgba(0,0,0,0.65);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.igS-filter-btn.active {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+
+.igS-bottom-bar {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 15;
+}
+.igS-shutter {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #fff;
+  border: 5px solid rgba(255,255,255,0.4);
+  cursor: pointer;
+}
+.igS-share-btn {
+  background: #0095f6;
+  color: #fff;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 25px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  display: none;
+}
+
+/* म्यूज़िक सर्च मोडल */
+#igS_musicModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.95);
+  z-index: 99995;
+  flex-direction: column;
+  padding: 14px;
+}
+.igS-music-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.igS-music-head input {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  background: #262626;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+}
+.igS-music-list {
+  flex: 1;
+  overflow-y: auto;
+}
+.igS-song-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-bottom: 1px solid #222;
+  cursor: pointer;
+}
+.igS-song-row img {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+}
+.igS-song-info { flex: 1; }
+.igS-song-title { font-size: 14px; font-weight: bold; color: #fff; }
+.igS-song-artist { font-size: 12px; color: #aaa; }
+
+/* स्टोरी व्यूअर */
+#igS_viewerModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 99999;
+  flex-direction: column;
+}
+.igS-prog-wrap {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  z-index: 20;
+}
+.igS-prog-seg {
+  flex: 1;
+  height: 3px;
+  background: rgba(255,255,255,0.35);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.igS-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: #fff;
+}
+.igS-viewer-head {
+  position: absolute;
+  top: 22px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 20;
+}
+#igS_viewerMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#igS_viewerText {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  font-weight: bold;
+  color: #fff;
+  text-align: center;
+  background: rgba(0,0,0,0.45);
+  padding: 8px 16px;
+  border-radius: 10px;
+  max-width: 85%;
+  display: none;
+}
+#igS_viewerMusic {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,0.92);
+  color: #000;
+  padding: 6px 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: bold;
+  display: none;
+  white-space: nowrap;
+  max-width: 85%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
     /* ---------------- HOME FEED & POSTS ---------------- */
     function renderFeed() {
       const container = document.getElementById('feed-list');
