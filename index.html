@@ -606,3 +606,254 @@ window.shareItem = function (id) {
   }
 };
 
+window.openMusicModal = function () {
+  const modal = document.getElementById('musicModal');
+  if (modal) modal.classList.add('open');
+  drawSongList(SAMPLE_SONGS);
+};
+
+window.closeMusicModal = function () {
+  audioPlayer.pause();
+  const modal = document.getElementById('musicModal');
+  if (modal) modal.classList.remove('open');
+};
+
+window.togglePlayPreview = function (previewUrl, title) {
+  if (!previewUrl) {
+    showToast(appState.lang === 'en' ? 'No preview audio' : 'प्रीव्यू उपलब्ध नहीं');
+    return;
+  }
+  if (audioPlayer.src === previewUrl && !audioPlayer.paused) {
+    audioPlayer.pause();
+    showToast(appState.lang === 'en' ? 'Paused' : 'रोका गया');
+    return;
+  }
+  audioPlayer.src = previewUrl;
+  audioPlayer.play()
+    .then(() => showToast('♪ ' + (title || '')))
+    .catch(() => showToast(appState.lang === 'en' ? 'Tap again' : 'दोबारा दबाएं'));
+};
+
+function drawSongList(items) {
+  const box = document.getElementById('songResults');
+  if (!box) return;
+
+  box.innerHTML = items.map(s => {
+    const label = `${s.title} • ${s.artist}`;
+    const hasPreview = !!s.preview;
+    return `
+      <div class="music-row">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:14px; font-weight:700;">${esc(s.title)}</div>
+          <div style="font-size:12px; color:var(--muted);">${esc(s.artist)}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          ${hasPreview ? `<button type="button" class="small-btn" onclick="togglePlayPreview('${esc(s.preview)}', '${esc(s.title)}')">▶</button>` : ''}
+          <button type="button" class="small-btn" onclick="selectSong('${esc(label)}')">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+window.searchSongs = async function () {
+  const inp = document.getElementById('songSearchInput');
+  const q = inp ? inp.value.trim() : '';
+
+  if (!q) {
+    drawSongList(SAMPLE_SONGS);
+    return;
+  }
+
+  const localMatches = SAMPLE_SONGS.filter(
+    s => s.title.toLowerCase().includes(q.toLowerCase()) || s.artist.toLowerCase().includes(q.toLowerCase())
+  );
+  drawSongList(localMatches.length ? localMatches : [{ title: q, artist: 'Song', preview: '' }]);
+
+  try {
+    const resp = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=8`);
+    const data = await resp.json();
+    if (data && Array.isArray(data.results) && data.results.length) {
+      const apiSongs = data.results.map(item => ({
+        title: item.trackName || q,
+        artist: item.artistName || 'Artist',
+        preview: item.previewUrl || ''
+      }));
+      drawSongList(apiSongs);
+    }
+  } catch (err) {
+    // Agar network slow ya block ho to local list hi dikhti rahegi
+  }
+};
+
+window.selectSong = function (label) {
+  audioPlayer.pause();
+  creatorSong = label;
+
+  const songText = document.getElementById('creatorSongText');
+  const songBadge = document.getElementById('creatorSongBadge');
+  if (songText) songText.textContent = label;
+  if (songBadge) songBadge.style.display = 'inline-flex';
+
+  const postSongInp = document.getElementById('post-song-input');
+  if (postSongInp) postSongInp.value = label;
+
+  closeMusicModal();
+};
+window.handlePostFile = function (ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+
+  const typeSelect = document.getElementById('post-type');
+  if (typeSelect) {
+    typeSelect.value = file.type.startsWith('video/') ? 'video' : 'image';
+  }
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    uploadedPostMedia = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.createNewPost = function () {
+  const type = document.getElementById('post-type')?.value || 'image';
+  const urlVal = (document.getElementById('post-url')?.value || '').trim();
+  const songVal = (document.getElementById('post-song-input')?.value || '').trim();
+  const capVal = (document.getElementById('post-caption')?.value || '').trim();
+
+  const media = uploadedPostMedia || urlVal || (
+    type === 'video'
+      ? 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4'
+      : 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80'
+  );
+
+  appState.posts.unshift({
+    id: (type === 'video' ? 'reel_' : 'post_') + Date.now(),
+    user: appState.currentUser,
+    caption: capVal || '',
+    media,
+    type,
+    filter: 'none',
+    song: songVal,
+    likes: 0,
+    liked: false,
+    comments: []
+  });
+
+  uploadedPostMedia = '';
+  const urlInp = document.getElementById('post-url');
+  const songInp = document.getElementById('post-song-input');
+  const capInp = document.getElementById('post-caption');
+  const fileInp = document.getElementById('post-file');
+  if (urlInp) urlInp.value = '';
+  if (songInp) songInp.value = '';
+  if (capInp) capInp.value = '';
+  if (fileInp) fileInp.value = '';
+
+  saveState();
+  switchTab(type === 'video' ? 'reels' : 'home');
+};
+
+window.deletePost = function (id) {
+  appState.posts = appState.posts.filter(x => String(x.id) !== String(id));
+  appState.savedIds = appState.savedIds.filter(x => String(x) !== String(id));
+  saveState();
+  renderAll();
+};
+
+window.toggleEditName = function () {
+  const box = document.getElementById('edit-name-box');
+  const inp = document.getElementById('new-username-input');
+  if (!box) return;
+  const nextVisible = box.style.display === 'none';
+  box.style.display = nextVisible ? 'block' : 'none';
+  if (nextVisible && inp) inp.value = appState.currentUser;
+};
+
+window.saveUserName = function () {
+  const inp = document.getElementById('new-username-input');
+  const val = inp ? inp.value.trim() : '';
+  if (!val) return;
+  appState.currentUser = val;
+  const box = document.getElementById('edit-name-box');
+  if (box) box.style.display = 'none';
+  saveState();
+  renderAll();
+};
+
+window.renderProfile = function () {
+  const nameEl = document.getElementById('profile-display-name');
+  const avEl = document.getElementById('profile-avatar');
+  if (nameEl) nameEl.textContent = appState.currentUser;
+  if (avEl) avEl.textContent = (appState.currentUser || 'D').charAt(0).toUpperCase();
+
+  const mine = appState.posts.filter(p => p.user === appState.currentUser);
+  const postsEl = document.getElementById('stat-posts');
+  const folEl = document.getElementById('stat-following');
+  const savEl = document.getElementById('stat-saved');
+  if (postsEl) postsEl.textContent = mine.length;
+  if (folEl) folEl.textContent = appState.followedUsers.length;
+  if (savEl) savEl.textContent = appState.savedIds.length;
+
+  const list = document.getElementById('profile-posts-list');
+  if (!list) return;
+  list.innerHTML = mine.map(item => `
+    <div class="music-row">
+      <div style="min-width:0;">
+        <div style="font-size:13px; font-weight:700;">${esc(item.caption || item.id)}</div>
+        <div style="font-size:11px; color:var(--muted);">♥ ${item.likes || 0}</div>
+      </div>
+      <button type="button" class="small-btn" onclick="deletePost('${esc(item.id)}')">✕</button>
+    </div>
+  `).join('');
+};
+
+window.toggleLanguage = function () {
+  appState.lang = appState.lang === 'hi' ? 'en' : 'hi';
+  saveState();
+  renderAll();
+};
+
+window.switchTab = function (tabName, btnEl) {
+  document.querySelectorAll('.screen').forEach(sec => sec.classList.remove('active'));
+  const target = document.getElementById(tabName + '-screen');
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+  if (btnEl) {
+    btnEl.classList.add('active');
+  } else {
+    const navMatch = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+    if (navMatch) navMatch.classList.add('active');
+  }
+  renderAll();
+};
+
+window.refreshFeed = function () {
+  renderAll();
+};
+
+window.clearFeedSearch = function () {
+  const inp = document.getElementById('feed-search');
+  if (inp) inp.value = '';
+  renderFeed();
+};
+
+window.shareApp = function () {
+  const href = window.location.href;
+  if (navigator.share) {
+    navigator.share({ title: t('brand'), url: href }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(href).then(() => showToast('Copied'));
+  }
+};
+
+function renderAll() {
+  applyStaticLabels();
+  renderStoriesBar();
+  renderFeed();
+  renderReels();
+  renderExplore();
+  renderProfile();
+}
