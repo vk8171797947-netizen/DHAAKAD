@@ -1161,3 +1161,162 @@ window.updateCreatorOverlayText = function () {
 };
 
 renderAll();
+<button type="button" class="btn-soft" id="recordReelBtn" onclick="toggleReelRecording()">
+  <i class="fa-solid fa-circle" id="recordReelIcon" style="color:#ff2e55;"></i>
+  <span id="recordReelLabel">Rec</span>
+</button>
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecordingReel = false;
+let recordTimerInterval = null;
+let recordSeconds = 0;
+
+function formatRecTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+window.toggleReelRecording = function () {
+  if (isRecordingReel) {
+    stopReelRecording();
+  } else {
+    startReelRecording();
+  }
+};
+
+window.startReelRecording = function () {
+  if (!camStream) {
+    showToast(appState.lang === 'en' ? 'Camera not ready' : 'कैमरा तैयार नहीं है');
+    return;
+  }
+  if (typeof MediaRecorder === 'undefined') {
+    showToast(appState.lang === 'en' ? 'Recording not supported' : 'रिकॉर्डिंग सपोर्ट नहीं है');
+    return;
+  }
+
+  recordedChunks = [];
+  recordSeconds = 0;
+
+  try {
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : MediaRecorder.isTypeSupported('video/webm')
+        ? 'video/webm'
+        : '';
+
+    mediaRecorder = mimeType
+      ? new MediaRecorder(camStream, { mimeType })
+      : new MediaRecorder(camStream);
+  } catch (err) {
+    showToast(appState.lang === 'en' ? 'Try Gallery video' : 'गैलरी से वीडियो चुनें');
+    return;
+  }
+
+  mediaRecorder.ondataavailable = function (event) {
+    if (event.data && event.data.size > 0) {
+      recordedChunks.push(event.data);
+    }
+  };
+
+  mediaRecorder.onstop = function () {
+    clearInterval(recordTimerInterval);
+    isRecordingReel = false;
+
+    const btnLabel = document.getElementById('recordReelLabel');
+    if (btnLabel) btnLabel.textContent = 'Rec';
+
+    if (!recordedChunks.length) return;
+
+    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+    const reader = new FileReader();
+    reader.onloadend = function () {
+      creatorMediaUrl = reader.result;
+      creatorMediaType = 'video';
+
+      const vid = document.getElementById('camVideo');
+      const img = document.getElementById('camPreviewImg');
+      stopCamera();
+
+      if (vid) {
+        vid.srcObject = null;
+        vid.src = creatorMediaUrl;
+        vid.controls = true;
+        vid.muted = false;
+        vid.style.display = 'block';
+        vid.style.filter = creatorFilter;
+        vid.play().catch(() => {});
+      }
+      if (img) img.style.display = 'none';
+
+      showToast(appState.lang === 'en' ? 'Video recorded' : 'वीडियो रिकॉर्ड हो गया');
+    };
+    reader.readAsDataURL(blob);
+  };
+
+  mediaRecorder.start();
+  isRecordingReel = true;
+
+  const btnLabel = document.getElementById('recordReelLabel');
+  if (btnLabel) btnLabel.textContent = formatRecTime(0);
+
+  recordTimerInterval = setInterval(() => {
+    recordSeconds += 1;
+    if (btnLabel) btnLabel.textContent = formatRecTime(recordSeconds);
+    if (recordSeconds >= 30) {
+      stopReelRecording();
+    }
+  }, 1000);
+};
+
+window.stopReelRecording = function () {
+  if (mediaRecorder && isRecordingReel && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+  clearInterval(recordTimerInterval);
+  isRecordingReel = false;
+};
+// 1. Har 60 second mein 24h expire ho chuki stories auto-clean karo
+setInterval(() => {
+  const before = appState.stories.length;
+  appState.stories = appState.stories.filter(s => !s.expiresAt || Number(s.expiresAt) > Date.now());
+  if (appState.stories.length !== before) {
+    saveState();
+    renderStoriesBar();
+  }
+}, 60000);
+
+// 2. Escape button se koi bhi open modal cleanly band karo
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Escape') return;
+  if (document.getElementById('musicModal')?.classList.contains('open')) {
+    closeMusicModal();
+  } else if (document.getElementById('storyViewerModal')?.classList.contains('open')) {
+    closeStoryViewer();
+  } else if (document.getElementById('creatorModal')?.classList.contains('open')) {
+    stopReelRecording();
+    closeCreatorModal();
+  }
+});
+
+// 3. Creator aur Music modal ke dark background par click karne se close
+['creatorModal', 'musicModal'].forEach(modalId => {
+  const modalEl = document.getElementById(modalId);
+  if (!modalEl) return;
+  modalEl.addEventListener('click', function (ev) {
+    if (ev.target !== modalEl) return;
+    if (modalId === 'creatorModal') {
+      stopReelRecording();
+      closeCreatorModal();
+    } else {
+      closeMusicModal();
+    }
+  });
+});
+
+// 4. App close ya tab switch hone par camera aur audio pause
+window.addEventListener('beforeunload', function () {
+  stopReelRecording();
+  stopCamera();
+  if (audioPlayer) audioPlayer.pause();
+});
