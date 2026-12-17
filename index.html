@@ -278,4 +278,331 @@ window.publishCreatorItem = function () {
   closeCreatorModal();
   renderStoriesBar();
 };
+function formatStoryTimer(story) {
+  const exp = Number(story.expiresAt || ((story.createdAt || Date.now()) + TWENTY_FOUR_HOURS));
+  const left = Math.max(0, exp - Date.now());
+  const h = Math.floor(left / 3600000);
+  const m = Math.floor((left % 3600000) / 60000);
+  return appState.lang === 'en' ? `${h}h ${m}m / 24h` : `${h}घं ${m}मि / 24h`;
+}
+
+window.renderStoriesBar = function () {
+  const bar = document.getElementById('stories-bar');
+  if (!bar) return;
+
+  const beforeCount = appState.stories.length;
+  appState.stories = appState.stories.filter(s => !s.expiresAt || Number(s.expiresAt) > Date.now());
+  if (appState.stories.length !== beforeCount) {
+    saveState();
+  }
+
+  const myIdx = appState.stories.findIndex(s => s.user === appState.currentUser);
+  const hasMine = myIdx !== -1;
+  const myLetter = esc((appState.currentUser || 'D').charAt(0).toUpperCase());
+
+  let html = `
+    <div class="igS-item" onclick="handleYourStoryClick()">
+      <div class="igS-ring ${hasMine ? '' : 'igS-empty'}">
+        ${
+          hasMine
+            ? `<img src="${esc(appState.stories[myIdx].image)}" alt="Your story" style="filter:${esc(appState.stories[myIdx].filter || 'none')};" />`
+            : `<div class="igS-letter">${myLetter}</div>`
+        }
+        <div class="igS-plus" onclick="event.stopPropagation(); openCreatorModal('story');">+</div>
+      </div>
+      <div class="igS-name">${esc(t('yourStory'))}</div>
+    </div>
+  `;
+
+  appState.stories.forEach((story, idx) => {
+    if (hasMine && idx === myIdx) return;
+    const letter = esc((story.user || 'D').charAt(0).toUpperCase());
+    html += `
+      <div class="igS-item" onclick="openStoryViewer(${idx})">
+        <div class="igS-ring">
+          <img src="${esc(story.image)}" alt="${esc(story.user)}" style="filter:${esc(story.filter || 'none')};" />
+        </div>
+        <div class="igS-name">${esc(story.user || letter)}</div>
+      </div>
+    `;
+  });
+
+  bar.innerHTML = html;
+};
+
+window.handleYourStoryClick = function () {
+  const myIdx = appState.stories.findIndex(s => s.user === appState.currentUser);
+  if (myIdx !== -1) {
+    openStoryViewer(myIdx);
+  } else {
+    openCreatorModal('story');
+  }
+};
+
+window.openStoryViewer = function (idx) {
+  if (!appState.stories.length) {
+    openCreatorModal('story');
+    return;
+  }
+
+  activeStoryIdx = Math.max(0, Math.min(idx, appState.stories.length - 1));
+  const story = appState.stories[activeStoryIdx];
+  if (!story) return;
+
+  const progWrap = document.getElementById('storyProgWrap');
+  if (progWrap) {
+    progWrap.innerHTML = appState.stories
+      .map((_, i) => `<div class="story-prog-bar"><div class="story-prog-fill" style="opacity:${i <= activeStoryIdx ? '1' : '0.22'};"></div></div>`)
+      .join('');
+  }
+
+  document.getElementById('viewerUser').textContent = story.user || 'Story';
+  document.getElementById('viewerTime').textContent = formatStoryTimer(story);
+  document.getElementById('viewerSong').textContent = story.song ? `♪ ${story.song}` : '';
+
+  const img = document.getElementById('viewerImg');
+  if (img) {
+    img.src = story.image;
+    img.style.filter = story.filter || 'none';
+  }
+  document.getElementById('viewerCaptionOverlay').textContent = story.caption || '';
+
+  const likeIcon = document.getElementById('viewerLikeIcon');
+  if (likeIcon) {
+    likeIcon.className = story.liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+    likeIcon.style.color = story.liked ? '#ff2e55' : '#fff';
+  }
+  document.getElementById('viewerLikeCount').textContent = story.likes || 0;
+
+  const emojis = story.emojis || {};
+  const emojiText = Object.keys(emojis)
+    .filter(k => emojis[k] > 0)
+    .map(k => `${k} ${emojis[k]}`)
+    .join('   ');
+  document.getElementById('viewerEmojiSummary').textContent = emojiText;
+
+  const delBtn = document.getElementById('deleteStoryBtn');
+  if (delBtn) {
+    delBtn.style.display = story.user === appState.currentUser ? 'inline-block' : 'none';
+  }
+
+  document.getElementById('storyViewerModal').classList.add('open');
+};
+
+window.closeStoryViewer = function () {
+  document.getElementById('storyViewerModal').classList.remove('open');
+};
+
+window.prevStory = function () {
+  if (!appState.stories.length) return;
+  activeStoryIdx = (activeStoryIdx - 1 + appState.stories.length) % appState.stories.length;
+  openStoryViewer(activeStoryIdx);
+};
+
+window.nextStory = function () {
+  if (!appState.stories.length) return;
+  activeStoryIdx = (activeStoryIdx + 1) % appState.stories.length;
+  openStoryViewer(activeStoryIdx);
+};
+
+window.toggleLikeCurrentStory = function () {
+  const story = appState.stories[activeStoryIdx];
+  if (!story) return;
+  story.liked = !story.liked;
+  story.likes = Math.max(0, (story.likes || 0) + (story.liked ? 1 : -1));
+  saveState();
+  openStoryViewer(activeStoryIdx);
+};
+
+window.sendStoryEmoji = function (emoji) {
+  const story = appState.stories[activeStoryIdx];
+  if (!story) return;
+  if (!story.emojis) story.emojis = {};
+  story.emojis[emoji] = (story.emojis[emoji] || 0) + 1;
+  saveState();
+  openStoryViewer(activeStoryIdx);
+};
+
+window.deleteCurrentStory = function () {
+  appState.stories.splice(activeStoryIdx, 1);
+  saveState();
+  renderStoriesBar();
+  if (appState.stories.length) {
+    openStoryViewer(activeStoryIdx % appState.stories.length);
+  } else {
+    closeStoryViewer();
+  }
+};
+function renderCard(item, isReelsTab) {
+  const isFollowing = appState.followedUsers.includes(item.user);
+  const isSaved = appState.savedIds.includes(String(item.id));
+  const letter = esc((item.user || 'D').charAt(0).toUpperCase());
+  const comments = Array.isArray(item.comments) ? item.comments : [];
+  const showComments = isReelsTab || !!openCommentMap[item.id];
+
+  const mediaEl = item.type === 'video'
+    ? `<video class="post-media" src="${esc(item.media)}" controls playsinline preload="metadata" style="filter:${esc(item.filter || 'none')};"></video>`
+    : `<img class="post-media" src="${esc(item.media)}" alt="Post" style="filter:${esc(item.filter || 'none')};" ondblclick="toggleLike('${esc(item.id)}')" />`;
+
+  const commentsHtml = comments.length
+    ? comments.map(c => `<div class="comment-item"><strong>${esc(c.user)}:</strong> ${esc(c.text)}</div>`).join('')
+    : '';
+
+  const followLabel = isFollowing
+    ? (appState.lang === 'en' ? 'Following' : 'फ़ॉलोइंग')
+    : (appState.lang === 'en' ? 'Follow' : 'फ़ॉलो');
+
+  return `
+    <article class="${isReelsTab ? 'reel-card' : 'post-card'}">
+      <div class="post-head">
+        <div class="post-user">
+          <div class="avatar-circle">${letter}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700; font-size:14px;">${esc(item.user)}</div>
+            <div style="font-size:11px; color:var(--muted);">${item.type === 'video' ? 'Reel' : 'Post'}</div>
+          </div>
+        </div>
+        <div class="post-head-right">
+          ${
+            item.user !== appState.currentUser
+              ? `<button type="button" class="follow-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${esc(item.user)}')">${followLabel}</button>`
+              : `<button type="button" class="small-btn" onclick="deletePost('${esc(item.id)}')">✕</button>`
+          }
+        </div>
+      </div>
+
+      <div class="media-wrap">${mediaEl}</div>
+
+      <div class="post-actions">
+        <div class="act-left">
+          <button type="button" class="act-btn ${item.liked ? 'liked' : ''}" onclick="toggleLike('${esc(item.id)}')">
+            <i class="fa-${item.liked ? 'solid' : 'regular'} fa-heart"></i>
+            <span>${item.likes || 0}</span>
+          </button>
+          <button type="button" class="act-btn" onclick="toggleCommentBox('${esc(item.id)}')">
+            <i class="fa-regular fa-comment"></i>
+            <span>${comments.length}</span>
+          </button>
+          <button type="button" class="act-btn" onclick="shareItem('${esc(item.id)}')">
+            <i class="fa-regular fa-paper-plane"></i>
+          </button>
+        </div>
+        <button type="button" class="act-btn ${isSaved ? 'saved' : ''}" onclick="toggleSave('${esc(item.id)}')">
+          <i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark"></i>
+        </button>
+      </div>
+
+      <div class="post-body">
+        ${item.song ? `<div class="song-pill"><i class="fa-solid fa-music"></i> ${esc(item.song)}</div>` : ''}
+        <div><strong>${esc(item.user)}</strong> ${esc(item.caption || '')}</div>
+      </div>
+
+      <div class="comments-box" style="display:${showComments ? 'block' : 'none'};">
+        <div>${commentsHtml}</div>
+        <div class="comment-form">
+          <input type="text" id="cmt-inp-${esc(item.id)}" class="input-field" placeholder="..." onkeydown="if(event.key==='Enter') submitComment('${esc(item.id)}')" />
+          <button type="button" class="small-btn" onclick="submitComment('${esc(item.id)}')">➤</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+window.renderFeed = function () {
+  const el = document.getElementById('feed-list');
+  if (!el) return;
+  const q = (document.getElementById('feed-search')?.value || '').trim().toLowerCase();
+  const rows = appState.posts.filter(
+    p => !q || (p.user || '').toLowerCase().includes(q) || (p.caption || '').toLowerCase().includes(q)
+  );
+  el.innerHTML = rows.map(p => renderCard(p, false)).join('');
+};
+
+window.renderReels = function () {
+  const el = document.getElementById('reels-list');
+  if (!el) return;
+  const reels = appState.posts.filter(p => p.type === 'video');
+  el.innerHTML = reels.map(r => renderCard(r, true)).join('');
+};
+
+window.renderExplore = function () {
+  const grid = document.getElementById('explore-grid');
+  if (!grid) return;
+  const q = (document.getElementById('explore-search')?.value || '').trim().toLowerCase();
+  const rows = appState.posts.filter(
+    p => !q || (p.user || '').toLowerCase().includes(q) || (p.caption || '').toLowerCase().includes(q)
+  );
+  grid.innerHTML = rows
+    .map(item => `
+      <div class="explore-tile" onclick="switchTab('home')">
+        ${item.type === 'video' ? `<video src="${esc(item.media)}" muted playsinline></video>` : `<img src="${esc(item.media)}" alt="" />`}
+        <div style="padding:8px; font-size:12px;">
+          <strong>${esc(item.user)}</strong>
+          <div style="color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.caption || '')}</div>
+        </div>
+      </div>
+    `)
+    .join('');
+};
+
+window.toggleLike = function (id) {
+  const post = appState.posts.find(x => String(x.id) === String(id));
+  if (!post) return;
+  post.liked = !post.liked;
+  post.likes = Math.max(0, (post.likes || 0) + (post.liked ? 1 : -1));
+  saveState();
+  renderFeed();
+  renderReels();
+};
+
+window.toggleFollow = function (userName) {
+  const idx = appState.followedUsers.indexOf(userName);
+  if (idx === -1) appState.followedUsers.push(userName);
+  else appState.followedUsers.splice(idx, 1);
+  saveState();
+  renderFeed();
+  renderReels();
+  renderProfile();
+};
+
+window.toggleSave = function (id) {
+  const key = String(id);
+  const idx = appState.savedIds.indexOf(key);
+  if (idx === -1) appState.savedIds.push(key);
+  else appState.savedIds.splice(idx, 1);
+  saveState();
+  renderFeed();
+  renderReels();
+  renderProfile();
+};
+
+window.toggleCommentBox = function (id) {
+  openCommentMap[id] = !openCommentMap[id];
+  renderFeed();
+};
+
+window.submitComment = function (id) {
+  const inp = document.getElementById('cmt-inp-' + id);
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  const post = appState.posts.find(x => String(x.id) === String(id));
+  if (!post) return;
+  if (!Array.isArray(post.comments)) post.comments = [];
+  post.comments.push({ user: appState.currentUser, text });
+  openCommentMap[id] = true;
+  saveState();
+  renderFeed();
+  renderReels();
+};
+
+window.shareItem = function (id) {
+  const post = appState.posts.find(x => String(x.id) === String(id));
+  const text = post ? `${post.user}: ${post.caption || ''}` : window.location.href;
+  if (navigator.share) {
+    navigator.share({ title: t('brand'), text }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('Copied'));
+  }
+};
 
