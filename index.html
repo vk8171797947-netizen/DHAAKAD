@@ -1,1 +1,1854 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>धाकड़</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #090c12;
+      --card: #121722;
+      --card-2: #19202f;
+      --line: #252f44;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #ff2e55;
+      --accent-2: #0095f6;
+      --warm: #ff7a18;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      padding-bottom: 86px;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    /* टॉप हेडर */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(9, 12, 18, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* स्टोरी बार */
+    .igS-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: #0d121b;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .igS-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .igS-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 74px;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .igS-ring {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .igS-ring.igS-empty {
+      background: #2b3549;
+    }
+
+    .igS-ring img,
+    .igS-letter {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #0d121b;
+      background: #20293b;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .igS-plus {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      color: #fff;
+      border: 2px solid #0d121b;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .igS-name {
+      margin-top: 6px;
+      width: 100%;
+      font-size: 12px;
+      color: #e5e7eb;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* स्क्रीन और सामान्य कंट्रोल्स */
+    .screen {
+      display: none;
+      padding: 12px 14px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .btn-soft {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-full {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--warm));
+      color: #fff;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .input-field,
+    .select-field,
+    .textarea-field {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    /* पोस्ट और रील कार्ड */
+    .post-card,
+    .reel-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .post-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #243047;
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .post-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .follow-btn,
+    .small-btn {
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .follow-btn.following {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    .media-wrap {
+      position: relative;
+      background: #000;
+    }
+
+    .post-media,
+    .reel-card video {
+      width: 100%;
+      max-height: 460px;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+
+    .song-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-bottom: 8px;
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 6px;
+    }
+
+    .act-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .act-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .act-btn span {
+      font-size: 13px;
+    }
+
+    .act-btn.liked i {
+      color: var(--accent);
+    }
+
+    .act-btn.saved i {
+      color: #f59e0b;
+    }
+
+    .post-body {
+      padding: 0 12px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .comments-box {
+      border-top: 1px solid var(--line);
+      padding: 10px 12px;
+      background: #0e131c;
+    }
+
+    .comment-item {
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #e5e7eb;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* एक्सप्लोर और प्रोफ़ाइल */
+    .box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .box h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .explore-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .explore-tile {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      cursor: pointer;
+    }
+
+    .explore-tile img,
+    .explore-tile video {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 6px;
+    }
+
+    .stat-num {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* फ़्लोटिंग फ़िल्टर कैमरा बटन */
+    .fab-cam {
+      position: fixed;
+      right: 16px;
+      bottom: 76px;
+      z-index: 25;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      background: linear-gradient(135deg, var(--accent), var(--warm));
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(255, 46, 85, 0.35);
+      cursor: pointer;
+    }
+
+    /* बॉटम नेविगेशन */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(9, 12, 18, 0.96);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px 10px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      min-width: 58px;
+    }
+
+    .nav-btn i {
+      font-size: 18px;
+    }
+
+    .nav-btn.active {
+      color: #ff6b2b;
+    }
+
+    /* मॉडल्स */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      flex-direction: column;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      margin: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 54vh;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .cam-stage video,
+    .cam-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage-overlay-song {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stage-overlay-text {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      text-align: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    .filter-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .story-prog-wrap {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .story-prog-bar {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .story-prog-fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+      transition: width 0.2s linear;
+    }
+
+    .emoji-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      background: var(--card-2);
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+
+    .emoji-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .music-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card-2);
+      margin-bottom: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid #374151;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">धाकड़</div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" title="नई स्टोरी जोड़ें" onclick="openCreatorModal('story')">
+          <i class="fa-regular fa-square-plus"></i>
+        </button>
+        <button type="button" class="icon-btn" title="ऐप शेयर करें" onclick="shareApp()">
+          <i class="fa-regular fa-paper-plane"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- स्टोरी बार -->
+    <div id="stories-bar" class="igS-bar"></div>
+
+    <!-- 1. होम स्क्रीन -->
+    <main id="home-screen" class="screen active">
+      <button type="button" class="btn-soft btn-full" onclick="refreshFeed()">
+        <i class="fa-solid fa-rotate-right"></i> फ़ीड रीफ़्रेश करें
+      </button>
+
+      <div class="toolbar-row">
+        <input type="text" id="feed-search" class="input-field" placeholder="यूज़र या कैप्शन से खोजें..." oninput="renderFeed()" />
+        <button type="button" class="btn-soft" onclick="clearFeedSearch()">साफ़ करें</button>
+      </div>
+
+      <div id="feed-list"></div>
+    </main>
+
+    <!-- 2. खोजें / एक्सप्लोर स्क्रीन -->
+    <section id="explore-screen" class="screen">
+      <div class="box">
+        <h3>एक्सप्लोर करें</h3>
+        <input type="text" id="explore-search" class="input-field" placeholder="यूज़र या कैप्शन खोजें..." oninput="renderExplore()" />
+        <div id="explore-grid" class="explore-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. बनाएं स्क्रीन (पोस्ट या रील + कैमरा/फ़िल्टर/गाना) -->
+    <section id="create-screen" class="screen">
+      <div class="box">
+        <h3>नई पोस्ट या रील बनाएं</h3>
+
+        <div class="toolbar-row">
+          <button type="button" class="btn-soft" style="flex:1;" onclick="openCreatorModal('reel')">
+            <i class="fa-solid fa-clapperboard"></i> कैमरा व फ़िल्टर से रील बनाएं
+          </button>
+          <button type="button" class="btn-soft" onclick="openMusicModal()">
+            <i class="fa-solid fa-music"></i> गाना चुनें
+          </button>
+        </div>
+
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">प्रकार चुनें</label>
+        <select id="post-type" class="select-field" style="margin-bottom:10px;">
+          <option value="image">फ़ोटो पोस्ट (Image)</option>
+          <option value="video">रील / वीडियो (Reel / Video)</option>
+        </select>
+
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">फ़ोन से फ़ाइल चुनें</label>
+        <input type="file" id="post-file" class="input-field" accept="image/*,video/*" onchange="handlePostFile(event)" style="margin-bottom:10px;" />
+
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">या सीधे मीडिया लिंक (URL)</label>
+        <input type="url" id="post-url" class="input-field" placeholder="https://example.com/photo-or-video.mp4" style="margin-bottom:10px;" />
+
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">चुना हुआ गाना (वैकल्पिक)</label>
+        <input type="text" id="post-song-input" class="input-field" placeholder="गाने का नाम या कलाकार..." style="margin-bottom:10px;" />
+
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">कैप्शन लिखें</label>
+        <textarea id="post-caption" class="textarea-field" rows="3" placeholder="अपने मन की बात लिखें..." style="margin-bottom:12px;"></textarea>
+
+        <button type="button" class="btn-primary btn-full" onclick="createNewPost()">
+          <i class="fa-solid fa-paper-plane"></i> अभी पोस्ट / रील डालें
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. रील्स स्क्रीन -->
+    <section id="reels-screen" class="screen">
+      <button type="button" class="btn-primary btn-full" onclick="openCreatorModal('reel')">
+        <i class="fa-solid fa-video"></i> नई रील बनाएं (कैमरा, फ़िल्टर व गाना)
+      </button>
+      <div id="reels-list"></div>
+    </section>
+
+    <!-- 5. प्रोफ़ाइल स्क्रीन -->
+    <section id="profile-screen" class="screen">
+      <div class="box">
+        <div class="profile-header">
+          <div id="profile-avatar" class="avatar-circle" style="width:56px; height:56px; font-size:20px;">ध</div>
+          <div style="flex:1; min-width:0;">
+            <h3 id="profile-display-name" style="margin-bottom:3px;">धाकड़ यूज़र</h3>
+            <div style="font-size:12px; color:var(--muted);">देसी क्रिएटर • धाकड़ सदस्य</div>
+          </div>
+          <button type="button" class="follow-btn" onclick="toggleEditName()">नाम बदलें</button>
+        </div>
+
+        <div id="edit-name-box" style="display:none; margin-bottom:12px;">
+          <div class="toolbar-row" style="margin-bottom:0;">
+            <input type="text" id="new-username-input" class="input-field" placeholder="नया नाम लिखें..." />
+            <button type="button" class="small-btn" onclick="saveUserName()">सेव</button>
+          </div>
+        </div>
+
+        <div class="profile-stats">
+          <div class="stat-box">
+            <div id="stat-posts" class="stat-num">0</div>
+            <div class="stat-label">पोस्ट्स / रील्स</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-following" class="stat-num">0</div>
+            <div class="stat-label">फ़ॉलोइंग</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-saved" class="stat-num">0</div>
+            <div class="stat-label">सेव किए</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>मेरी पोस्ट्स और रील्स</h3>
+        <div id="profile-posts-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- फ़्लोटिंग फ़िल्टर कैमरा बटन -->
+  <button type="button" class="fab-cam" onclick="openCreatorModal('story')">
+    <i class="fa-solid fa-camera"></i> फ़िल्टर कैमरा
+  </button>
+
+  <!-- बॉटम नेविगेशन -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home', this)">
+      <i class="fa-solid fa-house"></i><span>होम</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="explore" onclick="switchTab('explore', this)">
+      <i class="fa-solid fa-magnifying-glass"></i><span>खोजें</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="create" onclick="switchTab('create', this)">
+      <i class="fa-regular fa-square-plus"></i><span>बनाएं</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="reels" onclick="switchTab('reels', this)">
+      <i class="fa-solid fa-clapperboard"></i><span>रील्स</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="profile" onclick="switchTab('profile', this)">
+      <i class="fa-regular fa-user"></i><span>प्रोफ़ाइल</span>
+    </button>
+  </nav>
+
+  <!-- कैमरा, फ़िल्टर व गाना क्रिएटर मॉडल (स्टोरी और रील दोनों के लिए) -->
+  <div id="creatorModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-top">
+        <strong id="creatorTitle">नई स्टोरी बनाएं (24 घंटे)</strong>
+        <button type="button" class="small-btn" onclick="closeCreatorModal()">✕ बंद करें</button>
+      </div>
+
+      <div class="cam-stage">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <img id="camPreviewImg" alt="Preview" style="display:none;" />
+        <div id="creatorSongBadge" class="stage-overlay-song">
+          <i class="fa-solid fa-music"></i> <span id="creatorSongText"></span>
+        </div>
+        <div id="creatorOverlayText" class="stage-overlay-text"></div>
+      </div>
+
+      <!-- चेहरे और मूड के अनुसार कई फ़िल्टर -->
+      <div id="filterStrip" class="filter-strip">
+        <button type="button" class="filter-btn active" onclick="applyCreatorFilter('none', this)">Normal</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('brightness(1.12) contrast(1.06) saturate(1.18)', this)">चेहरा ग्लो (Face Glow)</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('brightness(1.08) contrast(1.02) saturate(1.1) blur(0.25px)', this)">सॉफ्ट पोर्ट्रेट (Portrait)</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('sepia(0.28) brightness(1.08) saturate(1.35)', this)">गोल्डन सनसेट (Golden)</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('contrast(1.25) saturate(1.55)', this)">Vivid</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('grayscale(1) contrast(1.18)', this)">B&amp;W</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('sepia(0.65) contrast(1.12)', this)">Vintage</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('hue-rotate(190deg) saturate(1.25)', this)">Cool</button>
+      </div>
+
+      <div class="toolbar-row">
+        <button type="button" class="btn-soft" style="flex:1;" onclick="captureFromCreatorCam()">
+          <i class="fa-solid fa-camera"></i> फ़ोटो लें
+        </button>
+        <button type="button" class="btn-soft" onclick="flipCreatorCam()">
+          <i class="fa-solid fa-camera-rotate"></i> कैमरा बदलें
+        </button>
+        <label class="btn-soft">
+          <i class="fa-regular fa-image"></i> गैलरी / वीडियो
+          <input type="file" id="creatorFileInput" accept="image/*,video/*" style="display:none;" onchange="pickCreatorFile(event)" />
+        </label>
+        <button type="button" class="btn-soft" onclick="openMusicModal()">
+          <i class="fa-solid fa-music"></i> गाना
+        </button>
+      </div>
+
+      <input type="text" id="creatorCaptionInput" class="input-field" placeholder="कैप्शन या टेक्स्ट लिखें..." oninput="updateCreatorOverlayText()" style="margin-bottom:10px;" />
+
+      <button type="button" id="creatorPublishBtn" class="btn-primary btn-full" style="margin-bottom:0;" onclick="publishCreatorItem()">
+        24 घंटे की स्टोरी शेयर करें
+      </button>
+    </div>
+  </div>
+
+  <!-- गाना सर्च मॉडल -->
+  <div id="musicModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-top">
+        <strong>गाना सर्च करें</strong>
+        <button type="button" class="small-btn" onclick="closeMusicModal()">✕</button>
+      </div>
+
+      <div class="toolbar-row">
+        <input type="text" id="songSearchInput" class="input-field" placeholder="जैसे: Haryanvi, Hindi, Dj, Song..." onkeydown="if(event.key==='Enter') searchSongs()" />
+        <button type="button" class="btn-primary" onclick="searchSongs()">सर्च</button>
+      </div>
+
+      <div id="songResults"></div>
+    </div>
+  </div>
+
+  <!-- स्टोरी व्यूअर मॉडल (लाइक, इमोजी, 24h टाइम, पिछली/अगली, डिलीट) -->
+  <div id="storyViewerModal" class="modal-overlay" onclick="closeStoryViewer()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div id="storyProgWrap" class="story-prog-wrap"></div>
+
+      <div class="modal-top">
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong id="viewerUser">स्टोरी</strong>
+            <span id="viewerTime" style="font-size:11px; color:var(--muted);"></span>
+          </div>
+          <div id="viewerSong" style="font-size:12px; color:#38bdf8; margin-top:2px;"></div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="viewerLikeBtn" class="small-btn" onclick="toggleLikeCurrentStory()">
+            <i id="viewerLikeIcon" class="fa-regular fa-heart"></i> <span id="viewerLikeCount">0</span>
+          </button>
+          <button type="button" id="deleteStoryBtn" class="small-btn" style="display:none;" onclick="deleteCurrentStory()">डिलीट</button>
+          <button type="button" class="small-btn" onclick="closeStoryViewer()">✕</button>
+        </div>
+      </div>
+
+      <div class="cam-stage" style="margin-bottom:10px;">
+        <img id="viewerImg" alt="Story" style="width:100%; height:100%; object-fit:cover;" />
+        <div id="viewerCaptionOverlay" class="stage-overlay-text"></div>
+      </div>
+
+      <!-- इमोजी रिएक्शन बार -->
+      <div class="emoji-row">
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('❤️')">❤️</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('😂')">😂</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('🔥')">🔥</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('😍')">😍</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('👏')">👏</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('😎')">😎</button>
+      </div>
+
+      <div id="viewerEmojiSummary" style="font-size:12px; color:#fbbf24; margin-bottom:10px; min-height:16px;"></div>
+
+      <div class="toolbar-row" style="margin-bottom:0;">
+        <button type="button" class="btn-soft" style="flex:1;" onclick="prevStory()">पिछली स्टोरी</button>
+        <button type="button" class="btn-soft" style="flex:1;" onclick="openCreatorModal('story')">+ नई स्टोरी</button>
+        <button type="button" class="btn-soft" style="flex:1;" onclick="nextStory()">अगली स्टोरी</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script>
+    (function () {
+      const STORAGE_KEY = 'dhaakad_pakka_full_v1';
+      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+      const nowTs = Date.now();
+
+      const DEFAULT_POSTS = [
+        {
+          id: 'post_1',
+          user: 'धाकड़ ऑफिशियल',
+          caption: 'धाकड़ का नया पक्का वर्ज़न तैयार है! स्टोरी, फ़िल्टर कैमरा, गाना सर्च और रील्स सब एक साथ।',
+          media: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80',
+          type: 'image',
+          filter: 'none',
+          song: 'सफर के साथी • Hindi Acoustic',
+          likes: 24,
+          liked: false,
+          comments: [{ user: 'राहुल शर्मा', text: 'एकदम धाकड़ ऐप बना है भाई!' }]
+        },
+        {
+          id: 'reel_1',
+          user: 'देसी ट्रैवलर',
+          caption: 'पहाड़ों की सुबह और सुकून भरी हवाएं #DhaakadReels',
+          media: 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
+          type: 'video',
+          filter: 'brightness(1.08) saturate(1.15)',
+          song: 'देसी धाकड़ बीट • Haryanvi Mix',
+          likes: 58,
+          liked: false,
+          comments: [{ user: 'अमित', text: 'मस्त रील है!' }]
+        }
+      ];
+
+      const DEFAULT_STORIES = [
+        {
+          id: 'story_1',
+          user: 'धाकड़ टीम',
+          image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=700&q=80',
+          caption: 'धाकड़ में आपका स्वागत है! 24 घंटे की स्टोरी लगाएं और रिएक्शन पाएं।',
+          filter: 'brightness(1.1) saturate(1.2)',
+          song: 'दिल से धाकड़ • Hindi Energetic',
+          createdAt: nowTs - 2 * 60 * 60 * 1000,
+          expiresAt: nowTs + 22 * 60 * 60 * 1000,
+          likes: 12,
+          liked: false,
+          emojis: { '❤️': 4, '🔥': 3, '😍': 2 }
+        }
+      ];
+
+      const SAMPLE_SONGS = [
+        { title: 'देसी धाकड़ बीट', artist: 'Haryanvi Mix' },
+        { title: 'रागिनी तड़का', artist: 'Haryanvi Folk' },
+        { title: 'सफर के साथी', artist: 'Hindi Acoustic' },
+        { title: 'दिल से धाकड़', artist: 'Hindi Energetic' },
+        { title: 'मस्त मस्ती', artist: 'Desi Party' }
+      ];
+
+      const DEFAULT_STATE = {
+        currentUser: 'धाकड़ यूज़र',
+        stories: DEFAULT_STORIES,
+        posts: DEFAULT_POSTS,
+        followedUsers: ['धाकड़ ऑफिशियल'],
+        savedIds: []
+      };
+
+      let state = loadState();
+      let creatorMode = 'story'; // 'story' या 'reel'
+      let creatorMediaUrl = '';
+      let creatorMediaType = 'image'; // 'image' या 'video'
+      let creatorFilter = 'none';
+      let creatorSong = '';
+      let camStream = null;
+      let facingMode = 'user';
+      let activeStoryIndex = 0;
+      let openCommentPostIds = {};
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          const cleanStories = Array.isArray(parsed.stories)
+            ? parsed.stories.filter(s => !s.expiresAt || Number(s.expiresAt) > Date.now())
+            : JSON.parse(JSON.stringify(DEFAULT_STORIES));
+          return {
+            currentUser: typeof parsed.currentUser === 'string' && parsed.currentUser.trim()
+              ? parsed.currentUser.trim()
+              : 'धाकड़ यूज़र',
+            stories: cleanStories.length ? cleanStories : JSON.parse(JSON.stringify(DEFAULT_STORIES)),
+            posts: Array.isArray(parsed.posts) && parsed.posts.length
+              ? parsed.posts
+              : JSON.parse(JSON.stringify(DEFAULT_POSTS)),
+            followedUsers: Array.isArray(parsed.followedUsers) ? parsed.followedUsers : ['धाकड़ ऑफिशियल'],
+            savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds : []
+          };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('स्टोरेज की सीमा भर गई है, छोटा मीडिया इस्तेमाल करें।');
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => {
+          el.style.display = 'none';
+        }, 2500);
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatRemaining24h(story) {
+        const exp = Number(story.expiresAt || ((story.createdAt || Date.now()) + TWENTY_FOUR_HOURS));
+        const remMs = Math.max(0, exp - Date.now());
+        const hrs = Math.floor(remMs / (60 * 60 * 1000));
+        const mins = Math.floor((remMs % (60 * 60 * 1000)) / (60 * 1000));
+        return `${hrs}घं ${mins}मि शेष (24h)`;
+      }
+
+      /* नेविगेशन */
+      window.switchTab = function (tabName, btnEl) {
+        document.querySelectorAll('.screen').forEach(sec => sec.classList.remove('active'));
+        const target = document.getElementById(tabName + '-screen');
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) {
+          btnEl.classList.add('active');
+        } else {
+          const match = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+          if (match) match.classList.add('active');
+        }
+
+        renderAll();
+      };
+
+      window.shareApp = function () {
+        const url = window.location.href;
+        if (navigator.share) {
+          navigator.share({ title: 'धाकड़', text: 'धाकड़ ऐप देखें!', url }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(url).then(() => showToast('लिंक कॉपी हो गया है!'));
+        } else {
+          showToast('लिंक: ' + url);
+        }
+      };
+
+      /* स्टोरी बार और व्यूअर */
+      window.renderStoriesBar = function () {
+        const bar = document.getElementById('stories-bar');
+        if (!bar) return;
+
+        // 24 घंटे से पुरानी स्टोरी साफ़ करें
+        const beforeCount = state.stories.length;
+        state.stories = state.stories.filter(s => !s.expiresAt || Number(s.expiresAt) > Date.now());
+        if (state.stories.length !== beforeCount) saveState();
+
+        const myStoryIndex = state.stories.findIndex(s => s.user === state.currentUser);
+        const hasMyStory = myStoryIndex !== -1;
+
+        let html = `
+          <div class="igS-item" onclick="handleYourStoryClick()">
+            <div class="igS-ring ${hasMyStory ? '' : 'igS-empty'}">
+              ${
+                hasMyStory
+                  ? `<img src="${esc(state.stories[myStoryIndex].image)}" alt="आपकी स्टोरी" style="filter:${esc(state.stories[myStoryIndex].filter || 'none')};" />`
+                  : `<div class="igS-letter">${esc((state.currentUser || 'ध').charAt(0).toUpperCase())}</div>`
+              }
+              <div class="igS-plus" title="नई स्टोरी जोड़ें" onclick="event.stopPropagation(); openCreatorModal('story');">+</div>
+            </div>
+            <div class="igS-name">आपकी स्टोरी</div>
+          </div>
+        `;
+
+        state.stories.forEach((story, idx) => {
+          if (hasMyStory && idx === myStoryIndex) return;
+          const letter = esc((story.user || 'ध').charAt(0).toUpperCase());
+          html += `
+            <div class="igS-item" onclick="openStoryViewer(${idx})">
+              <div class="igS-ring">
+                <img src="${esc(story.image)}" alt="${esc(story.user)}" style="filter:${esc(story.filter || 'none')};" />
+              </div>
+              <div class="igS-name">${esc(story.user || letter)}</div>
+            </div>
+          `;
+        });
+
+        bar.innerHTML = html;
+      };
+
+      window.handleYourStoryClick = function () {
+        const idx = state.stories.findIndex(s => s.user === state.currentUser);
+        if (idx !== -1) {
+          openStoryViewer(idx);
+        } else {
+          openCreatorModal('story');
+        }
+      };
+
+      window.openStoryViewer = function (idx) {
+        if (!state.stories.length) {
+          openCreatorModal('story');
+          return;
+        }
+        activeStoryIndex = Math.max(0, Math.min(idx, state.stories.length - 1));
+        const story = state.stories[activeStoryIndex];
+        if (!story) return;
+
+        // प्रोग्रेस बार
+        const progWrap = document.getElementById('storyProgWrap');
+        if (progWrap) {
+          progWrap.innerHTML = state.stories.map((_, i) => {
+            const fillWidth = i < activeStoryIndex ? '100%' : i === activeStoryIndex ? '100%' : '0%';
+            return `<div class="story-prog-bar"><div class="story-prog-fill" style="width:${fillWidth};"></div></div>`;
+          }).join('');
+        }
+
+        document.getElementById('viewerUser').textContent = story.user || 'स्टोरी';
+        document.getElementById('viewerTime').textContent = formatRemaining24h(story);
+        document.getElementById('viewerSong').textContent = story.song ? `♪ ${story.song}` : '';
+
+        const imgEl = document.getElementById('viewerImg');
+        imgEl.src = story.image;
+        imgEl.style.filter = story.filter || 'none';
+
+        document.getElementById('viewerCaptionOverlay').textContent = story.caption || '';
+
+        const likeIcon = document.getElementById('viewerLikeIcon');
+        const likeCount = document.getElementById('viewerLikeCount');
+        likeIcon.className = story.liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        likeIcon.style.color = story.liked ? '#ff2e55' : '#fff';
+        likeCount.textContent = story.likes || 0;
+
+        const emojiMap = story.emojis || {};
+        const emojiSummary = Object.keys(emojiMap)
+          .filter(k => emojiMap[k] > 0)
+          .map(k => `${k} ${emojiMap[k]}`)
+          .join('   ');
+        document.getElementById('viewerEmojiSummary').textContent = emojiSummary ? `रिएक्शन: ${emojiSummary}` : '';
+
+        const delBtn = document.getElementById('deleteStoryBtn');
+        delBtn.style.display = story.user === state.currentUser ? 'inline-block' : 'none';
+
+        document.getElementById('storyViewerModal').classList.add('open');
+      };
+
+      window.closeStoryViewer = function () {
+        document.getElementById('storyViewerModal').classList.remove('open');
+      };
+
+      window.prevStory = function () {
+        if (!state.stories.length) return;
+        activeStoryIndex = (activeStoryIndex - 1 + state.stories.length) % state.stories.length;
+        openStoryViewer(activeStoryIndex);
+      };
+
+      window.nextStory = function () {
+        if (!state.stories.length) return;
+        activeStoryIndex = (activeStoryIndex + 1) % state.stories.length;
+        openStoryViewer(activeStoryIndex);
+      };
+
+      window.toggleLikeCurrentStory = function () {
+        const story = state.stories[activeStoryIndex];
+        if (!story) return;
+        story.liked = !story.liked;
+        story.likes = Math.max(0, (story.likes || 0) + (story.liked ? 1 : -1));
+        saveState();
+        openStoryViewer(activeStoryIndex);
+      };
+
+      window.sendStoryEmoji = function (emoji) {
+        const story = state.stories[activeStoryIndex];
+        if (!story) return;
+        if (!story.emojis) story.emojis = {};
+        story.emojis[emoji] = (story.emojis[emoji] || 0) + 1;
+        saveState();
+        openStoryViewer(activeStoryIndex);
+        showToast(`${emoji} रिएक्शन भेजा गया`);
+      };
+
+      window.deleteCurrentStory = function () {
+        const story = state.stories[activeStoryIndex];
+        if (!story) return;
+        state.stories.splice(activeStoryIndex, 1);
+        saveState();
+        renderStoriesBar();
+        if (state.stories.length) {
+          openStoryViewer(activeStoryIndex % state.stories.length);
+        } else {
+          closeStoryViewer();
+        }
+        showToast('स्टोरी हटा दी गई है');
+      };
+
+      /* कैमरा, फ़िल्टर, गाना व क्रिएटर (स्टोरी और रील) */
+      window.openCreatorModal = function (mode) {
+        creatorMode = mode === 'reel' ? 'reel' : 'story';
+        creatorMediaUrl = '';
+        creatorMediaType = creatorMode === 'reel' ? 'video' : 'image';
+        creatorFilter = 'none';
+        creatorSong = document.getElementById('post-song-input')?.value.trim() || '';
+
+        document.getElementById('creatorTitle').textContent =
+          creatorMode === 'reel' ? 'नई रील बनाएं (कैमरा, फ़िल्टर व गाना)' : 'नई स्टोरी बनाएं (24 घंटे)';
+        document.getElementById('creatorPublishBtn').textContent =
+          creatorMode === 'reel' ? 'रील पब्लिश करें' : '24 घंटे की स्टोरी शेयर करें';
+        document.getElementById('creatorCaptionInput').value = '';
+        document.getElementById('creatorOverlayText').textContent = '';
+
+        const badge = document.getElementById('creatorSongBadge');
+        if (creatorSong) {
+          badge.style.display = 'inline-flex';
+          document.getElementById('creatorSongText').textContent = creatorSong;
+        } else {
+          badge.style.display = 'none';
+        }
+
+        document.querySelectorAll('#filterStrip .filter-btn').forEach((btn, i) => {
+          btn.classList.toggle('active', i === 0);
+        });
+
+        const vid = document.getElementById('camVideo');
+        const img = document.getElementById('camPreviewImg');
+        vid.style.display = 'block';
+        vid.style.filter = 'none';
+        img.style.display = 'none';
+        img.style.filter = 'none';
+
+        document.getElementById('creatorModal').classList.add('open');
+        startCamera();
+      };
+
+      window.closeCreatorModal = function () {
+        stopCamera();
+        document.getElementById('creatorModal').classList.remove('open');
+      };
+
+      async function startCamera() {
+        stopCamera();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode },
+            audio: false
+          });
+          const vid = document.getElementById('camVideo');
+          if (vid) {
+            vid.srcObject = camStream;
+            vid.play().catch(() => {});
+          }
+        } catch (err) {
+          showToast('कैमरा अनुमति नहीं मिली, गैलरी या फ़ोटो/लिंक इस्तेमाल करें');
+        }
+      }
+
+      function stopCamera() {
+        if (camStream) {
+          camStream.getTracks().forEach(t => t.stop());
+          camStream = null;
+        }
+      }
+
+      window.flipCreatorCam = function () {
+        facingMode = facingMode === 'user' ? 'environment' : 'user';
+        startCamera();
+      };
+
+      window.applyCreatorFilter = function (filterCss, btnEl) {
+        creatorFilter = filterCss || 'none';
+        document.querySelectorAll('#filterStrip .filter-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+
+        const vid = document.getElementById('camVideo');
+        const img = document.getElementById('camPreviewImg');
+        if (vid) vid.style.filter = creatorFilter;
+        if (img) img.style.filter = creatorFilter;
+      };
+
+      window.captureFromCreatorCam = function () {
+        const vid = document.getElementById('camVideo');
+        const img = document.getElementById('camPreviewImg');
+        if (!vid || !vid.videoWidth) {
+          showToast('कैमरा चालू नहीं है, गैलरी से फ़ोटो चुनें');
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = vid.videoWidth;
+        canvas.height = vid.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.filter = creatorFilter;
+        ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+        creatorMediaUrl = dataUrl;
+        creatorMediaType = 'image';
+        img.src = dataUrl;
+        img.style.filter = creatorFilter;
+        img.style.display = 'block';
+        vid.style.display = 'none';
+        stopCamera();
+        showToast('फ़ोटो कैप्चर हो गई!');
+      };
+
+      window.pickCreatorFile = function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const isVid = file.type.startsWith('video/');
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const result = e.target.result;
+          creatorMediaUrl = result;
+          creatorMediaType = isVid ? 'video' : 'image';
+
+          const vid = document.getElementById('camVideo');
+          const img = document.getElementById('camPreviewImg');
+          stopCamera();
+
+          if (isVid) {
+            vid.style.display = 'block';
+            vid.src = result;
+            vid.style.filter = creatorFilter;
+            vid.play().catch(() => {});
+            img.style.display = 'none';
+          } else {
+            img.src = result;
+            img.style.filter = creatorFilter;
+            img.style.display = 'block';
+            vid.style.display = 'none';
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.updateCreatorOverlayText = function () {
+        const val = document.getElementById('creatorCaptionInput').value;
+        document.getElementById('creatorOverlayText').textContent = val;
+      };
+
+      window.publishCreatorItem = function () {
+        const caption = document.getElementById('creatorCaptionInput').value.trim();
+        const mediaToUse =
+          creatorMediaUrl ||
+          'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80';
+
+        if (creatorMode === 'reel') {
+          state.posts.unshift({
+            id: 'reel_' + Date.now(),
+            user: state.currentUser,
+            caption: caption || 'नई धाकड़ रील',
+            media: mediaToUse,
+            type: creatorMediaType === 'video' ? 'video' : 'video',
+            filter: creatorFilter,
+            song: creatorSong,
+            likes: 0,
+            liked: false,
+            comments: []
+          });
+          saveState();
+          closeCreatorModal();
+          switchTab('reels');
+          showToast('रील पब्लिश हो गई!');
+          return;
+        }
+
+        const currentTime = Date.now();
+        state.stories.unshift({
+          id: 'story_' + currentTime,
+          user: state.currentUser,
+          image: mediaToUse,
+          caption: caption || '',
+          filter: creatorFilter,
+          song: creatorSong,
+          createdAt: currentTime,
+          expiresAt: currentTime + TWENTY_FOUR_HOURS,
+          likes: 0,
+          liked: false,
+          emojis: {}
+        });
+        saveState();
+        closeCreatorModal();
+        renderStoriesBar();
+        showToast('24 घंटे की स्टोरी लग गई है!');
+      };
+
+      /* गाना सर्च */
+      window.openMusicModal = function () {
+        document.getElementById('musicModal').classList.add('open');
+        renderSongList(SAMPLE_SONGS);
+      };
+
+      window.closeMusicModal = function () {
+        document.getElementById('musicModal').classList.remove('open');
+      };
+
+      function renderSongList(list) {
+        const box = document.getElementById('songResults');
+        if (!box) return;
+        if (!list.length) {
+          box.innerHTML = `<p style="font-size:13px; color:var(--muted); text-align:center; padding:14px 0;">कोई गाना नहीं मिला</p>`;
+          return;
+        }
+        box.innerHTML = list.map(s => {
+          const label = `${s.title} • ${s.artist}`;
+          return `
+            <div class="music-row">
+              <div style="min-width:0;">
+                <div style="font-size:14px; font-weight:700;">${esc(s.title)}</div>
+                <div style="font-size:12px; color:var(--muted);">${esc(s.artist)}</div>
+              </div>
+              <button type="button" class="small-btn" onclick="selectSong('${esc(label)}')">चुनें</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.searchSongs = async function () {
+        const q = (document.getElementById('songSearchInput').value || '').trim();
+        if (!q) {
+          renderSongList(SAMPLE_SONGS);
+          return;
+        }
+        const localMatches = SAMPLE_SONGS.filter(
+          s => s.title.toLowerCase().includes(q.toLowerCase()) || s.artist.toLowerCase().includes(q.toLowerCase())
+        );
+        renderSongList(localMatches.length ? localMatches : [{ title: q, artist: 'Custom Song' }]);
+
+        try {
+          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=8`);
+          const data = await res.json();
+          if (data && Array.isArray(data.results) && data.results.length) {
+            const mapped = data.results.map(item => ({
+              title: item.trackName || q,
+              artist: item.artistName || 'Artist'
+            }));
+            renderSongList(mapped);
+          }
+        } catch (e) {
+          // ऑफ़लाइन या नेटवर्क ब्लॉक होने पर लोकल/कस्टम लिस्ट ही रहेगी
+        }
+      };
+
+      window.selectSong = function (songLabel) {
+        creatorSong = songLabel;
+        const badge = document.getElementById('creatorSongBadge');
+        const txt = document.getElementById('creatorSongText');
+        if (badge && txt) {
+          txt.textContent = songLabel;
+          badge.style.display = 'inline-flex';
+        }
+        const postSongInp = document.getElementById('post-song-input');
+        if (postSongInp) postSongInp.value = songLabel;
+        closeMusicModal();
+        showToast('गाना चुना गया: ' + songLabel);
+      };
+
+      /* फ़ीड, रील्स, एक्सप्लोर, पोस्ट बनाना और प्रोफ़ाइल */
+      window.refreshFeed = function () {
+        renderAll();
+        showToast('फ़ीड रीफ़्रेश हो गई');
+      };
+
+      window.clearFeedSearch = function () {
+        const inp = document.getElementById('feed-search');
+        if (inp) inp.value = '';
+        renderFeed();
+      };
+
+      function buildCardHtml(post, isReelTab) {
+        const isFollowing = state.followedUsers.includes(post.user);
+        const isSaved = state.savedIds.includes(String(post.id));
+        const firstLetter = (post.user || 'ध').charAt(0).toUpperCase();
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+        const isCmtOpen = !!openCommentPostIds[post.id];
+
+        const mediaHtml = post.type === 'video'
+          ? `<video src="${esc(post.media)}" controls playsinline style="filter:${esc(post.filter || 'none')};"></video>`
+          : `<img class="post-media" src="${esc(post.media)}" alt="Post" style="filter:${esc(post.filter || 'none')};" ondblclick="toggleLike('${esc(post.id)}')" />`;
+
+        const commentsListHtml = comments.length
+          ? comments.map(c => `<div class="comment-item"><strong>${esc(c.user)}:</strong> ${esc(c.text)}</div>`).join('')
+          : `<div style="color:var(--muted); font-size:12px;">अभी कोई कमेंट नहीं है।</div>`;
+
+        return `
+          <article class="${isReelTab ? 'reel-card' : 'post-card'}" id="card-${esc(post.id)}">
+            <div class="post-head">
+              <div class="post-user">
+                <div class="avatar-circle">${esc(firstLetter)}</div>
+                <div style="min-width:0;">
+                  <div style="font-weight:700; font-size:14px;">${esc(post.user)}</div>
+                  <div style="font-size:11px; color:var(--muted);">${post.type === 'video' ? 'धाकड़ रील' : 'धाकड़ फ़ीड'}</div>
+                </div>
+              </div>
+              <div class="post-head-right">
+                ${
+                  post.user !== state.currentUser
+                    ? `<button type="button" class="follow-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${esc(post.user)}')">${isFollowing ? 'Following' : 'Follow'}</button>`
+                    : `<button type="button" class="small-btn" onclick="deletePost('${esc(post.id)}')">हटाएं</button>`
+                }
+              </div>
+            </div>
+
+            <div class="media-wrap">${mediaHtml}</div>
+
+            <div class="post-actions">
+              <div class="act-left">
+                <button type="button" class="act-btn ${post.liked ? 'liked' : ''}" onclick="toggleLike('${esc(post.id)}')" title="लाइक">
+                  <i class="fa-${post.liked ? 'solid' : 'regular'} fa-heart"></i>
+                  <span>${post.likes || 0}</span>
+                </button>
+                <button type="button" class="act-btn" onclick="toggleComments('${esc(post.id)}')" title="कमेंट">
+                  <i class="fa-regular fa-comment"></i>
+                  <span>${comments.length}</span>
+                </button>
+                <button type="button" class="act-btn" onclick="sharePost('${esc(post.id)}')" title="शेयर">
+                  <i class="fa-regular fa-paper-plane"></i>
+                </button>
+              </div>
+              <button type="button" class="act-btn ${isSaved ? 'saved' : ''}" onclick="toggleSave('${esc(post.id)}')" title="सेव करें">
+                <i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark"></i>
+              </button>
+            </div>
+
+            <div class="post-body">
+              ${post.song ? `<div class="song-pill"><i class="fa-solid fa-music"></i> ${esc(post.song)}</div>` : ''}
+              <div><strong>${esc(post.user)}</strong> ${esc(post.caption || '')}</div>
+            </div>
+
+            <div class="comments-box" id="cmt-box-${esc(post.id)}" style="display:${isCmtOpen || isReelTab ? 'block' : 'none'};">
+              <div id="cmt-list-${esc(post.id)}">${commentsListHtml}</div>
+              <div class="comment-form">
+                <input type="text" id="cmt-input-${esc(post.id)}" class="input-field" placeholder="कमेंट लिखें..." onkeydown="if(event.key==='Enter') addComment('${esc(post.id)}')" />
+                <button type="button" class="small-btn" onclick="addComment('${esc(post.id)}')">भेजें</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      window.renderFeed = function () {
+        const list = document.getElementById('feed-list');
+        if (!list) return;
+        const q = (document.getElementById('feed-search')?.value || '').trim().toLowerCase();
+        const filtered = state.posts.filter(p => {
+          if (!q) return true;
+          return (p.user || '').toLowerCase().includes(q) || (p.caption || '').toLowerCase().includes(q);
+        });
+        if (!filtered.length) {
+          list.innerHTML = `<div class="box" style="text-align:center; color:var(--muted);">कोई पोस्ट नहीं मिली</div>`;
+          return;
+        }
+        list.innerHTML = filtered.map(p => buildCardHtml(p, false)).join('');
+      };
+
+      window.renderReels = function () {
+        const list = document.getElementById('reels-list');
+        if (!list) return;
+        const reels = state.posts.filter(p => p.type === 'video');
+        if (!reels.length) {
+          list.innerHTML = `<div class="box" style="text-align:center; color:var(--muted);">अभी कोई रील नहीं है, नई रील बनाएं!</div>`;
+          return;
+        }
+        list.innerHTML = reels.map(r => buildCardHtml(r, true)).join('');
+      };
+
+      window.renderExplore = function () {
+        const grid = document.getElementById('explore-grid');
+        if (!grid) return;
+        const q = (document.getElementById('explore-search')?.value || '').trim().toLowerCase();
+        const items = state.posts.filter(p => {
+          if (!q) return true;
+          return (p.user || '').toLowerCase().includes(q) || (p.caption || '').toLowerCase().includes(q);
+        });
+        grid.innerHTML = items.map(item => `
+          <div class="explore-tile" onclick="switchTab('home')">
+            ${
+              item.type === 'video'
+                ? `<video src="${esc(item.media)}" muted playsinline></video>`
+                : `<img src="${esc(item.media)}" alt="${esc(item.user)}" />`
+            }
+            <div style="padding:8px; font-size:12px;">
+              <strong>${esc(item.user)}</strong>
+              <div style="color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.caption || '')}</div>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      window.toggleLike = function (postId) {
+        const post = state.posts.find(p => String(p.id) === String(postId));
+        if (!post) return;
+        post.liked = !post.liked;
+        post.likes = Math.max(0, (post.likes || 0) + (post.liked ? 1 : -1));
+        saveState();
+        renderFeed();
+        renderReels();
+      };
+
+      window.toggleFollow = function (userName) {
+        const idx = state.followedUsers.indexOf(userName);
+        if (idx === -1) {
+          state.followedUsers.push(userName);
+          showToast(`${userName} को फ़ॉलो किया`);
+        } else {
+          state.followedUsers.splice(idx, 1);
+          showToast(`${userName} को अनफ़ॉलो किया`);
+        }
+        saveState();
+        renderFeed();
+        renderReels();
+        renderProfile();
+      };
+
+      window.toggleSave = function (postId) {
+        const idStr = String(postId);
+        const idx = state.savedIds.indexOf(idStr);
+        if (idx === -1) {
+          state.savedIds.push(idStr);
+          showToast('सेव कर लिया गया');
+        } else {
+          state.savedIds.splice(idx, 1);
+          showToast('सेव सूची से हटाया गया');
+        }
+        saveState();
+        renderFeed();
+        renderReels();
+        renderProfile();
+      };
+
+      window.toggleComments = function (postId) {
+        openCommentPostIds[postId] = !openCommentPostIds[postId];
+        const box = document.getElementById('cmt-box-' + postId);
+        if (box) {
+          box.style.display = openCommentPostIds[postId] ? 'block' : 'none';
+        }
+      };
+
+      window.addComment = function (postId) {
+        const inp = document.getElementById('cmt-input-' + postId);
+        if (!inp) return;
+        const text = inp.value.trim();
+        if (!text) return;
+        const post = state.posts.find(p => String(p.id) === String(postId));
+        if (!post) return;
+        if (!Array.isArray(post.comments)) post.comments = [];
+        post.comments.push({ user: state.currentUser, text });
+        openCommentPostIds[postId] = true;
+        saveState();
+        renderFeed();
+        renderReels();
+        showToast('कमेंट जुड़ गया');
+      };
+
+      window.sharePost = function (postId) {
+        const post = state.posts.find(p => String(p.id) === String(postId));
+        const msg = post ? `${post.user}: ${post.caption || ''}` : window.location.href;
+        if (navigator.share) {
+          navigator.share({ title: 'धाकड़', text: msg, url: window.location.href }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(msg).then(() => showToast('पोस्ट कॉपी हो गई'));
+        } else {
+          showToast('शेयर के लिए तैयार');
+        }
+      };
+
+      window.deletePost = function (postId) {
+        state.posts = state.posts.filter(p => String(p.id) !== String(postId));
+        state.savedIds = state.savedIds.filter(id => String(id) !== String(postId));
+        saveState();
+        renderAll();
+        showToast('पोस्ट हटा दी गई');
+      };
+
+      let uploadedCreateMedia = '';
+      window.handlePostFile = function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const typeSelect = document.getElementById('post-type');
+        if (typeSelect) {
+          typeSelect.value = file.type.startsWith('video/') ? 'video' : 'image';
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          uploadedCreateMedia = e.target.result;
+          showToast('फ़ाइल चुन ली गई');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.createNewPost = function () {
+        const type = document.getElementById('post-type')?.value || 'image';
+        const urlInp = (document.getElementById('post-url')?.value || '').trim();
+        const song = (document.getElementById('post-song-input')?.value || '').trim();
+        const caption = (document.getElementById('post-caption')?.value || '').trim();
+
+        const media = uploadedCreateMedia || urlInp || (
+          type === 'video'
+            ? 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4'
+            : 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80'
+        );
+
+        state.posts.unshift({
+          id: (type === 'video' ? 'reel_' : 'post_') + Date.now(),
+          user: state.currentUser,
+          caption: caption || (type === 'video' ? 'नई रील' : 'नई पोस्ट'),
+          media,
+          type,
+          filter: 'none',
+          song,
+          likes: 0,
+          liked: false,
+          comments: []
+        });
+
+        uploadedCreateMedia = '';
+        if (document.getElementById('post-url')) document.getElementById('post-url').value = '';
+        if (document.getElementById('post-caption')) document.getElementById('post-caption').value = '';
+        if (document.getElementById('post-song-input')) document.getElementById('post-song-input').value = '';
+        if (document.getElementById('post-file')) document.getElementById('post-file').value = '';
+
+        saveState();
+        switchTab(type === 'video' ? 'reels' : 'home');
+        showToast(type === 'video' ? 'रील पब्लिश हो गई!' : 'पोस्ट पब्लिश हो गई!');
+      };
+
+      window.toggleEditName = function () {
+        const box = document.getElementById('edit-name-box');
+        const inp = document.getElementById('new-username-input');
+        if (!box) return;
+        const nextShow = box.style.display === 'none';
+        box.style.display = nextShow ? 'block' : 'none';
+        if (nextShow && inp) inp.value = state.currentUser;
+      };
+
+      window.saveUserName = function () {
+        const inp = document.getElementById('new-username-input');
+        const val = (inp?.value || '').trim();
+        if (!val) return;
+        state.currentUser = val;
+        document.getElementById('edit-name-box').style.display = 'none';
+        saveState();
+        renderAll();
+        showToast('नाम अपडेट हो गया');
+      };
+
+      window.renderProfile = function () {
+        document.getElementById('profile-display-name').textContent = state.currentUser;
+        document.getElementById('profile-avatar').textContent = (state.currentUser || 'ध').charAt(0).toUpperCase();
+
+        const myItems = state.posts.filter(p => p.user === state.currentUser);
+        document.getElementById('stat-posts').textContent = myItems.length;
+        document.getElementById('stat-following').textContent = state.followedUsers.length;
+        document.getElementById('stat-saved').textContent = state.savedIds.length;
+
+        const listEl = document.getElementById('profile-posts-list');
+        if (!listEl) return;
+        if (!myItems.length) {
+          listEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">आपने अभी कोई पोस्ट या रील नहीं डाली है।</p>`;
+          return;
+        }
+        listEl.innerHTML = myItems.map(item => `
+          <div class="music-row">
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:700;">${item.type === 'video' ? 'रील' : 'पोस्ट'}: ${esc(item.caption || '')}</div>
+              <div style="font-size:11px; color:var(--muted);">♥ ${item.likes || 0} • कमेंट ${(item.comments || []).length}</div>
+            </div>
+            <button type="button" class="small-btn" onclick="deletePost('${esc(item.id)}')">हटाएं</button>
+          </div>
+        `).join('');
+      };
+
+      function renderAll() {
+        renderStoriesBar();
+        renderFeed();
+        renderReels();
+        renderExplore();
+        renderProfile();
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
 
