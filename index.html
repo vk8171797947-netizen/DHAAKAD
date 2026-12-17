@@ -1,1 +1,1878 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dhaakad • धाकड़</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --bg: #090c12;
+      --card: #121722;
+      --card-2: #19202f;
+      --line: #252f44;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #ff2e55;
+      --accent-2: #0095f6;
+      --warm: #ff7a18;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      padding-bottom: 84px;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(9, 12, 18, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      height: 38px;
+      min-width: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* स्टोरी बार */
+    .igS-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: #0d121b;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .igS-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .igS-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 76px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .igS-ring {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .igS-ring.igS-empty {
+      background: #2b3549;
+    }
+
+    .igS-ring img,
+    .igS-letter {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #0d121b;
+      background: #20293b;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .igS-plus {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      color: #fff;
+      border: 2px solid #0d121b;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .igS-name {
+      margin-top: 6px;
+      width: 100%;
+      font-size: 12px;
+      color: #e5e7eb;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .screen {
+      display: none;
+      padding: 12px 14px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .btn-soft {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-full {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--warm));
+      color: #fff;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .input-field,
+    .select-field,
+    .textarea-field {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .post-card,
+    .reel-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .post-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #243047;
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .post-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .follow-btn,
+    .small-btn {
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .follow-btn.following {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    .media-wrap {
+      position: relative;
+      background: #000;
+    }
+
+    .post-media,
+    .reel-card video {
+      width: 100%;
+      max-height: 460px;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+
+    .song-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-bottom: 8px;
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 6px;
+    }
+
+    .act-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .act-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .act-btn span {
+      font-size: 13px;
+    }
+
+    .act-btn.liked i {
+      color: var(--accent);
+    }
+
+    .act-btn.saved i {
+      color: #f59e0b;
+    }
+
+    .post-body {
+      padding: 0 12px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .comments-box {
+      border-top: 1px solid var(--line);
+      padding: 10px 12px;
+      background: #0e131c;
+    }
+
+    .comment-item {
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #e5e7eb;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .box h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .explore-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .explore-tile {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      cursor: pointer;
+    }
+
+    .explore-tile img,
+    .explore-tile video {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 6px;
+    }
+
+    .stat-num {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(9, 12, 18, 0.96);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px 10px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      min-width: 58px;
+    }
+
+    .nav-btn i {
+      font-size: 18px;
+    }
+
+    .nav-btn.active {
+      color: #ff6b2b;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      flex-direction: column;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      margin: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 54vh;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .cam-stage video,
+    .cam-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage-overlay-song {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stage-overlay-text {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      text-align: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    .filter-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .story-prog-wrap {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .story-prog-bar {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .story-prog-fill {
+      height: 100%;
+      width: 100%;
+      background: #fff;
+    }
+
+    .emoji-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      background: var(--card-2);
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+
+    .emoji-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .music-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card-2);
+      margin-bottom: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 82px;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid #374151;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" id="brandTitle">धाकड़</div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="langToggleBtn" onclick="toggleLanguage()">हिं / EN</button>
+        <button type="button" class="icon-btn" id="addStoryTopBtn" onclick="openCreatorModal('story')">
+          <i class="fa-regular fa-square-plus"></i>
+        </button>
+        <button type="button" class="icon-btn" id="shareAppTopBtn" onclick="shareApp()">
+          <i class="fa-regular fa-paper-plane"></i>
+        </button>
+      </div>
+    </header>
+
+    <div id="stories-bar" class="igS-bar"></div>
+
+    <main id="home-screen" class="screen active">
+      <button type="button" class="btn-soft btn-full" id="refreshFeedBtn" onclick="refreshFeed()">
+        <i class="fa-solid fa-rotate-right"></i> <span id="refreshFeedLabel">फ़ीड रीफ़्रेश करें</span>
+      </button>
+
+      <div class="toolbar-row">
+        <input type="text" id="feed-search" class="input-field" placeholder="यूज़र या कैप्शन से खोजें..." oninput="renderFeed()" />
+        <button type="button" class="btn-soft" id="clearSearchBtn" onclick="clearFeedSearch()">साफ़ करें</button>
+      </div>
+
+      <div id="feed-list"></div>
+    </main>
+
+    <section id="explore-screen" class="screen">
+      <div class="box">
+        <h3 id="exploreTitle">एक्सप्लोर करें</h3>
+        <input type="text" id="explore-search" class="input-field" placeholder="यूज़र या कैप्शन खोजें..." oninput="renderExplore()" />
+        <div id="explore-grid" class="explore-grid"></div>
+      </div>
+    </section>
+
+    <section id="create-screen" class="screen">
+      <div class="box">
+        <h3 id="createBoxTitle">नई पोस्ट या रील बनाएं</h3>
+
+        <div class="toolbar-row">
+          <button type="button" class="btn-soft" style="flex:1;" onclick="openCreatorModal('reel')">
+            <i class="fa-solid fa-clapperboard"></i> <span id="openReelCamLabel">कैमरा व फ़िल्टर से रील बनाएं</span>
+          </button>
+          <button type="button" class="btn-soft" onclick="openMusicModal()">
+            <i class="fa-solid fa-music"></i> <span id="pickSongLabel">गाना चुनें</span>
+          </button>
+        </div>
+
+        <label id="typeFieldLabel" style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">प्रकार चुनें</label>
+        <select id="post-type" class="select-field" style="margin-bottom:10px;">
+          <option value="image">फ़ोटो पोस्ट (Image)</option>
+          <option value="video">रील / वीडियो (Reel / Video)</option>
+        </select>
+
+        <label id="fileFieldLabel" style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">फ़ोन से फ़ाइल चुनें</label>
+        <input type="file" id="post-file" class="input-field" accept="image/*,video/*" onchange="handlePostFile(event)" style="margin-bottom:10px;" />
+
+        <label id="urlFieldLabel" style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">या सीधे मीडिया लिंक (URL)</label>
+        <input type="url" id="post-url" class="input-field" placeholder="https://example.com/photo-or-video.mp4" style="margin-bottom:10px;" />
+
+        <label id="songFieldLabel" style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">चुना हुआ गाना</label>
+        <input type="text" id="post-song-input" class="input-field" placeholder="गाने का नाम..." style="margin-bottom:10px;" />
+
+        <label id="captionFieldLabel" style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">कैप्शन लिखें</label>
+        <textarea id="post-caption" class="textarea-field" rows="3" placeholder="अपने मन की बात लिखें..." style="margin-bottom:12px;"></textarea>
+
+        <button type="button" class="btn-primary btn-full" onclick="createNewPost()">
+          <i class="fa-solid fa-paper-plane"></i> <span id="publishPostLabel">अभी पोस्ट / रील डालें</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="reels-screen" class="screen">
+      <button type="button" class="btn-primary btn-full" onclick="openCreatorModal('reel')">
+        <i class="fa-solid fa-video"></i> <span id="createReelTopLabel">नई रील बनाएं (कैमरा, फ़िल्टर व गाना)</span>
+      </button>
+      <div id="reels-list"></div>
+    </section>
+
+    <section id="profile-screen" class="screen">
+      <div class="box">
+        <div class="profile-header">
+          <div id="profile-avatar" class="avatar-circle" style="width:56px; height:56px; font-size:20px;">ध</div>
+          <div style="flex:1; min-width:0;">
+            <h3 id="profile-display-name" style="margin-bottom:3px;">धाकड़ यूज़र</h3>
+            <div id="profileSubText" style="font-size:12px; color:var(--muted);">देसी क्रिएटर • धाकड़ सदस्य</div>
+          </div>
+          <button type="button" class="follow-btn" id="editNameBtn" onclick="toggleEditName()">नाम बदलें</button>
+        </div>
+
+        <div id="edit-name-box" style="display:none; margin-bottom:12px;">
+          <div class="toolbar-row" style="margin-bottom:0;">
+            <input type="text" id="new-username-input" class="input-field" placeholder="नया नाम लिखें..." />
+            <button type="button" class="small-btn" id="saveNameBtn" onclick="saveUserName()">सेव</button>
+          </div>
+        </div>
+
+        <div class="profile-stats">
+          <div class="stat-box">
+            <div id="stat-posts" class="stat-num">0</div>
+            <div class="stat-label" id="statPostsLabel">पोस्ट्स / रील्स</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-following" class="stat-num">0</div>
+            <div class="stat-label" id="statFollowingLabel">फ़ॉलोइंग</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-saved" class="stat-num">0</div>
+            <div class="stat-label" id="statSavedLabel">सेव किए</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3 id="myPostsHeading">मेरी पोस्ट्स और रील्स</h3>
+        <div id="profile-posts-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home', this)">
+      <i class="fa-solid fa-house"></i><span id="navHomeLabel">होम</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="explore" onclick="switchTab('explore', this)">
+      <i class="fa-solid fa-magnifying-glass"></i><span id="navExploreLabel">खोजें</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="create" onclick="switchTab('create', this)">
+      <i class="fa-regular fa-square-plus"></i><span id="navCreateLabel">बनाएं</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="reels" onclick="switchTab('reels', this)">
+      <i class="fa-solid fa-clapperboard"></i><span id="navReelsLabel">रील्स</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="profile" onclick="switchTab('profile', this)">
+      <i class="fa-regular fa-user"></i><span id="navProfileLabel">प्रोफ़ाइल</span>
+    </button>
+  </nav>
+
+  <!-- स्टोरी और रील क्रिएटर मॉडल -->
+  <div id="creatorModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-top">
+        <strong id="creatorTitle">नई स्टोरी बनाएं (24 घंटे)</strong>
+        <button type="button" class="small-btn" onclick="closeCreatorModal()">✕</button>
+      </div>
+
+      <div class="cam-stage">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <img id="camPreviewImg" alt="Preview" style="display:none;" />
+        <div id="creatorSongBadge" class="stage-overlay-song">
+          <i class="fa-solid fa-music"></i> <span id="creatorSongText"></span>
+        </div>
+        <div id="creatorOverlayText" class="stage-overlay-text"></div>
+      </div>
+
+      <div id="filterStrip" class="filter-strip">
+        <button type="button" class="filter-btn active" onclick="applyCreatorFilter('none', this)">Normal</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('brightness(1.12) contrast(1.06) saturate(1.18)', this)">Face Glow</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('brightness(1.08) contrast(1.02) saturate(1.1) blur(0.25px)', this)">Portrait</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('sepia(0.28) brightness(1.08) saturate(1.35)', this)">Golden</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('contrast(1.25) saturate(1.55)', this)">Vivid</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('grayscale(1) contrast(1.18)', this)">B&amp;W</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('sepia(0.65) contrast(1.12)', this)">Vintage</button>
+        <button type="button" class="filter-btn" onclick="applyCreatorFilter('hue-rotate(190deg) saturate(1.25)', this)">Cool</button>
+      </div>
+
+      <div class="toolbar-row">
+        <button type="button" class="btn-soft" style="flex:1;" onclick="captureFromCreatorCam()">
+          <i class="fa-solid fa-camera"></i> <span id="captureBtnLabel">फ़ोटो लें</span>
+        </button>
+        <button type="button" class="btn-soft" onclick="flipCreatorCam()">
+          <i class="fa-solid fa-camera-rotate"></i>
+        </button>
+        <label class="btn-soft">
+          <i class="fa-regular fa-image"></i> <span id="galleryBtnLabel">गैलरी</span>
+          <input type="file" id="creatorFileInput" accept="image/*,video/*" style="display:none;" onchange="pickCreatorFile(event)" />
+        </label>
+        <button type="button" class="btn-soft" onclick="openMusicModal()">
+          <i class="fa-solid fa-music"></i> <span id="creatorSongBtnLabel">गाना</span>
+        </button>
+      </div>
+
+      <input type="text" id="creatorCaptionInput" class="input-field" placeholder="कैप्शन या टेक्स्ट लिखें..." oninput="updateCreatorOverlayText()" style="margin-bottom:10px;" />
+
+      <button type="button" id="creatorPublishBtn" class="btn-primary btn-full" style="margin-bottom:0;" onclick="publishCreatorItem()">
+        24 घंटे की स्टोरी शेयर करें
+      </button>
+    </div>
+  </div>
+
+  <!-- गाना सर्च मॉडल -->
+  <div id="musicModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-top">
+        <strong id="musicModalTitle">गाना सर्च करें</strong>
+        <button type="button" class="small-btn" onclick="closeMusicModal()">✕</button>
+      </div>
+
+      <div class="toolbar-row">
+        <input type="text" id="songSearchInput" class="input-field" placeholder="Haryanvi, Hindi, Dj..." onkeydown="if(event.key==='Enter') searchSongs()" />
+        <button type="button" class="btn-primary" id="searchSongBtn" onclick="searchSongs()">सर्च</button>
+      </div>
+
+      <div id="songResults"></div>
+    </div>
+  </div>
+
+  <!-- स्टोरी व्यूअर मॉडल -->
+  <div id="storyViewerModal" class="modal-overlay" onclick="closeStoryViewer()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div id="storyProgWrap" class="story-prog-wrap"></div>
+
+      <div class="modal-top">
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong id="viewerUser">स्टोरी</strong>
+            <span id="viewerTime" style="font-size:11px; color:var(--muted);"></span>
+          </div>
+          <div id="viewerSong" style="font-size:12px; color:#38bdf8; margin-top:2px;"></div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="viewerLikeBtn" class="small-btn" onclick="toggleLikeCurrentStory()">
+            <i id="viewerLikeIcon" class="fa-regular fa-heart"></i> <span id="viewerLikeCount">0</span>
+          </button>
+          <button type="button" id="deleteStoryBtn" class="small-btn" style="display:none;" onclick="deleteCurrentStory()">डिलीट</button>
+          <button type="button" class="small-btn" onclick="closeStoryViewer()">✕</button>
+        </div>
+      </div>
+
+      <div class="cam-stage" style="margin-bottom:10px;">
+        <img id="viewerImg" alt="Story" style="width:100%; height:100%; object-fit:cover;" />
+        <div id="viewerCaptionOverlay" class="stage-overlay-text"></div>
+      </div>
+
+      <div class="emoji-row">
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('❤️')">❤️</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('😂')">😂</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('🔥')">🔥</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('😍')">😍</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('👏')">👏</button>
+        <button type="button" class="emoji-btn" onclick="sendStoryEmoji('😎')">😎</button>
+      </div>
+
+      <div id="viewerEmojiSummary" style="font-size:12px; color:#fbbf24; margin-bottom:10px; min-height:16px;"></div>
+
+      <div class="toolbar-row" style="margin-bottom:0;">
+        <button type="button" class="btn-soft" style="flex:1;" id="prevStoryBtn" onclick="prevStory()">पिछली</button>
+        <button type="button" class="btn-soft" style="flex:1;" id="addStoryInsideBtn" onclick="openCreatorModal('story')">+ स्टोरी</button>
+        <button type="button" class="btn-soft" style="flex:1;" id="nextStoryBtn" onclick="nextStory()">अगली</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script>
+    (function () {
+      const STORAGE_KEY = 'dhaakad_pakka_clean_v2';
+      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+      const nowTs = Date.now();
+
+      const I18N = {
+        hi: {
+          brand: 'धाकड़',
+          refreshFeed: 'फ़ीड रीफ़्रेश करें',
+          searchPlaceholder: 'यूज़र या कैप्शन से खोजें...',
+          clear: 'साफ़ करें',
+          exploreTitle: 'एक्सप्लोर करें',
+          createBoxTitle: 'नई पोस्ट या रील बनाएं',
+          openReelCam: 'कैमरा व फ़िल्टर से रील बनाएं',
+          pickSong: 'गाना चुनें',
+          typeLabel: 'प्रकार चुनें',
+          optImage: 'फ़ोटो पोस्ट (Image)',
+          optVideo: 'रील / वीडियो (Reel / Video)',
+          fileLabel: 'फ़ोन से फ़ाइल चुनें',
+          urlLabel: 'या सीधे मीडिया लिंक (URL)',
+          songLabel: 'चुना हुआ गाना',
+          captionLabel: 'कैप्शन लिखें',
+          publishPost: 'अभी पोस्ट / रील डालें',
+          createReelTop: 'नई रील बनाएं (कैमरा, फ़िल्टर व गाना)',
+          profileSub: 'देसी क्रिएटर • धाकड़ सदस्य',
+          editName: 'नाम बदलें',
+          save: 'सेव',
+          statPosts: 'पोस्ट्स / रील्स',
+          statFollowing: 'फ़ॉलोइंग',
+          statSaved: 'सेव किए',
+          myPosts: 'मेरी पोस्ट्स और रील्स',
+          navHome: 'होम',
+          navExplore: 'खोजें',
+          navCreate: 'बनाएं',
+          navReels: 'रील्स',
+          navProfile: 'प्रोफ़ाइल',
+          yourStory: 'आपकी स्टोरी',
+          storyCreatorTitle: 'नई स्टोरी बनाएं (24 घंटे)',
+          reelCreatorTitle: 'नई रील बनाएं (कैमरा, फ़िल्टर व गाना)',
+          shareStoryBtn: '24 घंटे की स्टोरी शेयर करें',
+          shareReelBtn: 'रील पब्लिश करें',
+          capture: 'फ़ोटो लें',
+          gallery: 'गैलरी',
+          song: 'गाना',
+          musicTitle: 'गाना सर्च करें',
+          searchBtn: 'सर्च',
+          prevStory: 'पिछली',
+          addStory: '+ स्टोरी',
+          nextStory: 'अगली'
+        },
+        en: {
+          brand: 'Dhaakad',
+          refreshFeed: 'Refresh Feed',
+          searchPlaceholder: 'Search user or caption...',
+          clear: 'Clear',
+          exploreTitle: 'Explore',
+          createBoxTitle: 'Create Post or Reel',
+          openReelCam: 'Create Reel with Camera & Filter',
+          pickSong: 'Select Song',
+          typeLabel: 'Select Type',
+          optImage: 'Photo Post (Image)',
+          optVideo: 'Reel / Video',
+          fileLabel: 'Choose File from Phone',
+          urlLabel: 'Or Direct Media URL',
+          songLabel: 'Selected Song',
+          captionLabel: 'Write Caption',
+          publishPost: 'Publish Now',
+          createReelTop: 'Create Reel (Camera, Filter & Song)',
+          profileSub: 'Desi Creator • Dhaakad Member',
+          editName: 'Edit Name',
+          save: 'Save',
+          statPosts: 'Posts / Reels',
+          statFollowing: 'Following',
+          statSaved: 'Saved',
+          myPosts: 'My Posts & Reels',
+          navHome: 'Home',
+          navExplore: 'Explore',
+          navCreate: 'Create',
+          navReels: 'Reels',
+          navProfile: 'Profile',
+          yourStory: 'Your Story',
+          storyCreatorTitle: 'New Story (24 Hours)',
+          reelCreatorTitle: 'New Reel (Camera, Filter & Song)',
+          shareStoryBtn: 'Share 24h Story',
+          shareReelBtn: 'Publish Reel',
+          capture: 'Capture',
+          gallery: 'Gallery',
+          song: 'Song',
+          musicTitle: 'Search Song',
+          searchBtn: 'Search',
+          prevStory: 'Prev',
+          addStory: '+ Story',
+          nextStory: 'Next'
+        }
+      };
+
+      const DEFAULT_POSTS = [
+        {
+          id: 'post_1',
+          user: 'Dhaakad Official',
+          caption: 'Dhaakad is ready! Stories (24h), camera filters, music search & reels all in one place.',
+          media: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80',
+          type: 'image',
+          filter: 'none',
+          song: 'Safar Ke Saathi • Hindi Acoustic',
+          likes: 24,
+          liked: false,
+          comments: [{ user: 'Rahul', text: 'Awesome app!' }]
+        },
+        {
+          id: 'reel_1',
+          user: 'Desi Traveler',
+          caption: 'Morning breeze in the hills #DhaakadReels',
+          media: 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
+          type: 'video',
+          filter: 'brightness(1.08) saturate(1.15)',
+          song: 'Desi Dhaakad Beat • Haryanvi Mix',
+          likes: 58,
+          liked: false,
+          comments: [{ user: 'Amit', text: 'Super reel!' }]
+        }
+      ];
+
+      const DEFAULT_STORIES = [
+        {
+          id: 'story_1',
+          user: 'Dhaakad Team',
+          image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=700&q=80',
+          caption: 'Welcome to Dhaakad! 24h stories with likes & emojis.',
+          filter: 'brightness(1.1) saturate(1.2)',
+          song: 'Dil Se Dhaakad • Hindi Energetic',
+          createdAt: nowTs - 2 * 60 * 60 * 1000,
+          expiresAt: nowTs + 22 * 60 * 60 * 1000,
+          likes: 12,
+          liked: false,
+          emojis: { '❤️': 4, '🔥': 3, '😍': 2 }
+        }
+      ];
+
+      const SAMPLE_SONGS = [
+        { title: 'Desi Dhaakad Beat', artist: 'Haryanvi Mix' },
+        { title: 'Ragini Tadka', artist: 'Haryanvi Folk' },
+        { title: 'Safar Ke Saathi', artist: 'Hindi Acoustic' },
+        { title: 'Dil Se Dhaakad', artist: 'Hindi Energetic' },
+        { title: 'Mast Masti', artist: 'Desi Party' }
+      ];
+
+      const DEFAULT_STATE = {
+        lang: 'hi',
+        currentUser: 'Dhaakad User',
+        stories: DEFAULT_STORIES,
+        posts: DEFAULT_POSTS,
+        followedUsers: ['Dhaakad Official'],
+        savedIds: []
+      };
+
+      let appState = loadState();
+      let creatorMode = 'story';
+      let creatorMediaUrl = '';
+      let creatorMediaType = 'image';
+      let creatorFilter = 'none';
+      let creatorSong = '';
+      let uploadedPostMedia = '';
+      let camStream = null;
+      let facingMode = 'user';
+      let activeStoryIdx = 0;
+      let openCommentMap = {};
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          const validStories = Array.isArray(parsed.stories)
+            ? parsed.stories.filter(s => !s.expiresAt || Number(s.expiresAt) > Date.now())
+            : JSON.parse(JSON.stringify(DEFAULT_STORIES));
+          return {
+            lang: parsed.lang === 'en' ? 'en' : 'hi',
+            currentUser: typeof parsed.currentUser === 'string' && parsed.currentUser.trim()
+              ? parsed.currentUser.trim()
+              : 'Dhaakad User',
+            stories: validStories.length ? validStories : JSON.parse(JSON.stringify(DEFAULT_STORIES)),
+            posts: Array.isArray(parsed.posts) && parsed.posts.length
+              ? parsed.posts
+              : JSON.parse(JSON.stringify(DEFAULT_POSTS)),
+            followedUsers: Array.isArray(parsed.followedUsers) ? parsed.followedUsers : ['Dhaakad Official'],
+            savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds : []
+          };
+        } catch (err) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          showToast(appState.lang === 'en' ? 'Storage full, use smaller media' : 'स्टोरेज भर गया है, छोटा मीडिया चुनें');
+        }
+      }
+
+      function t(key) {
+        const dict = I18N[appState.lang] || I18N.hi;
+        return dict[key] || key;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.style.display = 'none';
+        }, 2400);
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function applyStaticLabels() {
+        document.getElementById('brandTitle').textContent = t('brand');
+        document.getElementById('refreshFeedLabel').textContent = t('refreshFeed');
+        document.getElementById('feed-search').placeholder = t('searchPlaceholder');
+        document.getElementById('explore-search').placeholder = t('searchPlaceholder');
+        document.getElementById('clearSearchBtn').textContent = t('clear');
+        document.getElementById('exploreTitle').textContent = t('exploreTitle');
+        document.getElementById('createBoxTitle').textContent = t('createBoxTitle');
+        document.getElementById('openReelCamLabel').textContent = t('openReelCam');
+        document.getElementById('pickSongLabel').textContent = t('pickSong');
+        document.getElementById('typeFieldLabel').textContent = t('typeLabel');
+
+        const selType = document.getElementById('post-type');
+        if (selType && selType.options.length >= 2) {
+          selType.options[0].text = t('optImage');
+          selType.options[1].text = t('optVideo');
+        }
+
+        document.getElementById('fileFieldLabel').textContent = t('fileLabel');
+        document.getElementById('urlFieldLabel').textContent = t('urlLabel');
+        document.getElementById('songFieldLabel').textContent = t('songLabel');
+        document.getElementById('captionFieldLabel').textContent = t('captionLabel');
+        document.getElementById('publishPostLabel').textContent = t('publishPost');
+        document.getElementById('createReelTopLabel').textContent = t('createReelTop');
+        document.getElementById('profileSubText').textContent = t('profileSub');
+        document.getElementById('editNameBtn').textContent = t('editName');
+        document.getElementById('saveNameBtn').textContent = t('save');
+        document.getElementById('statPostsLabel').textContent = t('statPosts');
+        document.getElementById('statFollowingLabel').textContent = t('statFollowing');
+        document.getElementById('statSavedLabel').textContent = t('statSaved');
+        document.getElementById('myPostsHeading').textContent = t('myPosts');
+        document.getElementById('navHomeLabel').textContent = t('navHome');
+        document.getElementById('navExploreLabel').textContent = t('navExplore');
+        document.getElementById('navCreateLabel').textContent = t('navCreate');
+        document.getElementById('navReelsLabel').textContent = t('navReels');
+        document.getElementById('navProfileLabel').textContent = t('navProfile');
+
+        document.getElementById('captureBtnLabel').textContent = t('capture');
+        document.getElementById('galleryBtnLabel').textContent = t('gallery');
+        document.getElementById('creatorSongBtnLabel').textContent = t('song');
+        document.getElementById('musicModalTitle').textContent = t('musicTitle');
+        document.getElementById('searchSongBtn').textContent = t('searchBtn');
+        document.getElementById('prevStoryBtn').textContent = t('prevStory');
+        document.getElementById('addStoryInsideBtn').textContent = t('addStory');
+        document.getElementById('nextStoryBtn').textContent = t('nextStory');
+
+        document.getElementById('creatorTitle').textContent =
+          creatorMode === 'reel' ? t('reelCreatorTitle') : t('storyCreatorTitle');
+        document.getElementById('creatorPublishBtn').textContent =
+          creatorMode === 'reel' ? t('shareReelBtn') : t('shareStoryBtn');
+      }
+
+      window.toggleLanguage = function () {
+        appState.lang = appState.lang === 'hi' ? 'en' : 'hi';
+        saveState();
+        renderAll();
+        showToast(appState.lang === 'en' ? 'English enabled' : 'हिंदी चालू');
+      };
+
+      window.switchTab = function (tabName, btnEl) {
+        document.querySelectorAll('.screen').forEach(sec => sec.classList.remove('active'));
+        const screenEl = document.getElementById(tabName + '-screen');
+        if (screenEl) screenEl.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        if (btnEl) {
+          btnEl.classList.add('active');
+        } else {
+          const found = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+          if (found) found.classList.add('active');
+        }
+        renderAll();
+      };
+
+      window.shareApp = function () {
+        const href = window.location.href;
+        if (navigator.share) {
+          navigator.share({ title: t('brand'), url: href }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(href).then(() => showToast('Link copied'));
+        }
+      };
+
+      function formatStoryTimer(story) {
+        const exp = Number(story.expiresAt || ((story.createdAt || Date.now()) + TWENTY_FOUR_HOURS));
+        const left = Math.max(0, exp - Date.now());
+        const h = Math.floor(left / 3600000);
+        const m = Math.floor((left % 3600000) / 60000);
+        return appState.lang === 'en' ? `${h}h ${m}m left (24h)` : `${h}घं ${m}मि शेष (24h)`;
+      }
+
+      window.renderStoriesBar = function () {
+        const bar = document.getElementById('stories-bar');
+        if (!bar) return;
+
+        const prevLen = appState.stories.length;
+        appState.stories = appState.stories.filter(s => !s.expiresAt || Number(s.expiresAt) > Date.now());
+        if (appState.stories.length !== prevLen) saveState();
+
+        const myIdx = appState.stories.findIndex(s => s.user === appState.currentUser);
+        const hasMine = myIdx !== -1;
+        const myLetter = esc((appState.currentUser || 'D').charAt(0).toUpperCase());
+
+        let html = `
+          <div class="igS-item" onclick="handleYourStoryClick()">
+            <div class="igS-ring ${hasMine ? '' : 'igS-empty'}">
+              ${
+                hasMine
+                  ? `<img src="${esc(appState.stories[myIdx].image)}" alt="Story" style="filter:${esc(appState.stories[myIdx].filter || 'none')};" />`
+                  : `<div class="igS-letter">${myLetter}</div>`
+              }
+              <div class="igS-plus" onclick="event.stopPropagation(); openCreatorModal('story');">+</div>
+            </div>
+            <div class="igS-name">${esc(t('yourStory'))}</div>
+          </div>
+        `;
+
+        appState.stories.forEach((st, idx) => {
+          if (hasMine && idx === myIdx) return;
+          const letter = esc((st.user || 'D').charAt(0).toUpperCase());
+          html += `
+            <div class="igS-item" onclick="openStoryViewer(${idx})">
+              <div class="igS-ring">
+                <img src="${esc(st.image)}" alt="${esc(st.user)}" style="filter:${esc(st.filter || 'none')};" />
+              </div>
+              <div class="igS-name">${esc(st.user || letter)}</div>
+            </div>
+          `;
+        });
+
+        bar.innerHTML = html;
+      };
+
+      window.handleYourStoryClick = function () {
+        const idx = appState.stories.findIndex(s => s.user === appState.currentUser);
+        if (idx !== -1) {
+          openStoryViewer(idx);
+        } else {
+          openCreatorModal('story');
+        }
+      };
+
+      window.openStoryViewer = function (idx) {
+        if (!appState.stories.length) {
+          openCreatorModal('story');
+          return;
+        }
+        activeStoryIdx = Math.max(0, Math.min(idx, appState.stories.length - 1));
+        const st = appState.stories[activeStoryIdx];
+        if (!st) return;
+
+        document.getElementById('storyProgWrap').innerHTML = appState.stories
+          .map((_, i) => `<div class="story-prog-bar"><div class="story-prog-fill" style="opacity:${i <= activeStoryIdx ? '1' : '0.2'};"></div></div>`)
+          .join('');
+
+        document.getElementById('viewerUser').textContent = st.user || 'Story';
+        document.getElementById('viewerTime').textContent = formatStoryTimer(st);
+        document.getElementById('viewerSong').textContent = st.song ? `♪ ${st.song}` : '';
+
+        const img = document.getElementById('viewerImg');
+        img.src = st.image;
+        img.style.filter = st.filter || 'none';
+        document.getElementById('viewerCaptionOverlay').textContent = st.caption || '';
+
+        const icon = document.getElementById('viewerLikeIcon');
+        icon.className = st.liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        icon.style.color = st.liked ? '#ff2e55' : '#fff';
+        document.getElementById('viewerLikeCount').textContent = st.likes || 0;
+
+        const em = st.emojis || {};
+        const summary = Object.keys(em).filter(k => em[k] > 0).map(k => `${k} ${em[k]}`).join('   ');
+        document.getElementById('viewerEmojiSummary').textContent = summary;
+
+        document.getElementById('deleteStoryBtn').style.display = st.user === appState.currentUser ? 'inline-block' : 'none';
+        document.getElementById('storyViewerModal').classList.add('open');
+      };
+
+      window.closeStoryViewer = function () {
+        document.getElementById('storyViewerModal').classList.remove('open');
+      };
+
+      window.prevStory = function () {
+        if (!appState.stories.length) return;
+        activeStoryIdx = (activeStoryIdx - 1 + appState.stories.length) % appState.stories.length;
+        openStoryViewer(activeStoryIdx);
+      };
+
+      window.nextStory = function () {
+        if (!appState.stories.length) return;
+        activeStoryIdx = (activeStoryIdx + 1) % appState.stories.length;
+        openStoryViewer(activeStoryIdx);
+      };
+
+      window.toggleLikeCurrentStory = function () {
+        const st = appState.stories[activeStoryIdx];
+        if (!st) return;
+        st.liked = !st.liked;
+        st.likes = Math.max(0, (st.likes || 0) + (st.liked ? 1 : -1));
+        saveState();
+        openStoryViewer(activeStoryIdx);
+      };
+
+      window.sendStoryEmoji = function (emoji) {
+        const st = appState.stories[activeStoryIdx];
+        if (!st) return;
+        if (!st.emojis) st.emojis = {};
+        st.emojis[emoji] = (st.emojis[emoji] || 0) + 1;
+        saveState();
+        openStoryViewer(activeStoryIdx);
+        showToast(emoji);
+      };
+
+      window.deleteCurrentStory = function () {
+        appState.stories.splice(activeStoryIdx, 1);
+        saveState();
+        renderStoriesBar();
+        if (appState.stories.length) {
+          openStoryViewer(activeStoryIdx % appState.stories.length);
+        } else {
+          closeStoryViewer();
+        }
+      };
+
+      window.openCreatorModal = function (mode) {
+        creatorMode = mode === 'reel' ? 'reel' : 'story';
+        creatorMediaUrl = '';
+        creatorMediaType = creatorMode === 'reel' ? 'video' : 'image';
+        creatorFilter = 'none';
+        creatorSong = document.getElementById('post-song-input')?.value.trim() || '';
+
+        document.getElementById('creatorTitle').textContent =
+          creatorMode === 'reel' ? t('reelCreatorTitle') : t('storyCreatorTitle');
+        document.getElementById('creatorPublishBtn').textContent =
+          creatorMode === 'reel' ? t('shareReelBtn') : t('shareStoryBtn');
+        document.getElementById('creatorCaptionInput').value = '';
+        document.getElementById('creatorOverlayText').textContent = '';
+
+        const badge = document.getElementById('creatorSongBadge');
+        if (creatorSong) {
+          badge.style.display = 'inline-flex';
+          document.getElementById('creatorSongText').textContent = creatorSong;
+        } else {
+          badge.style.display = 'none';
+        }
+
+        document.querySelectorAll('#filterStrip .filter-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+
+        const vid = document.getElementById('camVideo');
+        const img = document.getElementById('camPreviewImg');
+        vid.style.display = 'block';
+        vid.style.filter = 'none';
+        img.style.display = 'none';
+        img.style.filter = 'none';
+
+        document.getElementById('creatorModal').classList.add('open');
+        startCamera();
+      };
+
+      window.closeCreatorModal = function () {
+        stopCamera();
+        document.getElementById('creatorModal').classList.remove('open');
+      };
+
+      async function startCamera() {
+        stopCamera();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+          const vid = document.getElementById('camVideo');
+          if (vid) {
+            vid.srcObject = camStream;
+            vid.play().catch(() => {});
+          }
+        } catch (err) {
+          showToast(appState.lang === 'en' ? 'Camera unavailable, use Gallery' : 'कैमरा उपलब्ध नहीं, गैलरी चुनें');
+        }
+      }
+
+      function stopCamera() {
+        if (camStream) {
+          camStream.getTracks().forEach(tr => tr.stop());
+          camStream = null;
+        }
+      }
+
+      window.flipCreatorCam = function () {
+        facingMode = facingMode === 'user' ? 'environment' : 'user';
+        startCamera();
+      };
+
+      window.applyCreatorFilter = function (cssFilter, btnEl) {
+        creatorFilter = cssFilter || 'none';
+        document.querySelectorAll('#filterStrip .filter-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        const vid = document.getElementById('camVideo');
+        const img = document.getElementById('camPreviewImg');
+        if (vid) vid.style.filter = creatorFilter;
+        if (img) img.style.filter = creatorFilter;
+      };
+
+      window.captureFromCreatorCam = function () {
+        const vid = document.getElementById('camVideo');
+        const img = document.getElementById('camPreviewImg');
+        if (!vid || !vid.videoWidth) {
+          showToast(appState.lang === 'en' ? 'Use Gallery' : 'गैलरी से चुनें');
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = vid.videoWidth;
+        canvas.height = vid.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.filter = creatorFilter;
+        ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        const url = canvas.toDataURL('image/jpeg', 0.85);
+        creatorMediaUrl = url;
+        creatorMediaType = 'image';
+        img.src = url;
+        img.style.filter = creatorFilter;
+        img.style.display = 'block';
+        vid.style.display = 'none';
+        stopCamera();
+      };
+
+      window.pickCreatorFile = function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const isVideo = file.type.startsWith('video/');
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          creatorMediaUrl = e.target.result;
+          creatorMediaType = isVideo ? 'video' : 'image';
+          const vid = document.getElementById('camVideo');
+          const img = document.getElementById('camPreviewImg');
+          stopCamera();
+          if (isVideo) {
+            vid.style.display = 'block';
+            vid.src = creatorMediaUrl;
+            vid.style.filter = creatorFilter;
+            vid.play().catch(() => {});
+            img.style.display = 'none';
+          } else {
+            img.src = creatorMediaUrl;
+            img.style.filter = creatorFilter;
+            img.style.display = 'block';
+            vid.style.display = 'none';
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.updateCreatorOverlayText = function () {
+        document.getElementById('creatorOverlayText').textContent = document.getElementById('creatorCaptionInput').value;
+      };
+
+      window.publishCreatorItem = function () {
+        const caption = document.getElementById('creatorCaptionInput').value.trim();
+        const media = creatorMediaUrl || 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80';
+
+        if (creatorMode === 'reel') {
+          appState.posts.unshift({
+            id: 'reel_' + Date.now(),
+            user: appState.currentUser,
+            caption: caption || 'Reel',
+            media,
+            type: 'video',
+            filter: creatorFilter,
+            song: creatorSong,
+            likes: 0,
+            liked: false,
+            comments: []
+          });
+          saveState();
+          closeCreatorModal();
+          switchTab('reels');
+          return;
+        }
+
+        const ts = Date.now();
+        appState.stories.unshift({
+          id: 'story_' + ts,
+          user: appState.currentUser,
+          image: media,
+          caption,
+          filter: creatorFilter,
+          song: creatorSong,
+          createdAt: ts,
+          expiresAt: ts + TWENTY_FOUR_HOURS,
+          likes: 0,
+          liked: false,
+          emojis: {}
+        });
+        saveState();
+        closeCreatorModal();
+        renderStoriesBar();
+      };
+
+      window.openMusicModal = function () {
+        document.getElementById('musicModal').classList.add('open');
+        drawSongList(SAMPLE_SONGS);
+      };
+
+      window.closeMusicModal = function () {
+        document.getElementById('musicModal').classList.remove('open');
+      };
+
+      function drawSongList(items) {
+        const box = document.getElementById('songResults');
+        if (!box) return;
+        box.innerHTML = items.map(s => {
+          const label = `${s.title} • ${s.artist}`;
+          return `
+            <div class="music-row">
+              <div style="min-width:0;">
+                <div style="font-size:14px; font-weight:700;">${esc(s.title)}</div>
+                <div style="font-size:12px; color:var(--muted);">${esc(s.artist)}</div>
+              </div>
+              <button type="button" class="small-btn" onclick="selectSong('${esc(label)}')">+</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.searchSongs = async function () {
+        const q = (document.getElementById('songSearchInput').value || '').trim();
+        if (!q) {
+          drawSongList(SAMPLE_SONGS);
+          return;
+        }
+        const localList = SAMPLE_SONGS.filter(
+          s => s.title.toLowerCase().includes(q.toLowerCase()) || s.artist.toLowerCase().includes(q.toLowerCase())
+        );
+        drawSongList(localList.length ? localList : [{ title: q, artist: 'Song' }]);
+
+        try {
+          const resp = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=8`);
+          const data = await resp.json();
+          if (data && Array.isArray(data.results) && data.results.length) {
+            drawSongList(data.results.map(r => ({ title: r.trackName || q, artist: r.artistName || 'Artist' })));
+          }
+        } catch (err) {}
+      };
+
+      window.selectSong = function (label) {
+        creatorSong = label;
+        document.getElementById('creatorSongText').textContent = label;
+        document.getElementById('creatorSongBadge').style.display = 'inline-flex';
+        const inp = document.getElementById('post-song-input');
+        if (inp) inp.value = label;
+        closeMusicModal();
+      };
+
+      window.refreshFeed = function () {
+        renderAll();
+      };
+
+      window.clearFeedSearch = function () {
+        const inp = document.getElementById('feed-search');
+        if (inp) inp.value = '';
+        renderFeed();
+      };
+
+      function renderCard(item, isReelsTab) {
+        const isFollowing = appState.followedUsers.includes(item.user);
+        const isSaved = appState.savedIds.includes(String(item.id));
+        const letter = esc((item.user || 'D').charAt(0).toUpperCase());
+        const comments = Array.isArray(item.comments) ? item.comments : [];
+        const showCmt = isReelsTab || !!openCommentMap[item.id];
+
+        const mediaEl = item.type === 'video'
+          ? `<video src="${esc(item.media)}" controls playsinline style="filter:${esc(item.filter || 'none')};"></video>`
+          : `<img class="post-media" src="${esc(item.media)}" alt="Post" style="filter:${esc(item.filter || 'none')};" ondblclick="toggleLike('${esc(item.id)}')" />`;
+
+        const cmtRows = comments.length
+          ? comments.map(c => `<div class="comment-item"><strong>${esc(c.user)}:</strong> ${esc(c.text)}</div>`).join('')
+          : '';
+
+        const followText = isFollowing
+          ? (appState.lang === 'en' ? 'Following' : 'फ़ॉलोइंग')
+          : (appState.lang === 'en' ? 'Follow' : 'फ़ॉलो');
+
+        return `
+          <article class="${isReelsTab ? 'reel-card' : 'post-card'}">
+            <div class="post-head">
+              <div class="post-user">
+                <div class="avatar-circle">${letter}</div>
+                <div style="min-width:0;">
+                  <div style="font-weight:700; font-size:14px;">${esc(item.user)}</div>
+                  <div style="font-size:11px; color:var(--muted);">${item.type === 'video' ? 'Reel' : 'Post'}</div>
+                </div>
+              </div>
+              <div class="post-head-right">
+                ${
+                  item.user !== appState.currentUser
+                    ? `<button type="button" class="follow-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${esc(item.user)}')">${followText}</button>`
+                    : `<button type="button" class="small-btn" onclick="deletePost('${esc(item.id)}')">✕</button>`
+                }
+              </div>
+            </div>
+
+            <div class="media-wrap">${mediaEl}</div>
+
+            <div class="post-actions">
+              <div class="act-left">
+                <button type="button" class="act-btn ${item.liked ? 'liked' : ''}" onclick="toggleLike('${esc(item.id)}')">
+                  <i class="fa-${item.liked ? 'solid' : 'regular'} fa-heart"></i>
+                  <span>${item.likes || 0}</span>
+                </button>
+                <button type="button" class="act-btn" onclick="toggleCommentBox('${esc(item.id)}')">
+                  <i class="fa-regular fa-comment"></i>
+                  <span>${comments.length}</span>
+                </button>
+                <button type="button" class="act-btn" onclick="shareItem('${esc(item.id)}')">
+                  <i class="fa-regular fa-paper-plane"></i>
+                </button>
+              </div>
+              <button type="button" class="act-btn ${isSaved ? 'saved' : ''}" onclick="toggleSave('${esc(item.id)}')">
+                <i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark"></i>
+              </button>
+            </div>
+
+            <div class="post-body">
+              ${item.song ? `<div class="song-pill"><i class="fa-solid fa-music"></i> ${esc(item.song)}</div>` : ''}
+              <div><strong>${esc(item.user)}</strong> ${esc(item.caption || '')}</div>
+            </div>
+
+            <div class="comments-box" style="display:${showCmt ? 'block' : 'none'};">
+              <div>${cmtRows}</div>
+              <div class="comment-form">
+                <input type="text" id="cmt-inp-${esc(item.id)}" class="input-field" placeholder="..." onkeydown="if(event.key==='Enter') submitComment('${esc(item.id)}')" />
+                <button type="button" class="small-btn" onclick="submitComment('${esc(item.id)}')">➤</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      window.renderFeed = function () {
+        const el = document.getElementById('feed-list');
+        if (!el) return;
+        const q = (document.getElementById('feed-search')?.value || '').trim().toLowerCase();
+        const rows = appState.posts.filter(p => !q || (p.user || '').toLowerCase().includes(q) || (p.caption || '').toLowerCase().includes(q));
+        el.innerHTML = rows.map(p => renderCard(p, false)).join('');
+      };
+
+      window.renderReels = function () {
+        const el = document.getElementById('reels-list');
+        if (!el) return;
+        const reels = appState.posts.filter(p => p.type === 'video');
+        el.innerHTML = reels.map(r => renderCard(r, true)).join('');
+      };
+
+      window.renderExplore = function () {
+        const grid = document.getElementById('explore-grid');
+        if (!grid) return;
+        const q = (document.getElementById('explore-search')?.value || '').trim().toLowerCase();
+        const rows = appState.posts.filter(p => !q || (p.user || '').toLowerCase().includes(q) || (p.caption || '').toLowerCase().includes(q));
+        grid.innerHTML = rows.map(item => `
+          <div class="explore-tile" onclick="switchTab('home')">
+            ${item.type === 'video' ? `<video src="${esc(item.media)}" muted playsinline></video>` : `<img src="${esc(item.media)}" alt="" />`}
+            <div style="padding:8px; font-size:12px;">
+              <strong>${esc(item.user)}</strong>
+              <div style="color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.caption || '')}</div>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      window.toggleLike = function (id) {
+        const p = appState.posts.find(x => String(x.id) === String(id));
+        if (!p) return;
+        p.liked = !p.liked;
+        p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
+        saveState();
+        renderFeed();
+        renderReels();
+      };
+
+      window.toggleFollow = function (userName) {
+        const i = appState.followedUsers.indexOf(userName);
+        if (i === -1) appState.followedUsers.push(userName);
+        else appState.followedUsers.splice(i, 1);
+        saveState();
+        renderFeed();
+        renderReels();
+        renderProfile();
+      };
+
+      window.toggleSave = function (id) {
+        const key = String(id);
+        const i = appState.savedIds.indexOf(key);
+        if (i === -1) appState.savedIds.push(key);
+        else appState.savedIds.splice(i, 1);
+        saveState();
+        renderFeed();
+        renderReels();
+        renderProfile();
+      };
+
+      window.toggleCommentBox = function (id) {
+        openCommentMap[id] = !openCommentMap[id];
+        renderFeed();
+      };
+
+      window.submitComment = function (id) {
+        const inp = document.getElementById('cmt-inp-' + id);
+        if (!inp) return;
+        const txt = inp.value.trim();
+        if (!txt) return;
+        const p = appState.posts.find(x => String(x.id) === String(id));
+        if (!p) return;
+        if (!Array.isArray(p.comments)) p.comments = [];
+        p.comments.push({ user: appState.currentUser, text: txt });
+        openCommentMap[id] = true;
+        saveState();
+        renderFeed();
+        renderReels();
+      };
+
+      window.shareItem = function (id) {
+        const p = appState.posts.find(x => String(x.id) === String(id));
+        const text = p ? `${p.user}: ${p.caption || ''}` : window.location.href;
+        if (navigator.share) navigator.share({ title: t('brand'), text }).catch(() => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast('Copied'));
+      };
+
+      window.deletePost = function (id) {
+        appState.posts = appState.posts.filter(x => String(x.id) !== String(id));
+        appState.savedIds = appState.savedIds.filter(x => String(x) !== String(id));
+        saveState();
+        renderAll();
+      };
+
+      window.handlePostFile = function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const sel = document.getElementById('post-type');
+        if (sel) sel.value = file.type.startsWith('video/') ? 'video' : 'image';
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          uploadedPostMedia = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.createNewPost = function () {
+        const type = document.getElementById('post-type')?.value || 'image';
+        const urlVal = (document.getElementById('post-url')?.value || '').trim();
+        const songVal = (document.getElementById('post-song-input')?.value || '').trim();
+        const capVal = (document.getElementById('post-caption')?.value || '').trim();
+
+        const media = uploadedPostMedia || urlVal || (
+          type === 'video'
+            ? 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4'
+            : 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80'
+        );
+
+        appState.posts.unshift({
+          id: (type === 'video' ? 'reel_' : 'post_') + Date.now(),
+          user: appState.currentUser,
+          caption: capVal || '',
+          media,
+          type,
+          filter: 'none',
+          song: songVal,
+          likes: 0,
+          liked: false,
+          comments: []
+        });
+
+        uploadedPostMedia = '';
+        document.getElementById('post-url').value = '';
+        document.getElementById('post-song-input').value = '';
+        document.getElementById('post-caption').value = '';
+        document.getElementById('post-file').value = '';
+
+        saveState();
+        switchTab(type === 'video' ? 'reels' : 'home');
+      };
+
+      window.toggleEditName = function () {
+        const box = document.getElementById('edit-name-box');
+        const inp = document.getElementById('new-username-input');
+        const next = box.style.display === 'none';
+        box.style.display = next ? 'block' : 'none';
+        if (next && inp) inp.value = appState.currentUser;
+      };
+
+      window.saveUserName = function () {
+        const val = (document.getElementById('new-username-input')?.value || '').trim();
+        if (!val) return;
+        appState.currentUser = val;
+        document.getElementById('edit-name-box').style.display = 'none';
+        saveState();
+        renderAll();
+      };
+
+      window.renderProfile = function () {
+        document.getElementById('profile-display-name').textContent = appState.currentUser;
+        document.getElementById('profile-avatar').textContent = (appState.currentUser || 'D').charAt(0).toUpperCase();
+
+        const mine = appState.posts.filter(p => p.user === appState.currentUser);
+        document.getElementById('stat-posts').textContent = mine.length;
+        document.getElementById('stat-following').textContent = appState.followedUsers.length;
+        document.getElementById('stat-saved').textContent = appState.savedIds.length;
+
+        const list = document.getElementById('profile-posts-list');
+        if (!list) return;
+        list.innerHTML = mine.map(item => `
+          <div class="music-row">
+            <div style="min-width:0;">
+              <div style="font-size:13px; font-weight:700;">${esc(item.caption || item.id)}</div>
+              <div style="font-size:11px; color:var(--muted);">♥ ${item.likes || 0}</div>
+            </div>
+            <button type="button" class="small-btn" onclick="deletePost('${esc(item.id)}')">✕</button>
+          </div>
+        `).join('');
+      };
+
+      function renderAll() {
+        applyStaticLabels();
+        renderStoriesBar();
+        renderFeed();
+        renderReels();
+        renderExplore();
+        renderProfile();
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
 
