@@ -7600,6 +7600,71 @@ function igS_closeViewer() {
 }
 
 igS_updateUI();
+/* === धाकड़ STORY LIKE & EMOJI JS === */
+function igS_toggleEmojiPicker() {
+  const bar = document.getElementById("igS_emojiPickerBar");
+  if (!bar) return;
+  bar.style.display = (bar.style.display === "flex") ? "none" : "flex";
+}
+
+function igS_insertEmoji(emo) {
+  igS_text = (igS_text || "") + " " + emo;
+  const el = document.getElementById("igS_overlayText");
+  if (el) {
+    el.innerText = igS_text.trim();
+    el.style.display = "block";
+  }
+}
+
+// पुराने igS_openViewer को लाइक स्टेटस के साथ अपडेट करना
+const igS_baseOpenViewer = igS_openViewer;
+igS_openViewer = function(idx) {
+  igS_baseOpenViewer(idx);
+  const list = igS_getStories();
+  const s = list[idx];
+  if (!s) return;
+
+  if (typeof s.likes !== "number") s.likes = 0;
+  if (typeof s.liked !== "boolean") s.liked = false;
+
+  igS_renderLikeButton(s);
+};
+
+function igS_renderLikeButton(story) {
+  const btn = document.getElementById("igS_likeBtn");
+  const icon = document.getElementById("igS_likeIcon");
+  const count = document.getElementById("igS_likeCount");
+  if (!btn || !icon || !count) return;
+
+  count.innerText = story.likes || 0;
+  if (story.liked) {
+    btn.classList.add("liked");
+    icon.innerText = "❤️";
+  } else {
+    btn.classList.remove("liked");
+    icon.innerText = "🤍";
+  }
+}
+
+function igS_toggleStoryLike() {
+  const list = igS_getStories();
+  const s = list[igS_viewIdx];
+  if (!s) return;
+
+  s.liked = !s.liked;
+  s.likes = s.liked ? (s.likes || 0) + 1 : Math.max(0, (s.likes || 1) - 1);
+
+  localStorage.setItem(IGS_KEY, JSON.stringify(list));
+  igS_renderLikeButton(s);
+
+  if (s.liked) {
+    const heart = document.getElementById("igS_bigHeartAnim");
+    if (heart) {
+      heart.classList.add("show");
+      setTimeout(() => heart.classList.remove("show"), 550);
+    }
+  }
+}
 </script>
 </body>
 </html>
