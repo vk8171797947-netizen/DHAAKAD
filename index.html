@@ -1,1 +1,281 @@
+.ig-creator-box {
+  background: #121722;
+  border: 1px solid #252f44;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.ig-creator-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ig-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 52vh;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.ig-stage video,
+.ig-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ig-stage-song {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 12px;
+}
+
+.ig-stage-text {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 14px;
+  text-align: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.ig-filter-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+
+.ig-filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.ig-controls-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+<div id="creatorModal" class="modal-overlay">
+  <div class="ig-creator-box modal-card">
+    <div class="ig-creator-top">
+      <strong id="creatorTitle">Story</strong>
+      <button type="button" class="small-btn" onclick="closeCreatorModal()">✕</button>
+    </div>
+
+    <div class="ig-stage">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <img id="camPreviewImg" alt="Preview" style="display:none;" />
+      <div id="creatorSongBadge" class="ig-stage-song">
+        <i class="fa-solid fa-music"></i>
+        <span id="creatorSongText"></span>
+      </div>
+      <div id="creatorOverlayText" class="ig-stage-text"></div>
+    </div>
+
+    <div id="filterStrip" class="ig-filter-row">
+      <button type="button" class="filter-btn active" onclick="applyCreatorFilter('none', this)">Normal</button>
+      <button type="button" class="filter-btn" onclick="applyCreatorFilter('hue-rotate(120deg) saturate(2.1) contrast(1.15)', this)">Rainbow</button>
+      <button type="button" class="filter-btn" onclick="applyCreatorFilter('brightness(1.14) contrast(1.06) saturate(1.2)', this)">Glow</button>
+      <button type="button" class="filter-btn" onclick="applyCreatorFilter('brightness(1.08) saturate(1.12) blur(0.25px)', this)">Soft</button>
+      <button type="button" class="filter-btn" onclick="applyCreatorFilter('sepia(0.32) brightness(1.08) saturate(1.4)', this)">Golden</button>
+      <button type="button" class="filter-btn" onclick="applyCreatorFilter('contrast(1.25) saturate(1.55)', this)">Vivid</button>
+      <button type="button" class="filter-btn" onclick="applyCreatorFilter('grayscale(1) contrast(1.18)', this)">B&amp;W</button>
+    </div>
+
+    <div class="ig-controls-row">
+      <button type="button" class="btn-soft" style="flex:1;" onclick="captureFromCreatorCam()">
+        <i class="fa-solid fa-camera"></i> <span id="captureBtnLabel">Capture</span>
+      </button>
+      <button type="button" class="btn-soft" onclick="flipCreatorCam()">
+        <i class="fa-solid fa-camera-rotate"></i>
+      </button>
+      <label class="btn-soft">
+        <i class="fa-regular fa-image"></i> <span id="galleryBtnLabel">Gallery</span>
+        <input type="file" id="creatorFileInput" accept="image/*,video/*" style="display:none;" onchange="pickCreatorFile(event)" />
+      </label>
+      <button type="button" class="btn-soft" onclick="openMusicModal()">
+        <i class="fa-solid fa-music"></i> <span id="creatorSongBtnLabel">Song</span>
+      </button>
+    </div>
+
+    <input type="text" id="creatorCaptionInput" class="input-field" placeholder="Text..." oninput="updateCreatorOverlayText()" style="margin-bottom:10px;" />
+
+    <button type="button" id="creatorPublishBtn" class="btn-primary btn-full" style="margin-bottom:0;" onclick="publishCreatorItem()">
+      Share
+    </button>
+  </div>
+</div>
+async function startCamera() {
+  stopCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode },
+      audio: false
+    });
+    const vid = document.getElementById('camVideo');
+    if (vid) {
+      vid.srcObject = camStream;
+      vid.play().catch(() => {});
+    }
+  } catch (err) {
+    showToast(appState.lang === 'en' ? 'Open Gallery' : 'गैलरी चुनें');
+  }
+}
+
+function stopCamera() {
+  if (camStream) {
+    camStream.getTracks().forEach(track => track.stop());
+    camStream = null;
+  }
+}
+window.flipCreatorCam = function () {
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+  startCamera();
+};
+
+window.applyCreatorFilter = function (cssFilter, btnEl) {
+  creatorFilter = cssFilter || 'none';
+  document.querySelectorAll('#filterStrip .filter-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  if (btnEl) btnEl.classList.add('active');
+
+  const vid = document.getElementById('camVideo');
+  const img = document.getElementById('camPreviewImg');
+  if (vid) vid.style.filter = creatorFilter;
+  if (img) img.style.filter = creatorFilter;
+};
+window.captureFromCreatorCam = function () {
+  const vid = document.getElementById('camVideo');
+  const img = document.getElementById('camPreviewImg');
+  if (!vid || !vid.videoWidth) return;
+
+  const maxWidth = 640;
+  const scale = Math.min(1, maxWidth / vid.videoWidth);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(vid.videoWidth * scale);
+  canvas.height = Math.round(vid.videoHeight * scale);
+
+  const ctx = canvas.getContext('2d');
+  ctx.filter = creatorFilter;
+  ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+  creatorMediaUrl = dataUrl;
+  creatorMediaType = 'image';
+
+  if (img) {
+    img.src = dataUrl;
+    img.style.filter = creatorFilter;
+    img.style.display = 'block';
+  }
+  if (vid) {
+    vid.style.display = 'none';
+  }
+  stopCamera();
+};
+window.pickCreatorFile = function (ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+
+  const isVideo = file.type.startsWith('video/');
+  const reader = new FileReader();
+
+  reader.onload = function (e) {
+    creatorMediaUrl = e.target.result;
+    creatorMediaType = isVideo ? 'video' : 'image';
+
+    const vid = document.getElementById('camVideo');
+    const img = document.getElementById('camPreviewImg');
+    stopCamera();
+
+    if (isVideo) {
+      if (vid) {
+        vid.style.display = 'block';
+        vid.src = creatorMediaUrl;
+        vid.style.filter = creatorFilter;
+        vid.play().catch(() => {});
+      }
+      if (img) img.style.display = 'none';
+    } else {
+      if (img) {
+        img.src = creatorMediaUrl;
+        img.style.filter = creatorFilter;
+        img.style.display = 'block';
+      }
+      if (vid) vid.style.display = 'none';
+    }
+  };
+
+  reader.readAsDataURL(file);
+};
+window.publishCreatorItem = function () {
+  const captionInput = document.getElementById('creatorCaptionInput');
+  const caption = captionInput ? captionInput.value.trim() : '';
+
+  if (!creatorMediaUrl) {
+    showToast(appState.lang === 'en' ? 'Capture or choose media first' : 'पहले फ़ोटो/वीडियो लें या चुनें');
+    return;
+  }
+
+  if (creatorMode === 'reel') {
+    appState.posts.unshift({
+      id: 'reel_' + Date.now(),
+      user: appState.currentUser,
+      caption: caption || 'Reel',
+      media: creatorMediaUrl,
+      type: creatorMediaType || 'video',
+      filter: creatorFilter,
+      song: creatorSong,
+      likes: 0,
+      liked: false,
+      comments: []
+    });
+    saveState();
+    closeCreatorModal();
+    switchTab('reels');
+    return;
+  }
+
+  const ts = Date.now();
+  appState.stories.unshift({
+    id: 'story_' + ts,
+    user: appState.currentUser,
+    image: creatorMediaUrl,
+    caption,
+    filter: creatorFilter,
+    song: creatorSong,
+    createdAt: ts,
+    expiresAt: ts + TWENTY_FOUR_HOURS,
+    likes: 0,
+    liked: false,
+    emojis: {}
+  });
+  saveState();
+  closeCreatorModal();
+  renderStoriesBar();
+};
 
