@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <div class="igS-bar">
-  <div class="igS-item" onclick="igS_handleYourStoryClick()">
-    <div class="igS-ring igS-empty" id="igS_ring">
-      <img id="igS_avatar" src="https://via.placeholder.com/100/333/fff?text=You" alt="You" />
-      <div class="igS-plus" id="igS_plusBtn">+</div>
-    </div>
-    <div class="igS-name">आपकी स्टोरी</div>
-  </div>
-</div>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <meta charset="UTF-8" />
@@ -472,7 +463,15 @@
       </button>
     </div>
   </header>
-
+<div class="igS-bar">
+  <div class="igS-item" onclick="igS_handleYourStoryClick()">
+    <div class="igS-ring igS-empty" id="igS_ring">
+      <img id="igS_avatar" src="https://via.placeholder.com/100/333/fff?text=You" alt="You" />
+      <div class="igS-plus" id="igS_plusBtn">+</div>
+    </div>
+    <div class="igS-name">आपकी स्टोरी</div>
+  </div>
+</div>
   <!-- 1. Home Screen -->
   <main id="home-screen" class="screen active">
     <div id="stories-bar" class="stories-wrap"></div>
