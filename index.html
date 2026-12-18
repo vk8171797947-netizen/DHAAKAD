@@ -133,6 +133,22 @@
   }
 
   showTab('home');
+  <!-- STEP 5: REPLACE state & ADD saveState() -->
+  const saved = JSON.parse(localStorage.getItem('dhaakad_v1') || 'null');
+  const state = saved || {
+    tab: 'home',
+    likes: 12,
+    comments: ['Nice Dhaakad!'],
+    storyIndex: 0,
+    stories: [
+      { title: 'Story 1', note: 'Morning Village Vibe' },
+      { title: 'Story 2', note: 'Dhaakad Live Test' }
+    ]
+  };
+
+  function saveState() {
+    localStorage.setItem('dhaakad_v1', JSON.stringify(state));
+  }
 </script>
 </body>
 </html>
