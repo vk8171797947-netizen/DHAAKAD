@@ -254,6 +254,17 @@
       '</div>'
     );
   }
+    function addStoryPhoto(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      state.stories[state.storyIndex].photo = reader.result;
+      saveState();
+      showTab('story');
+    };
+    reader.readAsDataURL(file);
+  }
 </script>
 </body>
 </html>
