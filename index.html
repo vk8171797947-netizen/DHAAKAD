@@ -104,8 +104,8 @@
   }
 
   function addLike() {
-        saveState();
     state.likes += 1;
+    saveState();
     showTab(state.tab);
   }
 
