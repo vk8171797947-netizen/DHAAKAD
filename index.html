@@ -124,3 +124,127 @@
       display: grid; place-items: center; padding: 0;
     }
   </style>
+  <!-- Camera / Upload Modal -->
+  <div class="modal hidden" id="cameraModal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <strong>Create Reel / Story</strong>
+        <button id="closeCameraBtn" type="button">Close</button>
+      </div>
+      <div class="preview-wrap">
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <img id="photoPreview" class="hidden" alt="Preview" />
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-btn active" data-filter="none" type="button">Normal</button>
+        <button class="filter-btn" data-filter="contrast(1.25) saturate(1.35)" type="button">Vivid</button>
+        <button class="filter-btn" data-filter="grayscale(1)" type="button">B&amp;W</button>
+        <button class="filter-btn" data-filter="sepia(0.55) contrast(1.1)" type="button">Warm</button>
+        <button class="filter-btn" data-filter="hue-rotate(20deg) saturate(1.4)" type="button">Neon</button>
+      </div>
+      <div class="modal-actions">
+        <button id="startCamBtn" type="button">Camera</button>
+        <button id="recordBtn" class="primary" type="button">Record</button>
+        <label class="file-btn">Upload
+          <input id="mediaInput" type="file" accept="image/*,video/*" hidden />
+        </label>
+        <button id="postStoryBtn" type="button">+ Story</button>
+        <button id="postReelBtn" class="primary" type="button">Post</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Viewer Modal -->
+  <div class="modal hidden" id="storyModal" aria-hidden="true">
+    <div class="story-viewer">
+      <div class="story-progress"><div id="storyProgressFill"></div></div>
+      <div class="modal-top">
+        <strong id="storyOwnerLabel">Story</strong>
+        <button id="closeStoryBtn" type="button">Close</button>
+      </div>
+      <div id="storyViewerMedia" class="story-media-box"></div>
+    </div>
+  </div>
+
+  <!-- Music Modal -->
+  <div class="modal hidden" id="musicModal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <strong>Music</strong>
+        <button id="closeMusicBtn" type="button">Close</button>
+      </div>
+      <div class="modal-actions">
+        <input id="musicSearchInput" class="text-input" type="search" placeholder="Search song..." />
+        <button id="musicSearchBtn" class="primary" type="button">Search</button>
+      </div>
+      <div id="musicResults" class="music-list"></div>
+      <audio id="audioPlayer" controls class="audio-bar hidden"></audio>
+    </div>
+  </div>
+
+  <style>
+    .hidden { display: none !important; }
+    .modal {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
+      display: grid; place-items: end center;
+    }
+    .modal-sheet {
+      width: 100%; max-width: 540px; max-height: 92dvh; overflow-y: auto;
+      background: var(--card); border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0; padding: 14px;
+    }
+    .modal-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .preview-wrap {
+      width: 100%; aspect-ratio: 9 / 12; background: #000;
+      border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+    }
+    .preview-wrap video, .preview-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .filter-row {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .modal-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px;
+    }
+    .file-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+      display: inline-block;
+    }
+    .story-viewer {
+      width: 100%; max-width: 540px; height: 100dvh; background: #000;
+      padding: 12px; display: flex; flex-direction: column;
+    }
+    .story-progress {
+      width: 100%; height: 4px; background: rgba(255,255,255,0.22);
+      border-radius: 99px; overflow: hidden; margin-bottom: 10px;
+    }
+    #storyProgressFill { height: 100%; width: 0%; background: #fff; }
+    .story-media-box {
+      flex: 1; display: grid; place-items: center; overflow: hidden; border-radius: 12px;
+    }
+    .story-media-box img, .story-media-box video {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .text-input {
+      flex: 1; min-width: 0; background: #0f0f16; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+      font-size: 0.9rem;
+    }
+    .music-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .music-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #1a1a24; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .music-item small { color: var(--muted); display: block; }
+    .audio-bar { width: 100%; margin-top: 10px; }
+  </style>
