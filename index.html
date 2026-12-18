@@ -149,6 +149,93 @@
   function saveState() {
     localStorage.setItem('dhaakad_v1', JSON.stringify(state));
   }
+    function setActiveNav(tab) {
+    document.getElementById('btnHome').classList.toggle('active', tab === 'home');
+    document.getElementById('btnReels').classList.toggle('active', tab === 'reels');
+    document.getElementById('btnStory').classList.toggle('active', tab === 'story');
+  }
+
+  function renderHome() {
+    return (
+      '<div class="card">' +
+      '<h3>Home Feed</h3>' +
+      '<p>Welcome to Dhaakad V1. Tap buttons below to test.</p>' +
+      '<div class="row">' +
+      '<button class="act-btn" onclick="addLike()">Like (' + state.likes + ')</button>' +
+      '<button class="act-btn" onclick="addComment()">Comment (' + state.comments.length + ')</button>' +
+      '<button class="act-btn" onclick="sharePost()">Share</button>' +
+      '</div>' +
+      '<p id="commentBox" style="color:#ccc; margin-top:10px;">' + state.comments.join(' • ') + '</p>' +
+      '</div>'
+    );
+  }
+
+  function renderReels() {
+    return (
+      '<div class="card">' +
+      '<h3>Reels</h3>' +
+      '<p>Reel preview screen ready. Next step we will add video & audio.</p>' +
+      '<div class="row">' +
+      '<button class="act-btn" onclick="addLike()">Like (' + state.likes + ')</button>' +
+      '<button class="act-btn" onclick="sharePost()">Share</button>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderStory() {
+    const s = state.stories[state.storyIndex];
+    return (
+      '<div class="card">' +
+      '<h3>' + s.title + '</h3>' +
+      '<p>' + s.note + '</p>' +
+      '<div class="row">' +
+      '<button class="act-btn" onclick="prevStory()">Prev</button>' +
+      '<button class="act-btn" onclick="nextStory()">Next</button>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function showTab(tab) {
+    state.tab = tab;
+    setActiveNav(tab);
+    const view = document.getElementById('appView');
+    if (tab === 'home') view.innerHTML = renderHome();
+    if (tab === 'reels') view.innerHTML = renderReels();
+    if (tab === 'story') view.innerHTML = renderStory();
+  }
+
+  function addLike() {
+    state.likes += 1;
+    saveState();
+    showTab(state.tab);
+  }
+
+  function addComment() {
+    const text = prompt('Write a comment:');
+    if (text && text.trim()) {
+      state.comments.push(text.trim());
+      saveState();
+      showTab('home');
+    }
+  }
+
+  function sharePost() {
+    alert('Dhaakad post link copied!');
+  }
+
+  function nextStory() {
+    state.storyIndex = (state.storyIndex + 1) % state.stories.length;
+    showTab('story');
+  }
+
+  function prevStory() {
+    state.storyIndex = (state.storyIndex - 1 + state.stories.length) % state.stories.length;
+    showTab('story');
+  }
+
+  showTab(state.tab || 'home');
 </script>
 </body>
 </html>
