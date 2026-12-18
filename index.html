@@ -104,12 +104,12 @@
   }
 
   function addLike() {
+        saveState();
     state.likes += 1;
     showTab(state.tab);
   }
 
   function addComment() {
-        saveState();
     const text = prompt('Write a comment:');
     if (text && text.trim()) {
       state.comments.push(text.trim());
