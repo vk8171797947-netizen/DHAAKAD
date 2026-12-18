@@ -1,1 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07070b" />
+  <title>Dhaakad</title>
+  <style>
+    :root {
+      --bg: #07070b;
+      --card: #12121a;
+      --text: #f7f7fa;
+      --muted: #a1a1b2;
+      --accent: #ff6a00;
+      --gold: #ff8c24;
+      --border: #272736;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100dvh; padding-bottom: 70px; overflow-x: hidden; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: rgba(7,7,11,0.94);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; color: var(--accent); }
+    .top-actions { display: flex; gap: 8px; }
+    button, .file-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 9px 11px; border-radius: 10px; display: inline-flex;
+      align-items: center; justify-content: center; gap: 5px;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    main { padding: 0; max-width: 540px; margin: 0 auto; touch-action: pan-y; }
+
+    .stories-bar {
+      display: flex; gap: 12px; overflow-x: auto; padding: 12px 12px 14px;
+      border-bottom: 1px solid var(--border); scrollbar-width: none;
+    }
+    .stories-bar::-webkit-scrollbar { display: none; }
+    .story-item {
+      background: transparent; border: 0; padding: 0; min-width: 68px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text);
+    }
+    .story-ring {
+      width: 60px; height: 60px; border-radius: 50%; border: 2.5px solid var(--accent);
+      padding: 2px; display: grid; place-items: center; background: var(--card); overflow: hidden;
+    }
+    .story-ring img, .story-ring video { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .story-item small {
+      font-size: 0.72rem; color: var(--muted); max-width: 68px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .feed { display: flex; flex-direction: column; gap: 12px; }
+    #reelsFeed { gap: 0; }
+
+    .post-card {
+      position: relative; background: var(--card); border: 0;
+      border-bottom: 1px solid var(--border); overflow: hidden;
+    }
+    .post-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; font-size: 0.9rem; font-weight: 700; color: var(--text);
+    }
+    .media-wrap { position: relative; width: 100%; background: #000; overflow: hidden; }
+    .post-media { width: 100%; aspect-ratio: 4 / 5; background: #000; display: block; object-fit: cover; }
+
+    .mute-btn {
+      position: absolute; right: 12px; bottom: 12px; z-index: 6;
+      width: 36px; height: 36px; padding: 0; border-radius: 999px;
+      background: rgba(7,7,11,0.78); border: 1px solid rgba(255,255,255,0.28); color: #fff;
+    }
+    .mute-btn.unmuted {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+
+    .post-actions {
+      display: flex; align-items: center; gap: 14px; padding: 10px 14px 6px;
+    }
+    .action-btn {
+      background: transparent; border: 0; color: var(--text);
+      padding: 4px; border-radius: 8px; gap: 5px;
+    }
+    .action-btn span { font-size: 0.85rem; font-weight: 700; }
+    .action-btn.liked, .action-btn.saved { color: var(--accent); }
+    .action-btn.liked svg, .action-btn.saved svg { fill: currentColor; }
+    .action-save { margin-left: auto; }
+    .post-meta { padding: 0 14px 14px; font-size: 0.84rem; color: var(--muted); display: grid; gap: 4px; }
+
+    #reelsFeed .post-card { background: #000; border-bottom: 0; }
+    #reelsFeed .post-head {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 4; color: #fff;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.68), transparent);
+    }
+    #reelsFeed .post-media { aspect-ratio: 9 / 15; }
+    #reelsFeed .mute-btn { display: none; }
+    #reelsFeed .post-actions {
+      position: absolute; right: 10px; bottom: 18px; z-index: 5;
+      flex-direction: column; gap: 10px; padding: 0;
+    }
+    #reelsFeed .action-btn {
+      background: rgba(12,12,18,0.72); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; padding: 8px; border-radius: 999px; min-width: 48px;
+      flex-direction: column; gap: 2px; backdrop-filter: blur(6px);
+    }
+    #reelsFeed .action-btn span { font-size: 0.7rem; line-height: 1; }
+    #reelsFeed .action-btn.liked, #reelsFeed .action-btn.saved { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #reelsFeed .action-save { margin-left: 0; }
+    #reelsFeed .post-meta {
+      position: absolute; left: 12px; right: 72px; bottom: 22px; z-index: 4;
+      padding: 0; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    }
+
+    .search-wrap { padding: 12px; display: grid; gap: 12px; }
+    .search-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+    .search-tile { aspect-ratio: 9 / 14; background: #000; overflow: hidden; border: 0; padding: 0; }
+    .search-tile img, .search-tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .profile-card {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 16px; display: grid; gap: 14px;
+    }
+    .profile-top { display: flex; align-items: center; gap: 16px; }
+    .profile-avatar {
+      width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--accent);
+      background: #181824; display: grid; place-items: center; flex-shrink: 0; overflow: hidden;
+    }
+    .profile-stats { display: flex; flex: 1; justify-content: space-around; text-align: center; }
+    .stat-box { background: transparent; border: 0; padding: 4px; flex-direction: column; gap: 2px; color: var(--text); }
+    .stat-box b { font-size: 1rem; }
+    .stat-box small { font-size: 0.72rem; color: var(--muted); }
+    .profile-btns { display: flex; gap: 8px; }
+    .profile-btns button { flex: 1; }
+    .profile-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg); }
+    .ptab-btn {
+      flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; color: var(--muted); padding: 12px;
+    }
+    .ptab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    #profileGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; }
+    #profileGrid .post-card { aspect-ratio: 9 / 14; border: 0; }
+    #profileGrid .post-media { width: 100%; height: 100%; aspect-ratio: auto; }
+    #profileGrid .post-head, #profileGrid .post-actions, #profileGrid .post-meta, #profileGrid .mute-btn { display: none; }
+
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-around; height: 62px;
+      background: rgba(7,7,11,0.96); border-top: 1px solid var(--border); backdrop-filter: blur(10px);
+    }
+    .nav-btn { border: 0; background: transparent; color: var(--muted); padding: 8px 12px; }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn.active svg { fill: rgba(255,106,0,0.2); }
+    .create-btn {
+      background: var(--accent); color: #fff; width: 44px; height: 36px;
+      border-radius: 10px; padding: 0;
+    }
+
+    .hidden { display: none !important; }
+    .modal {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(6px); display: grid; place-items: end center;
+    }
+    .modal-sheet {
+      width: 100%; max-width: 540px; max-height: 92dvh; overflow-y: auto;
+      background: var(--card); border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0; padding: 14px;
+    }
+    .modal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; position: relative; z-index: 12; }
+    .preview-wrap {
+      position: relative; width: 100%; aspect-ratio: 9 / 12; background: #000;
+      border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+    }
+    .preview-wrap video, .preview-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .beauty-veil {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      backdrop-filter: blur(1.4px); transition: opacity 0.2s ease;
+    }
+    .beauty-veil.glow { opacity: 1; background: radial-gradient(circle at 50% 42%, rgba(255, 224, 198, 0.24), rgba(255, 145, 95, 0.14) 68%, transparent 100%); }
+    .beauty-veil.rosy { opacity: 1; background: radial-gradient(ellipse 36% 16% at 50% 54%, rgba(255, 92, 146, 0.26), transparent 75%), radial-gradient(circle at 50% 40%, rgba(255, 232, 238, 0.16), transparent 100%); }
+    .beauty-veil.clear { opacity: 1; background: radial-gradient(circle at 50% 42%, rgba(242, 248, 255, 0.22), transparent 80%); }
+    .beauty-veil.warm { opacity: 1; background: radial-gradient(circle at 50% 42%, rgba(255, 185, 115, 0.24), rgba(255, 106, 0, 0.12) 85%); }
+
+    .lip-tint {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(ellipse 20% 8% at 50% 64%, rgba(235, 18, 76, 0.56), rgba(255, 56, 112, 0.25) 55%, transparent 78%);
+      mix-blend-mode: multiply; transition: opacity 0.2s ease;
+    }
+    .lip-tint.active { opacity: 1; }
+
+    .picked-music {
+      display: flex; align-items: center; gap: 8px; background: #24170d;
+      border: 1px solid var(--gold); color: var(--gold); border-radius: 10px;
+      padding: 7px 10px; font-size: 0.82rem; font-weight: 700; margin-bottom: 8px;
+    }
+
+    .filter-row {
+      display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%; padding: 0;
+      flex-direction: column; gap: 2px; border: 2px solid var(--border);
+      background: #181824; color: var(--text); font-size: 0.62rem; font-weight: 700;
+    }
+    .filter-btn.active {
+      border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,106,0,0.35);
+      background: #2b180d; color: #fff;
+    }
+    .filter-swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35);
+    }
+
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+
+    .story-viewer { position: relative; width: 100%; max-width: 540px; height: 100dvh; background: #000; padding: 12px; display: flex; flex-direction: column; }
+    .story-bars { display: flex; gap: 4px; margin-bottom: 10px; position: relative; z-index: 12; }
+    .story-bar-seg { flex: 1; height: 4px; background: rgba(255,255,255,0.22); border-radius: 99px; overflow: hidden; }
+    .story-bar-fill { height: 100%; width: 0%; background: var(--gold); }
+    .story-media-box { position: relative; flex: 1; display: grid; place-items: center; overflow: hidden; border-radius: 12px; }
+    .story-media-box img, .story-media-box video { width: 100%; height: 100%; object-fit: cover; }
+
+    .story-tap-left, .story-tap-right {
+      position: absolute; top: 64px; bottom: 72px; z-index: 8; background: transparent; border: 0;
+    }
+    .story-tap-left { left: 0; width: 35%; }
+    .story-tap-right { right: 0; width: 65%; }
+
+    .fly-layer {
+      position: absolute; inset: 0; z-index: 11; pointer-events: none; overflow: hidden;
+    }
+    .fly-emoji {
+      position: absolute; bottom: 12px; font-size: 2rem;
+      animation: flyUpFade 1.25s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.55));
+    }
+    @keyframes flyUpFade {
+      0% { transform: translateY(0) scale(0.75); opacity: 0; }
+      18% { opacity: 1; transform: translateY(-45px) scale(1.22); }
+      65% { opacity: 0.95; transform: translateY(-230px) scale(1.05) translateX(10px); }
+      100% { transform: translateY(-380px) scale(0.85) translateX(-8px); opacity: 0; }
+    }
+
+    .story-reactions-bar {
+      position: relative; z-index: 12;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 4px 2px;
+    }
+    .reaction-emojis { display: flex; gap: 6px; }
+    .reaction-btn {
+      width: 38px; height: 38px; padding: 0; border-radius: 50%;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      font-size: 1.05rem;
+    }
+    .reaction-btn:active { transform: scale(0.9); }
+    .story-like-btn {
+      padding: 8px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+      color: #fff; font-size: 0.85rem; font-weight: 700;
+    }
+    .story-like-btn.liked { background: var(--accent); border-color: var(--accent); }
+
+    .comments-list { display: flex; flex-direction: column; gap: 10px; max-height: 52dvh; overflow-y: auto; margin: 10px 0 12px; }
+    .comment-row { background: #181824; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 0.88rem; }
+    .comment-row small { color: var(--muted); display: block; margin-bottom: 2px; }
+    .comment-form { display: flex; gap: 8px; }
+
+    .text-input {
+      flex: 1; min-width: 0; background: #0b0b12; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 0.9rem;
+    }
+    .music-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .music-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #181824; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    }
+    .music-item small { color: var(--muted); display: block; }
+    .audio-bar { width: 100%; margin-top: 10px; }
+    .recording svg { color: #ff2d55; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Dhaakad</div>
+    <div class="top-actions">
+      <button id="refreshBtn" type="button" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="swipeMain">
+    <section id="tabHome" class="tab-panel active">
+      <section class="stories-bar" id="storiesBar" aria-label="Stories">
+        <button class="story-item" id="yourStoryBtn" type="button" aria-label="Add Story">
+          <div class="story-ring">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          </div>
+          <small>Story</small>
+        </button>
+      </section>
+      <section class="feed" id="feed"></section>
+    </section>
+
+    <section id="tabReels" class="tab-panel">
+      <section class="feed" id="reelsFeed"></section>
+    </section>
+
+    <section id="tabSearch" class="tab-panel">
+      <div class="search-wrap">
+        <input id="feedSearchInput" class="text-input" type="search" placeholder="Search" />
+        <div id="searchGrid" class="search-grid"></div>
+      </div>
+    </section>
+
+    <section id="tabProfile" class="tab-panel">
+      <div class="profile-card">
+        <div class="profile-top">
+          <div class="profile-avatar">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </div>
+          <div class="profile-stats">
+            <button class="stat-box" data-ptab="posts" type="button"><b id="statPostsCount">0</b><small>Posts</small></button>
+            <button class="stat-box" data-ptab="stories" type="button"><b id="statStoriesCount">0</b><small>Stories</small></button>
+            <button class="stat-box" data-ptab="saved" type="button"><b id="statSavedCount">0</b><small>Saved</small></button>
+          </div>
+        </div>
+        <div><strong id="profileHandle">@dhaakad_user</strong></div>
+        <div class="profile-btns">
+          <button id="editProfileBtn" type="button" aria-label="Edit Profile">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button id="shareProfileBtn" type="button" aria-label="Share Profile">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+          <button id="clearDataBtn" type="button" aria-label="Clear Data">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="profile-tabs">
+        <button class="ptab-btn active" data-ptab="posts" type="button" aria-label="Grid">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        </button>
+        <button class="ptab-btn" data-ptab="reels" type="button" aria-label="Reels">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+        </button>
+        <button class="ptab-btn" data-ptab="saved" type="button" aria-label="Saved">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>
+      <section class="feed" id="profileGrid"></section>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-btn active" data-tab="home" type="button" aria-label="Home">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="reels" type="button" aria-label="Reels">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+    </button>
+    <button class="nav-btn create-btn" id="openReelBtn" type="button" aria-label="Create Reel">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="search" type="button" aria-label="Search">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="profile" type="button" aria-label="Profile">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    </button>
+  </nav>
+
+  <div class="modal hidden" id="commentsModal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <strong>Comments</strong>
+        <button id="closeCommentsBtn" type="button" aria-label="Close Comments">✕</button>
+      </div>
+      <div class="comments-list" id="commentsList"></div>
+      <form class="comment-form" id="commentForm">
+        <input id="commentInput" class="text-input" type="text" placeholder="Add a comment..." required />
+        <button class="primary" type="submit">Post</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="createModal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <strong id="createModalTitle">Create Reel</strong>
+        <button id="closeCreateBtn" type="button" aria-label="Close Create">✕</button>
+      </div>
+      <div id="pickedMusicBar" class="picked-music hidden"></div>
+      <div class="preview-wrap">
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <img id="capturedPreview" class="hidden" alt="Preview" />
+        <div id="beautyVeil" class="beauty-veil"></div>
+        <div id="lipTint" class="lip-tint"></div>
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-btn active" data-filter="none" type="button"><span class="filter-swatch" style="background:#444"></span>Normal</button>
+        <button class="filter-btn" data-filter="glow" type="button"><span class="filter-swatch" style="background:#ffb580"></span>Glow</button>
+        <button class="filter-btn" data-filter="rosy" type="button"><span class="filter-swatch" style="background:#ff5c92"></span>Rosy</button>
+        <button class="filter-btn" data-filter="clear" type="button"><span class="filter-swatch" style="background:#cfe8ff"></span>Clear</button>
+        <button class="filter-btn" data-filter="warm" type="button"><span class="filter-swatch" style="background:#ff8c24"></span>Warm</button>
+      </div>
+      <input id="captionInput" class="text-input" type="text" placeholder="Write a caption..." style="width:100%;margin-bottom:8px;" />
+      <div class="modal-actions">
+        <button id="toggleCamBtn" type="button">Flip Cam</button>
+        <button id="recordBtn" type="button">Record</button>
+        <button id="snapBtn" type="button">Photo</button>
+        <label class="file-btn">Upload<input id="mediaFileInput" type="file" accept="image/*,video/*" hidden /></label>
+        <button id="lipBtn" type="button">Lip Tint</button>
+        <button id="openMusicBtn" type="button">Music</button>
+        <button class="primary" id="publishBtn" type="button">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="storyModal" aria-hidden="true">
+    <div class="story-viewer">
+      <div class="story-bars" id="storyBars"></div>
+      <div class="modal-top" style="color:#fff;">
+        <strong id="storyAuthor">@dhaakad_user</strong>
+        <button id="closeStoryBtn" type="button" aria-label="Close Story">✕</button>
+      </div>
+      <div class="story-media-box" id="storyMediaBox">
+        <button class="story-tap-left" id="storyPrevBtn" type="button" aria-label="Previous Story"></button>
+        <button class="story-tap-right" id="storyNextBtn" type="button" aria-label="Next Story"></button>
+        <div class="fly-layer" id="flyLayer"></div>
+      </div>
+      <div class="story-reactions-bar">
+        <div class="reaction-emojis">
+          <button class="reaction-btn" data-emoji="🔥" type="button">🔥</button>
+          <button class="reaction-btn" data-emoji="❤️" type="button">❤️</button>
+          <button class="reaction-btn" data-emoji="😂" type="button">😂</button>
+          <button class="reaction-btn" data-emoji="👏" type="button">👏</button>
+        </div>
+        <button class="story-like-btn" id="storyLikeBtn" type="button">Like</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="musicModal" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <strong>Music</strong>
+        <button id="closeMusicBtn" type="button" aria-label="Close Music">✕</button>
+      </div>
+      <form class="comment-form" id="musicSearchForm">
+        <input id="musicQueryInput" class="text-input" type="text" placeholder="Search songs (iTunes preview)..." required />
+        <button class="primary" type="submit">Search</button>
+      </form>
+      <audio id="musicAudio" class="audio-bar" controls></audio>
+      <div class="music-list" id="musicList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dhaakad_state_v1';
+    const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      handle: '@dhaakad_user',
+      posts: [],
+      stories: [],
+      savedIds: [],
+      likedIds: [],
+      comments: {}
+    };
+    let activeTab = 'home';
+    let profileTab = 'posts';
+    let createMode = 'reel';
+    let selectedFilter = 'none';
+    let lipOn = false;
+    let pickedMusic = null;
+    let mediaDataUrl = '';
+    let mediaKind = 'image';
+    let camStream = null;
+    let facingMode = 'user';
+    let recorder = null;
+    let chunks = [];
+    let activeCommentPostId = null;
+
+    const feedAudio = new Audio();
+    feedAudio.loop = true;
+    let activeAudioPostId = null;
+
+    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const $ = (id) => document.getElementById(id);
+
+    function stopAllAudioAndVideos(exceptVideo = null) {
+      feedAudio.pause();
+      feedAudio.currentTime = 0;
+      activeAudioPostId = null;
+      $('musicAudio').pause();
+      document.querySelectorAll('video').forEach((v) => {
+        if (v !== exceptVideo && v.id !== 'cameraPreview') v.pause();
+      });
+    }
+
+    function syncPostAudio(post, vid, shouldPlayAudio) {
+      const previewUrl = post?.music?.previewUrl;
+      if (!shouldPlayAudio || !previewUrl || (vid && vid.paused)) {
+        if (!previewUrl || activeAudioPostId === post?.id || !shouldPlayAudio) {
+          feedAudio.pause();
+          activeAudioPostId = null;
+        }
+        return;
+      }
+      if (feedAudio.src !== previewUrl) {
+        feedAudio.src = previewUrl;
+      }
+      activeAudioPostId = post.id;
+      feedAudio.muted = false;
+      feedAudio.play().catch(() => {});
+    }
+
+    function setTab(tab) {
+      stopAllAudioAndVideos();
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn[data-tab]').forEach((el) => el.classList.toggle('active', el.dataset.tab === tab));
+      const map = { home: 'tabHome', reels: 'tabReels', search: 'tabSearch', profile: 'tabProfile' };
+      $(map[tab]).classList.add('active');
+      renderAll();
+    }
+
+    function renderPosts(container, list, options = {}) {
+      const isHomeFeed = container.id === 'feed';
+      container.innerHTML = '';
+      list.forEach((p) => {
+        const liked = state.likedIds.includes(p.id);
+        const saved = state.savedIds.includes(p.id);
+        const cCount = (state.comments[p.id] || []).length;
+        const card = document.createElement('article');
+        card.className = 'post-card';
+        const mediaEl = p.kind === 'video'
+          ? `<video class="post-media" src="${p.src}" playsinline loop muted autoplay></video>`
+          : `<img class="post-media" src="${p.src}" alt="Post" />`;
+        card.innerHTML = `
+          <div class="post-head"><span>${p.author || state.handle}</span><span>${p.kind.toUpperCase()}</span></div>
+          <div class="media-wrap">
+            ${mediaEl}
+            <button class="mute-btn" type="button" aria-label="Mute">🔇</button>
+          </div>
+          <div class="post-actions">
+            <button class="action-btn ${liked ? 'liked' : ''}" data-like="${p.id}" type="button">♥ <span>${(p.likes || 0) + (liked ? 1 : 0)}</span></button>
+            <button class="action-btn" data-comment="${p.id}" type="button">💬 <span>${cCount}</span></button>
+            <button class="action-btn action-save ${saved ? 'saved' : ''}" data-save="${p.id}" type="button">🔖</button>
+          </div>
+          <div class="post-meta">
+            <div>${p.caption || ''}</div>
+            ${p.music ? `<small>♪ ${p.music.trackName} — ${p.music.artistName}</small>` : ''}
+          </div>`;
+
+        const muteBtn = card.querySelector('.mute-btn');
+        const vid = card.querySelector('video');
+
+        if (vid) {
+          vid.muted = true; // Home mein video chalegi, sound default mute
+          vid.addEventListener('pause', () => {
+            if (activeAudioPostId === p.id) {
+              feedAudio.pause();
+              activeAudioPostId = null;
+            }
+          });
+          vid.addEventListener('play', () => {
+            if (!isHomeFeed && !vid.muted) {
+              syncPostAudio(p, vid, true);
+            }
+          });
+          vid.addEventListener('click', () => {
+            if (vid.paused) {
+              document.querySelectorAll('video').forEach((other) => {
+                if (other !== vid && other.id !== 'cameraPreview') other.pause();
+              });
+              vid.play().catch(() => {});
+              if (!vid.muted) syncPostAudio(p, vid, true);
+            } else {
+              vid.pause();
+              if (activeAudioPostId === p.id) {
+                feedAudio.pause();
+                activeAudioPostId = null;
+              }
+            }
+          });
+        }
+
+        if (muteBtn) {
+          muteBtn.textContent = '🔇';
+          muteBtn.classList.remove('unmuted');
+          muteBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const willUnmute = !muteBtn.classList.contains('unmuted');
+            container.querySelectorAll('.mute-btn').forEach((btn) => {
+              btn.classList.remove('unmuted');
+              btn.textContent = '🔇';
+            });
+            container.querySelectorAll('video').forEach((v) => {
+              if (v !== vid) v.muted = true;
+            });
+
+            if (willUnmute) {
+              muteBtn.classList.add('unmuted');
+              muteBtn.textContent = '🔊';
+              if (vid) {
+                vid.muted = !p.music?.previewUrl;
+                if (vid.paused) vid.play().catch(() => {});
+                syncPostAudio(p, vid, true);
+              } else {
+                syncPostAudio(p, null, true);
+              }
+            } else {
+              if (vid) vid.muted = true;
+              syncPostAudio(p, vid, false);
+            }
+          });
+        }
+
+        if (options.profileGrid) {
+          card.addEventListener('click', () => {
+            activeCommentPostId = p.id;
+            $('commentsModal').classList.remove('hidden');
+            renderComments();
+          });
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function renderProfileGrid() {
+      const grid = $('profileGrid');
+      const items = profileTab === 'saved'
+        ? state.posts.filter((p) => state.savedIds.includes(p.id))
+        : profileTab === 'reels'
+          ? state.posts.filter((p) => p.kind === 'video')
+          : state.posts;
+      renderPosts(grid, items, { profileGrid: true });
+      $('statPostsCount').textContent = state.posts.length;
+      $('statStoriesCount').textContent = state.stories.length;
+      $('statSavedCount').textContent = state.savedIds.length;
+      $('profileHandle').textContent = state.handle;
+    }
+
+    function renderSearch() {
+      const q = $('feedSearchInput').value.trim().toLowerCase();
+      const matches = state.posts.filter((p) =>
+        (p.caption || '').toLowerCase().includes(q) || (p.author || '').toLowerCase().includes(q)
+      );
+      $('searchGrid').innerHTML = matches.map((p) => `
+        <button class="search-tile" data-open-comment="${p.id}" type="button">
+          ${p.kind === 'video' ? `<video src="${p.src}" muted playsinline></video>` : `<img src="${p.src}" alt="" />`}
+        </button>`).join('');
+    }
+
+    function renderAll() {
+      renderPosts($('feed'), state.posts);
+      renderPosts($('reelsFeed'), state.posts.filter((p) => p.kind === 'video'));
+      renderProfileGrid();
+      renderSearch();
+    }
+
+    document.querySelectorAll('.nav-btn[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+    document.querySelectorAll('[data-ptab]').forEach((b) => b.addEventListener('click', () => {
+      profileTab = b.dataset.ptab;
+      document.querySelectorAll('.ptab-btn').forEach((t) => t.classList.toggle('active', t.dataset.ptab === profileTab));
+      setTab('profile');
+    }));
+
+    document.addEventListener('click', (e) => {
+      const likeBtn = e.target.closest('[data-like]');
+      if (likeBtn) {
+        const id = likeBtn.dataset.like;
+        const i = state.likedIds.indexOf(id);
+        if (i >= 0) state.likedIds.splice(i, 1); else state.likedIds.push(id);
+        saveState(); renderAll();
+      }
+      const saveBtn = e.target.closest('[data-save]');
+      if (saveBtn) {
+        const id = saveBtn.dataset.save;
+        const i = state.savedIds.indexOf(id);
+        if (i >= 0) state.savedIds.splice(i, 1); else state.savedIds.push(id);
+        saveState(); renderAll();
+      }
+      const cBtn = e.target.closest('[data-comment], [data-open-comment]');
+      if (cBtn) {
+        stopAllAudioAndVideos();
+        activeCommentPostId = cBtn.dataset.comment || cBtn.dataset.openComment;
+        $('commentsModal').classList.remove('hidden');
+        renderComments();
+      }
+    });
+
+    function renderComments() {
+      const rows = state.comments[activeCommentPostId] || [];
+      $('commentsList').innerHTML = rows.map((r) => `<div class="comment-row"><small>${r.author}</small>${r.text}</div>`).join('');
+    }
+    $('commentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = $('commentInput').value.trim();
+      if (!text || !activeCommentPostId) return;
+      state.comments[activeCommentPostId] = state.comments[activeCommentPostId] || [];
+      state.comments[activeCommentPostId].push({ author: state.handle, text });
+      $('commentInput').value = '';
+      saveState(); renderComments(); renderAll();
+    });
+    $('closeCommentsBtn').addEventListener('click', () => $('commentsModal').classList.add('hidden'));
+
+    async function startCamera() {
+      stopCamera();
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: true });
+        $('cameraPreview').srcObject = camStream;
+        $('cameraPreview').classList.remove('hidden');
+        $('capturedPreview').classList.add('hidden');
+      } catch (_) {}
+    }
+    function stopCamera() {
+      if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+    }
+    function openCreate(mode) {
+      stopAllAudioAndVideos();
+      createMode = mode;
+      mediaDataUrl = '';
+      pickedMusic = null;
+      $('pickedMusicBar').classList.add('hidden');
+      $('createModalTitle').textContent = mode === 'story' ? 'Add Story' : 'Create Reel';
+      $('createModal').classList.remove('hidden');
+      startCamera();
+    }
+    $('openReelBtn').addEventListener('click', () => openCreate('reel'));
+    $('yourStoryBtn').addEventListener('click', () => openCreate('story'));
+    $('closeCreateBtn').addEventListener('click', () => { stopCamera(); $('createModal').classList.add('hidden'); });
+    $('toggleCamBtn').addEventListener('click', () => { facingMode = facingMode === 'user' ? 'environment' : 'user'; startCamera(); });
+
+    $('filterRow').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      selectedFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      $('beautyVeil').className = 'beauty-veil' + (selectedFilter !== 'none' ? ` ${selectedFilter}` : '');
+    });
+    $('lipBtn').addEventListener('click', () => { lipOn = !lipOn; $('lipTint').classList.toggle('active', lipOn); });
+
+    $('snapBtn').addEventListener('click', () => {
+      const v = $('cameraPreview');
+      if (!v.videoWidth) return;
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0);
+      mediaDataUrl = c.toDataURL('image/jpeg', 0.85);
+      mediaKind = 'image';
+      $('capturedPreview').src = mediaDataUrl;
+      $('capturedPreview').classList.remove('hidden');
+      $('cameraPreview').classList.add('hidden');
+    });
+
+    $('recordBtn').addEventListener('click', () => {
+      if (recorder && recorder.state === 'recording') {
+        recorder.stop(); $('recordBtn').classList.remove('recording'); return;
+      }
+      if (!camStream) return;
+      chunks = [];
+      recorder = new MediaRecorder(camStream);
+      recorder.ondataavailable = (ev) => chunks.push(ev.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const reader = new FileReader();
+        reader.onload = () => {
+          mediaDataUrl = reader.result; mediaKind = 'video';
+          $('capturedPreview').classList.add('hidden');
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorder.start();
+      $('recordBtn').classList.add('recording');
+    });
+
+    $('mediaFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      mediaKind = file.type.startsWith('video/') ? 'video' : 'image';
+      const reader = new FileReader();
+      reader.onload = () => {
+        mediaDataUrl = reader.result;
+        if (mediaKind === 'image') {
+          $('capturedPreview').src = mediaDataUrl;
+          $('capturedPreview').classList.remove('hidden');
+          $('cameraPreview').classList.add('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $('openMusicBtn').addEventListener('click', () => $('musicModal').classList.remove('hidden'));
+    $('closeMusicBtn').addEventListener('click', () => { $('musicAudio').pause(); $('musicModal').classList.add('hidden'); });
+    $('musicSearchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = encodeURIComponent($('musicQueryInput').value.trim());
+      const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&limit=8`);
+      const data = await res.json();
+      $('musicList').innerHTML = (data.results || []).map((t, i) => `
+        <div class="music-item">
+          <div><strong>${t.trackName}</strong><small>${t.artistName}</small></div>
+          <button type="button" data-pick-music="${i}">Use</button>
+        </div>`).join('');
+      $('musicList').querySelectorAll('[data-pick-music]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const track = data.results[Number(btn.dataset.pickMusic)];
+          pickedMusic = track;
+          $('musicAudio').src = track.previewUrl; $('musicAudio').play();
+          $('pickedMusicBar').textContent = `♪ ${track.trackName} — ${track.artistName}`;
+          $('pickedMusicBar').classList.remove('hidden');
+          $('musicModal').classList.add('hidden');
+        });
+      });
+    });
+
+    $('publishBtn').addEventListener('click', () => {
+      if (!mediaDataUrl) return;
+      $('musicAudio').pause();
+      const item = {
+        id: String(Date.now()),
+        author: state.handle,
+        kind: mediaKind,
+        src: mediaDataUrl,
+        caption: $('captionInput').value.trim(),
+        music: pickedMusic ? {
+          trackName: pickedMusic.trackName,
+          artistName: pickedMusic.artistName,
+          previewUrl: pickedMusic.previewUrl
+        } : null,
+        likes: 0
+      };
+      if (createMode === 'story') state.stories.unshift(item);
+      else state.posts.unshift(item);
+      $('captionInput').value = '';
+      stopCamera();
+      $('createModal').classList.add('hidden');
+      saveState(); renderAll();
+    });
+
+    $('editProfileBtn').addEventListener('click', () => {
+      const next = prompt('Handle:', state.handle);
+      if (next) { state.handle = next.trim(); saveState(); renderAll(); }
+    });
+    $('shareProfileBtn').addEventListener('click', () => navigator.clipboard?.writeText(location.href));
+    $('clearDataBtn').addEventListener('click', () => { stopAllAudioAndVideos(); localStorage.removeItem(STORAGE_KEY); location.reload(); });
+    $('refreshBtn').addEventListener('click', () => { stopAllAudioAndVideos(); renderAll(); });
+    $('feedSearchInput').addEventListener('input', renderSearch);
+
+    renderAll();
+  </script>
+</body>
+</html>
 
