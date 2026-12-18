@@ -109,6 +109,7 @@
   }
 
   function addComment() {
+        saveState();
     const text = prompt('Write a comment:');
     if (text && text.trim()) {
       state.comments.push(text.trim());
