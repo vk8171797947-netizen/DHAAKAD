@@ -1,1 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dhaakad (धाकड़) — Story Studio</title>
+  <style>
+    :root {
+      --bg: #0b0b0b;
+      --card: #171717;
+      --surface: #232323;
+      --accent: #ff6b00;
+      --accent-soft: rgba(255, 107, 0, 0.18);
+      --text: #ffffff;
+      --muted: #9e9e9e;
+      --border: #2c2c2c;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    /* ===== TOP STRIP & STORIES BAR ===== */
+    .home-shell {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: #0e0e0e;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .pill-btn {
+      background: var(--accent);
+      color: #0b0b0b;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 99px;
+    }
+
+    .stories-strip {
+      display: flex;
+      gap: 12px;
+      padding: 14px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stories-strip::-webkit-scrollbar { display: none; }
+
+    .story-chip {
+      width: 72px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(45deg, #ff6b00, #ffaa00, #ff2a00);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring.seen { background: #444; }
+    .ring.add {
+      background: none;
+      border: 2px dashed var(--accent);
+      color: var(--accent);
+      font-size: 30px;
+    }
+
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid var(--bg);
+      background: var(--card);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .story-chip span {
+      font-size: 11px;
+      color: #ddd;
+      max-width: 70px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .info-card {
+      margin: 16px 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      line-height: 1.6;
+      font-size: 13px;
+      color: #d6d6d6;
+    }
+
+    .info-card strong { color: var(--accent); display: block; margin-bottom: 6px; font-size: 15px; }
+
+    /* ===== FULLSCREEN SCREENS ===== */
+    .screen {
+      position: fixed;
+      inset: 0;
+      background: #090909;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen.open { display: flex; }
+
+    /* ===== ADD TO STORY HUB ===== */
+    .hub-head {
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hub-head h2 { font-size: 17px; font-weight: 700; }
+
+    .circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .hub-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .quick-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .quick-card {
+      height: 106px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .quick-card:active { border-color: var(--accent); background: var(--accent-soft); }
+
+    .gallery-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gallery-bar strong { font-size: 15px; }
+
+    .gallery-actions { display: flex; gap: 8px; }
+
+    .mini-pill {
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .mini-pill.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .tile {
+      aspect-ratio: 3 / 4;
+      background: var(--card);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      padding: 6px;
+    }
+
+    .tile img { width: 100%; height: 100%; object-fit: cover; }
+
+    .tile.selected::after {
+      content: "✓";
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+
+    /* ===== LIVE CAMERA STUDIO ===== */
+    .cam-wrap {
+      position: relative;
+      flex: 1;
+      background: #000;
+      overflow: hidden;
+    }
+
+    video, .cam-fallback {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+
+    .cam-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 12;
+    }
+
+    .cam-side {
+      position: absolute;
+      left: 12px;
+      top: 24%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 12;
+    }
+
+    .cam-tool {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.52);
+      border: 1px solid rgba(255,255,255,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .cam-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 12px 14px 22px;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.86));
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fx-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+    .fx-strip::-webkit-scrollbar { display: none; }
+
+    .fx-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .fx-orb.active { border-color: var(--accent); transform: scale(1.14); }
+
+    .shutter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+
+    .shutter {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shutter-inner {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .mode-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #bbb;
+    }
+
+    .mode-tabs button.active { color: var(--accent); }
+
+    /* ===== STORY EDITOR CANVAS ===== */
+    .editor-canvas {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    .editor-media {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+
+    .collage-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      padding: 6px;
+    }
+
+    .collage-grid img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+
+    .draggable-layer {
+      position: absolute;
+      z-index: 15;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .text-sticker {
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 22px;
+      font-weight: 800;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .music-sticker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(16,16,16,0.86);
+      border: 1px solid var(--accent);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+    }
+
+    .eq-bars i {
+      width: 3px;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: eq 0.6s infinite alternate;
+    }
+    .eq-bars i:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bars i:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes eq {
+      from { height: 30%; }
+      to { height: 100%; }
+    }
+
+    .editor-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 25;
+    }
+
+    .editor-tools { display: flex; gap: 8px; }
+
+    .editor-bottom {
+      padding: 12px 14px 20px;
+      background: #101010;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 25;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .filter-chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    /* ===== MUSIC SEARCH DRAWER ===== */
+    .drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 90;
+      display: none;
+      align-items: flex-end;
+    }
+    .drawer.open { display: flex; }
+
+    .drawer-box {
+      width: 100%;
+      max-height: 78vh;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+
+    .song-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .song-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .song-card strong { display: block; font-size: 14px; }
+    .song-card span { font-size: 12px; color: var(--muted); }
+
+    /* ===== STORY VIEWER ===== */
+    .bars {
+      display: flex;
+      gap: 4px;
+      padding: 12px 12px 6px;
+      z-index: 20;
+    }
+    .bar { flex: 1; height: 3px; background: rgba(255,255,255,0.28); border-radius: 99px; overflow: hidden; }
+    .bar-fill { width: 0%; height: 100%; background: var(--accent); }
+
+    .viewer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      z-index: 20;
+    }
+
+    .viewer-stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tap-l, .tap-r { position: absolute; top: 0; bottom: 0; width: 32%; z-index: 12; }
+    .tap-l { left: 0; }
+    .tap-r { right: 0; }
+
+    .pause-pill {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      border: 1px solid var(--accent);
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      display: none;
+      z-index: 25;
+    }
+    .pause-pill.show { display: block; }
+
+    .float-emo {
+      position: absolute;
+      bottom: 96px;
+      font-size: 32px;
+      z-index: 30;
+      pointer-events: none;
+      animation: rise 1.3s ease-out forwards;
+    }
+
+    @keyframes rise {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-240px) scale(1.45); opacity: 0; }
+    }
+
+    .viewer-foot {
+      padding: 10px 12px 18px;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .react-row { display: flex; justify-content: space-around; font-size: 24px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%) translateY(16px);
+      background: #1d1d1d;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- HOME / STORIES STRIP -->
+  <div class="home-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span><span>Dhaakad</span></div>
+      <button class="pill-btn" onclick="openHub()">+ Story Studio</button>
+    </header>
+
+    <div class="stories-strip" id="storiesStrip"></div>
+
+    <div class="info-card">
+      <strong>Story Studio — Har System Ready</strong>
+      1. <b>+ Story Studio</b> kholo: <b>Templates</b>, <b>Music Search</b>, <b>Collage</b>, <b>Camera</b> aur <b>Gallery Select</b> sab hain.<br>
+      2. Editor mein <b>Text (Aa)</b> aur <b>Music Sticker</b> ko ungli se drag karke kahin bhi set karo.<br>
+      3. Viewer mein <b>Left/Right tap</b>, <b>Hold-to-Pause</b>, <b>Mute</b>, <b>Reactions</b> aur <b>Auto-Stop Audio</b> chalta hai.
+    </div>
+  </div>
+
+  <!-- 1. ADD TO STORY HUB -->
+  <section class="screen" id="hubScreen">
+    <div class="hub-head">
+      <button class="circle-btn" onclick="closeAllScreens()">✕</button>
+      <h2>Add to story</h2>
+      <button class="circle-btn" onclick="openCamera()">⚙</button>
+    </div>
+    <div class="hub-body">
+      <div class="quick-cards">
+        <button class="quick-card" onclick="openTemplates()">
+          <span style="font-size:24px;">✨</span>
+          <span>Templates</span>
+        </button>
+        <button class="quick-card" onclick="openMusicDrawer()">
+          <span style="font-size:24px;">🎵</span>
+          <span>Music</span>
+        </button>
+        <button class="quick-card" onclick="toggleCollageMode()">
+          <span style="font-size:24px;">⊞</span>
+          <span>Collage</span>
+        </button>
+      </div>
+
+      <div class="gallery-bar">
+        <strong id="galleryLabel">Recents</strong>
+        <div class="gallery-actions">
+          <button class="mini-pill" id="selectToggleBtn" onclick="toggleSelectMode()">Select</button>
+          <button class="mini-pill active" onclick="document.getElementById('filePicker').click()">+ Upload</button>
+          <button class="mini-pill active" id="collageNextBtn" style="display:none;" onclick="startCollageEditor()">Next (4)</button>
+        </div>
+      </div>
+
+      <input type="file" id="filePicker" accept="image/*" multiple hidden onchange="handleFiles(event)" />
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+  </section>
+
+  <!-- 2. LIVE CAMERA STUDIO -->
+  <section class="screen" id="cameraScreen">
+    <div class="cam-wrap">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div class="cam-fallback" id="camFallback" style="background:linear-gradient(160deg,#2c1300,#0b0b0b);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;">
+        <span style="font-size:48px;">📷</span>
+        <span style="font-size:13px;color:#ddd;">Camera preview ready (Upload/Templates bhi chalenge)</span>
+      </div>
+
+      <div class="cam-top">
+        <button class="circle-btn" onclick="stopCamera(); openHub();">✕</button>
+        <button class="circle-btn" onclick="toast('Flash mode toggled')">⚡</button>
+        <button class="circle-btn" onclick="openHub()">⚙</button>
+      </div>
+
+      <div class="cam-side">
+        <button class="cam-tool" onclick="openEditorWithText()">Aa</button>
+        <button class="cam-tool" onclick="cycleCamFilter()">∞</button>
+        <button class="cam-tool" onclick="toggleCollageMode()">⊞</button>
+      </div>
+
+      <div class="cam-bottom">
+        <div class="fx-strip" id="fxStrip"></div>
+        <div class="shutter-row">
+          <button class="circle-btn" onclick="stopCamera(); openHub();">🖼</button>
+          <button class="shutter" onclick="capturePhoto()"><span class="shutter-inner"></span></button>
+          <button class="circle-btn" onclick="flipCamera()">↻</button>
+        </div>
+        <div class="mode-tabs">
+          <button onclick="setMode(this)">POST</button>
+          <button class="active" onclick="setMode(this)">STORY</button>
+          <button onclick="setMode(this)">REEL</button>
+          <button onclick="setMode(this)">LIVE</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. STORY EDITOR -->
+  <section class="screen" id="editorScreen">
+    <div class="editor-canvas" id="editorCanvas">
+      <div class="editor-top">
+        <button class="circle-btn" onclick="closeEditor()">✕</button>
+        <div class="editor-tools">
+          <button class="circle-btn" onclick="addTextSticker()">Aa</button>
+          <button class="circle-btn" onclick="openMusicDrawer()">🎵</button>
+        </div>
+      </div>
+    </div>
+    <div class="editor-bottom">
+      <div class="filter-row" id="filterRow"></div>
+      <div style="display:flex;gap:8px;">
+        <input class="input" id="captionInput" placeholder="Caption ya hashtag likho..." />
+        <button class="pill-btn" onclick="publishStory()">Share</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. STORY VIEWER -->
+  <section class="screen" id="viewerScreen">
+    <div class="bars" id="viewerBars"></div>
+    <div class="pause-pill" id="pausePill">⏸ Paused</div>
+    <div class="viewer-head">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="avatar" style="width:36px;height:36px;font-size:15px;" id="vAvatar">🔥</div>
+        <div>
+          <strong id="vUser" style="font-size:14px;display:block;">User</strong>
+          <span id="vMeta" style="font-size:11px;color:#ddd;">Just now • 👁 0</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="circle-btn" id="vMuteBtn" onclick="toggleMute()">🔊</button>
+        <button class="circle-btn" id="vDelBtn" style="display:none;" onclick="deleteStory()">🗑</button>
+        <button class="circle-btn" onclick="closeViewer()">✕</button>
+      </div>
+    </div>
+
+    <div class="viewer-stage" id="viewerStage">
+      <div class="tap-l" onclick="prevStory()"></div>
+      <div class="tap-r" onclick="nextStory()"></div>
+    </div>
+
+    <div class="viewer-foot">
+      <div class="react-row">
+        <button onclick="sendReact('🔥')">🔥</button>
+        <button onclick="sendReact('❤️')">❤️</button>
+        <button onclick="sendReact('😂')">😂</button>
+        <button onclick="sendReact('👏')">👏</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input class="input" id="replyInput" placeholder="Story par reply bhejo..." onfocus="pauseViewer(true)" onblur="pauseViewer(false)" />
+        <button class="pill-btn" onclick="sendReply()">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MUSIC SEARCH DRAWER -->
+  <div class="drawer" id="musicDrawer" onclick="if(event.target===this)closeMusicDrawer()">
+    <div class="drawer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Music Search</strong>
+        <button class="circle-btn" onclick="closeMusicDrawer()">✕</button>
+      </div>
+      <input class="input" id="musicSearch" placeholder="Search Haryanvi, Bass, Filmi, LoFi..." oninput="renderSongs()" />
+      <div class="song-list" id="songList"></div>
+    </div>
+  </div>
+
+  <!-- 6. TEMPLATES DRAWER -->
+  <div class="drawer" id="templateDrawer" onclick="if(event.target===this)closeTemplates()">
+    <div class="drawer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Dhaakad Templates</strong>
+        <button class="circle-btn" onclick="closeTemplates()">✕</button>
+      </div>
+      <div class="gallery-grid" id="templateGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "dhaakad_studio_v1";
+
+    const FILTERS = [
+      { name: "Normal", css: "none" },
+      { name: "Dhaakad Warm", css: "contrast(1.18) saturate(1.35) sepia(0.2)" },
+      { name: "Noir", css: "grayscale(1) contrast(1.25)" },
+      { name: "Neon", css: "hue-rotate(25deg) saturate(1.6)" },
+      { name: "Fade", css: "brightness(1.08) contrast(0.88)" }
+    ];
+
+    const TEMPLATES = [
+      { title: "DHAAKAD VIBE", bg: "linear-gradient(160deg,#ff6b00,#140900)" },
+      { title: "DESI SWAG", bg: "linear-gradient(160deg,#e52d27,#1c0808)" },
+      { title: "NIGHT DRIVE", bg: "linear-gradient(160deg,#0072ff,#071324)" },
+      { title: "ROYAL PURPLE", bg: "linear-gradient(160deg,#6a11cb,#120722)" }
+    ];
+
+    const SONGS = [
+      { id: "s1", title: "Desi Bass Drop", artist: "Haryanvi • Dhaakad Mix", freq: 220, pat: [1,1.25,1.5,1.25], tempo: 310 },
+      { id: "s2", title: "Rohtak Swag", artist: "Haryanvi • Club Beat", freq: 293.66, pat: [1,1.5,1.33,1.75], tempo: 270 },
+      { id: "s3", title: "Filmi Sham", artist: "Filmi • Acoustic", freq: 261.63, pat: [1,1.18,1.33,1.5], tempo: 450 },
+      { id: "s4", title: "Highway LoFi", artist: "LoFi • Night", freq: 196, pat: [1,1.2,1.5,1.33], tempo: 500 },
+      { id: "s5", title: "Silent", artist: "No Audio", freq: 0, pat: [1], tempo: 500 }
+    ];
+
+    const defaultGallery = [
+      { id: "g1", label: "Sunset 🔥", bg: "linear-gradient(135deg,#ff6b00,#2b1000)", src: "" },
+      { id: "g2", label: "Drive 🚗", bg: "linear-gradient(135deg,#0f4c81,#091421)", src: "" },
+      { id: "g3", label: "Beat 🎵", bg: "linear-gradient(135deg,#6a11cb,#1a0a2e)", src: "" },
+      { id: "g4", label: "Village 🌾", bg: "linear-gradient(135deg,#b35c00,#1d1408)", src: "" },
+      { id: "g5", label: "Night 🌙", bg: "linear-gradient(135deg,#232526,#0b0b0b)", src: "" },
+      { id: "g6", label: "Swag ⚡", bg: "linear-gradient(135deg,#c31432,#1c070b)", src: "" }
+    ];
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      stories: [
+        { id: 1, user: "Aman", time: "15m", views: 48, isMine: false, type: "template", bg: TEMPLATES[0].bg, title: "DHAAKAD VIBE", filter: "none", textSticker: { text: "Full Power 🔥", x: 60, y: 180 }, song: SONGS[0] },
+        { id: 2, user: "Rohit", time: "40m", views: 73, isMine: false, type: "template", bg: TEMPLATES[2].bg, title: "NIGHT DRIVE", filter: "none", textSticker: { text: "Highway Mood 🚗", x: 55, y: 190 }, song: SONGS[3] }
+      ],
+      seen: [],
+      gallery: defaultGallery
+    };
+
+    /* Draft Editor State */
+    let draft = {
+      type: "template",
+      src: "",
+      bg: TEMPLATES[0].bg,
+      title: "",
+      collage: [],
+      filter: FILTERS[0].css,
+      song: SONGS[0],
+      texts: [{ text: "Dhaakad 🔥", x: 64, y: 170 }],
+      musicPos: { x: 64, y: 310 }
+    };
+
+    let selectMode = false;
+    let selectedIds = [];
+    let camStream = null;
+    let facingMode = "user";
+    let camFilterIdx = 0;
+
+    /* Viewer State */
+    let vIndex = 0, vElapsed = 0, vRaf = 0, vLast = 0, vPaused = false, vMuted = false, holdTimer = null;
+    const V_DUR = 6500;
+
+    /* Audio Engine */
+    let audioCtx = null, osc = null, beatTimer = null, previewId = null;
+    function stopAudio() {
+      clearInterval(beatTimer); beatTimer = null;
+      if (osc) { try { osc.stop(); } catch(e){} osc.disconnect(); osc = null; }
+      previewId = null;
+      updateEq();
+      if (document.getElementById("musicDrawer").classList.contains("open")) renderSongs();
+    }
+
+    function playSong(song, pId = null) {
+      stopAudio();
+      if (!song || !song.freq || vMuted) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = song.freq;
+      gain.gain.value = 0.055;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start();
+      previewId = pId;
+      let step = 0;
+      beatTimer = setInterval(() => {
+        if (osc && !vPaused && !vMuted) {
+          osc.frequency.setTargetAtTime(song.freq * song.pat[step % song.pat.length], audioCtx.currentTime, 0.04);
+          step++;
+        }
+      }, song.tempo || 340);
+      updateEq();
+    }
+
+    function updateEq() {
+      document.querySelectorAll(".eq-bars").forEach(el => {
+        el.style.opacity = (osc && !vPaused && !vMuted) ? "1" : "0.25";
+      });
+    }
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function hideAllScreens() {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("open"));
+    }
+    function closeAllScreens() { stopAudio(); stopCamera(); hideAllScreens(); }
+    function openHub() { stopAudio(); hideAllScreens(); renderGallery(); document.getElementById("hubScreen").classList.add("open"); }
+
+    /* Stories Strip */
+    function renderStrip() {
+      const strip = document.getElementById("storiesStrip");
+      const add = `<button class="story-chip" onclick="openCamera()"><div class="ring add">+</div><span>Camera</span></button>`;
+      const list = appState.stories.map((s, i) => {
+        const seen = appState.seen.includes(s.id);
+        const av = s.src ? `<img src="${s.src}">` : (s.collage?.[0] ? `<img src="${s.collage[0]}">` : "🔥");
+        return `<button class="story-chip" onclick="openViewer(${i})"><div class="ring ${seen ? "seen" : ""}"><div class="avatar">${av}</div></div><span>${s.user}</span></button>`;
+      }).join("");
+      strip.innerHTML = add + list;
+    }
+
+    /* Gallery & Collage */
+    function renderGallery() {
+      const grid = document.getElementById("galleryGrid");
+      grid.innerHTML = appState.gallery.map(item => {
+        const isSel = selectedIds.includes(item.id);
+        const body = item.src ? `<img src="${item.src}">` : `<div style="width:100%;height:100%;background:${item.bg};display:flex;align-items:center;justify-content:center;">${item.label}</div>`;
+        return `<div class="tile ${isSel ? "selected" : ""}" onclick="onGalleryPick('${item.id}')">${body}</div>`;
+      }).join("");
+      document.getElementById("collageNextBtn").style.display = (selectMode && selectedIds.length >= 2) ? "inline-flex" : "none";
+    }
+
+    function toggleSelectMode() {
+      selectMode = !selectMode;
+      selectedIds = [];
+      document.getElementById("selectToggleBtn").classList.toggle("active", selectMode);
+      renderGallery();
+    }
+
+    function toggleCollageMode() {
+      selectMode = true;
+      selectedIds = [];
+      document.getElementById("selectToggleBtn").classList.add("active");
+      openHub();
+      toast("Collage ke liye 2 se 4 photos chuno");
+    }
+
+    function onGalleryPick(id) {
+      const item = appState.gallery.find(g => g.id === id);
+      if (!item) return;
+      if (selectMode) {
+        if (selectedIds.includes(id)) selectedIds = selectedIds.filter(x => x !== id);
+        else if (selectedIds.length < 4) selectedIds.push(id);
+        renderGallery();
+        return;
+      }
+      draft = {
+        type: item.src ? "photo" : "template",
+        src: item.src || "",
+        bg: item.bg,
+        title: item.label,
+        collage: [],
+        filter: FILTERS[0].css,
+        song: SONGS[0],
+        texts: [{ text: item.label, x: 64, y: 170 }],
+        musicPos: { x: 64, y: 310 }
+      };
+      openEditor();
+    }
+
+    function startCollageEditor() {
+      const imgs = selectedIds.map(id => {
+        const g = appState.gallery.find(x => x.id === id);
+        return g.src || `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400'><rect width='100%25' height='100%25' fill='%23ff6b00'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='32'>${encodeURIComponent(g.label)}</text></svg>`;
+      });
+      selectMode = false;
+      document.getElementById("selectToggleBtn").classList.remove("active");
+      draft = {
+        type: "collage",
+        src: "",
+        bg: "#111",
+        title: "Collage",
+        collage: imgs,
+        filter: FILTERS[0].css,
+        song: SONGS[0],
+        texts: [{ text: "Squad Vibes 🔥", x: 64, y: 150 }],
+        musicPos: { x: 64, y: 330 }
+      };
+      openEditor();
+    }
+
+    function handleFiles(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((f, idx) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const item = { id: "u_" + Date.now() + "_" + idx, label: f.name.slice(0,10), bg: "#181818", src: reader.result };
+          appState.gallery.unshift(item);
+          saveState();
+          renderGallery();
+          if (idx === 0 && !selectMode) {
+            draft = { type: "photo", src: reader.result, bg: "#000", title: "", collage: [], filter: FILTERS[0].css, song: SONGS[0], texts: [{ text: "New Story ✨", x: 64, y: 170 }], musicPos: { x: 64, y: 310 } };
+            openEditor();
+          }
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    /* Templates */
+    function openTemplates() {
+      const grid = document.getElementById("templateGrid");
+      grid.innerHTML = TEMPLATES.map((t, i) => `<div class="tile" style="background:${t.bg}" onclick="pickTemplate(${i})">${t.title}</div>`).join("");
+      document.getElementById("templateDrawer").classList.add("open");
+    }
+    function closeTemplates() { document.getElementById("templateDrawer").classList.remove("open"); }
+    function pickTemplate(i) {
+      const t = TEMPLATES[i];
+      closeTemplates();
+      draft = { type: "template", src: "", bg: t.bg, title: t.title, collage: [], filter: FILTERS[0].css, song: SONGS[0], texts: [{ text: t.title, x: 60, y: 180 }], musicPos: { x: 60, y: 310 } };
+      openEditor();
+    }
+
+    /* Camera */
+    async function openCamera() {
+      stopAudio();
+      hideAllScreens();
+      document.getElementById("cameraScreen").classList.add("open");
+      renderFxStrip();
+      await startCamera();
+    }
+
+    async function startCamera() {
+      stopCamera();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        const v = document.getElementById("camVideo");
+        v.srcObject = camStream;
+        document.getElementById("camFallback").style.display = "none";
+      } catch (err) {
+        document.getElementById("camFallback").style.display = "flex";
+      }
+    }
+
+    function stopCamera() {
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    }
+
+    function flipCamera() { facingMode = facingMode === "user" ? "environment" : "user"; startCamera(); }
+    function setMode(btn) { document.querySelectorAll(".mode-tabs button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+
+    function renderFxStrip() {
+      document.getElementById("fxStrip").innerHTML = FILTERS.map((f, i) =>
+        `<button class="fx-orb ${i === camFilterIdx ? "active" : ""}" style="background:var(--surface);filter:${f.css}" onclick="pickCamFilter(${i})">${f.name.split(" ")[0]}</button>`
+      ).join("");
+    }
+    function pickCamFilter(i) { camFilterIdx = i; document.getElementById("camVideo").style.filter = FILTERS[i].css; renderFxStrip(); }
+    function cycleCamFilter() { pickCamFilter((camFilterIdx + 1) % FILTERS.length); }
+
+    function capturePhoto() {
+      const video = document.getElementById("camVideo");
+      let dataUrl = "";
+      if (camStream && video.videoWidth) {
+        const c = document.createElement("canvas");
+        c.width = video.videoWidth; c.height = video.videoHeight;
+        const ctx = c.getContext("2d");
+        ctx.filter = FILTERS[camFilterIdx].css;
+        ctx.drawImage(video, 0, 0);
+        dataUrl = c.toDataURL("image/jpeg", 0.85);
+      }
+      stopCamera();
+      draft = {
+        type: dataUrl ? "photo" : "template",
+        src: dataUrl,
+        bg: "linear-gradient(160deg,#ff6b00,#140900)",
+        title: "Camera Click",
+        collage: [],
+        filter: FILTERS[camFilterIdx].css,
+        song: SONGS[0],
+        texts: [{ text: "Live Click 📸", x: 64, y: 170 }],
+        musicPos: { x: 64, y: 310 }
+      };
+      openEditor();
+    }
+
+    function openEditorWithText() {
+      capturePhoto();
+      setTimeout(addTextSticker, 120);
+    }
+
+    /* Editor & Drag Stickers */
+    function openEditor() {
+      hideAllScreens();
+      document.getElementById("editorScreen").classList.add("open");
+      renderFilterRow();
+      renderEditorCanvas();
+      playSong(draft.song);
+    }
+
+    function closeEditor() { stopAudio(); openHub(); }
+
+    function renderFilterRow() {
+      document.getElementById("filterRow").innerHTML = FILTERS.map(f =>
+        `<button class="filter-chip ${draft.filter === f.css ? "active" : ""}" onclick="setDraftFilter('${f.css}')">${f.name}</button>`
+      ).join("");
+    }
+    function setDraftFilter(css) { draft.filter = css; renderFilterRow(); renderEditorCanvas(); }
+
+    function renderEditorCanvas() {
+      const canvas = document.getElementById("editorCanvas");
+      let mediaHtml = "";
+      if (draft.type === "photo" && draft.src) {
+        mediaHtml = `<img class="editor-media" src="${draft.src}" style="filter:${draft.filter}">`;
+      } else if (draft.type === "collage" && draft.collage.length) {
+        mediaHtml = `<div class="collage-grid" style="filter:${draft.filter}">${draft.collage.map(s => `<img src="${s}">`).join("")}</div>`;
+      } else {
+        mediaHtml = `<div class="editor-media" style="background:${draft.bg};filter:${draft.filter};display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;">${draft.title || ""}</div>`;
+      }
+
+      const textsHtml = draft.texts.map((t, i) =>
+        `<div class="draggable-layer text-sticker" data-kind="text" data-idx="${i}" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`
+      ).join("");
+
+      const musicHtml = `
+        <div class="draggable-layer music-sticker" data-kind="music" style="left:${draft.musicPos.x}px;top:${draft.musicPos.y}px;">
+          <div class="eq-bars"><i></i><i></i><i></i></div>
+          <span>${draft.song.title}</span>
+        </div>`;
+
+      canvas.querySelectorAll(".editor-media, .collage-grid, .draggable-layer").forEach(n => n.remove());
+      canvas.insertAdjacentHTML("afterbegin", mediaHtml);
+      canvas.insertAdjacentHTML("beforeend", textsHtml + musicHtml);
+      bindDragLayers(canvas);
+    }
+
+    function bindDragLayers(container) {
+      container.querySelectorAll(".draggable-layer").forEach(el => {
+        let sx = 0, sy = 0, ox = 0, oy = 0, active = false;
+        el.addEventListener("pointerdown", e => {
+          active = true; sx = e.clientX; sy = e.clientY;
+          ox = parseFloat(el.style.left) || 0; oy = parseFloat(el.style.top) || 0;
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener("pointermove", e => {
+          if (!active) return;
+          const nx = Math.max(8, Math.min(container.clientWidth - 120, ox + (e.clientX - sx)));
+          const ny = Math.max(60, Math.min(container.clientHeight - 60, oy + (e.clientY - sy)));
+          el.style.left = nx + "px"; el.style.top = ny + "px";
+        });
+        el.addEventListener("pointerup", () => {
+          if (!active) return; active = false;
+          const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+          if (el.dataset.kind === "text") draft.texts[Number(el.dataset.idx)] = { ...draft.texts[Number(el.dataset.idx)], x, y };
+          else draft.musicPos = { x, y };
+        });
+      });
+    }
+
+    function addTextSticker() {
+      const txt = prompt("Story par kya likhna hai?", "Dhaakad 🔥");
+      if (!txt) return;
+      draft.texts.push({ text: txt, x: 50, y: 120 + draft.texts.length * 46 });
+      renderEditorCanvas();
+    }
+
+    /* Music Drawer */
+    function openMusicDrawer() { renderSongs(); document.getElementById("musicDrawer").classList.add("open"); }
+    function closeMusicDrawer() { stopAudio(); document.getElementById("musicDrawer").classList.remove("open"); }
+    function renderSongs() {
+      const q = (document.getElementById("musicSearch").value || "").trim().toLowerCase();
+      const list = SONGS.filter(s => !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q));
+      document.getElementById("songList").innerHTML = list.map(s => `
+        <div class="song-card">
+          <div><strong>${s.title}</strong><span>${s.artist}</span></div>
+          <div style="display:flex;gap:6px;">
+            ${s.freq ? `<button class="mini-pill" onclick="togglePreview('${s.id}')">${previewId === s.id ? "⏸" : "▶"}</button>` : ""}
+            <button class="pill-btn" style="padding:6px 12px;" onclick="attachSong('${s.id}')">Lagao</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function togglePreview(id) {
+      const s = SONGS.find(x => x.id === id);
+      if (!s) return;
+      if (previewId === id) { stopAudio(); return; }
+      playSong(s, id); renderSongs();
+    }
+    function attachSong(id) {
+      const s = SONGS.find(x => x.id === id);
+      if (!s) return;
+      draft.song = s;
+      closeMusicDrawer();
+      renderEditorCanvas();
+      playSong(s);
+      toast(`"${s.title}" lag gaya!`);
+    }
+
+    /* Publish Story */
+    function publishStory() {
+      stopAudio();
+      const cap = document.getElementById("captionInput").value.trim();
+      if (cap) draft.texts.push({ text: cap, x: 40, y: 420 });
+      appState.stories.unshift({
+        id: Date.now(),
+        user: "Aap",
+        time: "Abhi",
+        views: 1,
+        isMine: true,
+        type: draft.type,
+        src: draft.src,
+        bg: draft.bg,
+        title: draft.title,
+        collage: [...draft.collage],
+        filter: draft.filter,
+        texts: [...draft.texts],
+        musicPos: { ...draft.musicPos },
+        song: draft.song
+      });
+      saveState();
+      document.getElementById("captionInput").value = "";
+      hideAllScreens();
+      renderStrip();
+      toast("Story live ho gayi!");
+    }
+
+    /* Viewer */
+    function openViewer(idx) {
+      vIndex = idx;
+      const s = appState.stories[vIndex];
+      if (!s) return;
+      s.views = (s.views || 0) + 1;
+      if (!appState.seen.includes(s.id)) appState.seen.push(s.id);
+      saveState(); renderStrip();
+
+      hideAllScreens();
+      document.getElementById("viewerScreen").classList.add("open");
+      document.getElementById("vUser").textContent = s.user;
+      document.getElementById("vMeta").textContent = `${s.time} • 👁 ${s.views}`;
+      document.getElementById("vDelBtn").style.display = s.isMine ? "inline-flex" : "none";
+
+      document.getElementById("viewerBars").innerHTML = appState.stories.map((_, i) =>
+        `<div class="bar"><div class="bar-fill" id="vb-${i}" style="width:${i < vIndex ? "100%" : "0%"}"></div></div>`
+      ).join("");
+
+      const stage = document.getElementById("viewerStage");
+      stage.querySelectorAll(".editor-media, .collage-grid, .draggable-layer").forEach(n => n.remove());
+
+      let mediaHtml = "";
+      if (s.type === "photo" && s.src) mediaHtml = `<img class="editor-media" src="${s.src}" style="filter:${s.filter || "none"}">`;
+      else if (s.type === "collage" && s.collage?.length) mediaHtml = `<div class="collage-grid">${s.collage.map(x => `<img src="${x}">`).join("")}</div>`;
+      else mediaHtml = `<div class="editor-media" style="background:${s.bg};display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;">${s.title || ""}</div>`;
+
+      const tHtml = (s.texts || []).map(t => `<div class="draggable-layer text-sticker" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`).join("");
+      const mPos = s.musicPos || { x: 64, y: 310 };
+      const mHtml = `<div class="draggable-layer music-sticker" style="left:${mPos.x}px;top:${mPos.y}px;"><div class="eq-bars"><i></i><i></i><i></i></div><span>${s.song?.title || "Silent"}</span></div>`;
+
+      stage.insertAdjacentHTML("afterbegin", mediaHtml);
+      stage.insertAdjacentHTML("beforeend", tHtml + mHtml);
+
+      vElapsed = 0; vPaused = false;
+      document.getElementById("pausePill").classList.remove("show");
+      playSong(s.song);
+      runViewerLoop();
+    }
+
+    function runViewerLoop() {
+      cancelAnimationFrame(vRaf);
+      vLast = performance.now();
+      const step = now => {
+        const dt = now - vLast; vLast = now;
+        if (!vPaused) {
+          vElapsed += dt;
+          const bar = document.getElementById(`vb-${vIndex}`);
+          if (bar) bar.style.width = `${Math.min(100, (vElapsed / V_DUR) * 100)}%`;
+          if (vElapsed >= V_DUR) { nextStory(); return; }
+        }
+        vRaf = requestAnimationFrame(step);
+      };
+      vRaf = requestAnimationFrame(step);
+    }
+
+    function pauseViewer(f) { vPaused = f; document.getElementById("pausePill").classList.toggle("show", f); updateEq(); }
+    function nextStory() { if (vIndex + 1 < appState.stories.length) openViewer(vIndex + 1); else closeViewer(); }
+    function prevStory() { openViewer(Math.max(0, vIndex - 1)); }
+    function closeViewer() { cancelAnimationFrame(vRaf); stopAudio(); hideAllScreens(); }
+    function toggleMute() { vMuted = !vMuted; document.getElementById("vMuteBtn").textContent = vMuted ? "🔇" : "🔊"; if (vMuted) stopAudio(); else playSong(appState.stories[vIndex]?.song); }
+    function deleteStory() {
+      const s = appState.stories[vIndex];
+      if (!s || !s.isMine) return;
+      appState.stories.splice(vIndex, 1); saveState(); renderStrip();
+      if (!appState.stories.length) closeViewer(); else openViewer(Math.min(vIndex, appState.stories.length - 1));
+      toast("Story delete ho gayi");
+    }
+
+    function sendReact(emo) {
+      const el = document.createElement("div");
+      el.className = "float-emo"; el.textContent = emo;
+      el.style.left = `${20 + Math.random() * 60}%`;
+      document.getElementById("viewerScreen").appendChild(el);
+      setTimeout(() => el.remove(), 1350);
+    }
+
+    function sendReply() {
+      const inp = document.getElementById("replyInput");
+      if (!inp.value.trim()) return;
+      toast(`Reply bheja gaya: "${inp.value.trim()}"`);
+      inp.value = ""; pauseViewer(false);
+    }
+
+    const vStage = document.getElementById("viewerStage");
+    vStage.addEventListener("pointerdown", () => { holdTimer = setTimeout(() => pauseViewer(true), 180); });
+    ["pointerup","pointercancel","pointerleave"].forEach(ev => vStage.addEventListener(ev, () => {
+      clearTimeout(holdTimer);
+      if (vPaused && document.activeElement !== document.getElementById("replyInput")) pauseViewer(false);
+    }));
+
+    renderStrip();
+  </script>
+</body>
+</html>
 
