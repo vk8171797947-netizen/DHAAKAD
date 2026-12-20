@@ -67,7 +67,6 @@
     .reel-overlay { position: relative; z-index: 4; text-align: center; padding: 24px; background: radial-gradient(circle, rgba(0,0,0,0.42), rgba(0,0,0,0.08)); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .reel-badge { background: rgba(0,0,0,0.65); border: 1px solid var(--accent); color: #ffd3b0; padding: 6px 14px; border-radius: 99px; font-size: 12px; margin-bottom: 12px; }
     .reel-sound-btn { margin-top: 14px; background: rgba(0,0,0,0.72); border: 1px solid var(--accent); padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 700; }
-    /* Save button sabse niche rahega */
     .reel-side { position: absolute; right: 12px; bottom: 26px; display: flex; flex-direction: column; gap: 14px; z-index: 8; }
     .reel-side-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; text-shadow: 0 1px 4px #000; }
     .reel-side-btn.saved { color: #ffaa00; }
@@ -226,8 +225,8 @@
     <div class="canvas-stage" id="editorStage"></div>
     <div style="padding:10px 12px 18px;background:#111;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;">
       <input class="input" id="editorCaption" placeholder="Caption ya hashtag likho..." style="flex:1 1 100%;" />
-      <button class="btn-accent" style="flex:1;" onclick="publishDraft('story')">Story Lagao</button>
-      <button class="btn-accent" style="flex:1;background:#ffaa00;" onclick="publishDraft('reel')">Reel Mein Dalo</button>
+      <button class="btn-accent" id="btnPublishStory" style="flex:1;" onclick="publishDraft('story')">Story Lagao</button>
+      <button class="btn-accent" id="btnPublishReel" style="flex:1;background:#ffaa00;" onclick="publishDraft('reel')">Reel Mein Dalo</button>
     </div>
   </section>
 
@@ -281,7 +280,7 @@
         <strong>Music Search</strong>
         <button class="icon-btn" onclick="closeMusicDrawer()">✕</button>
       </div>
-      <input class="input" id="musicQuery" placeholder="Haryanvi, Filmi, Bass, LoFi..." oninput="renderSongs()" />
+      <input class="input" id="musicQuery" placeholder="Haryanvi, Filmi, Bass, LoFi, Bhajan..." oninput="renderSongs()" />
       <div id="songList" style="display:flex;flex-direction:column;gap:6px;"></div>
     </div>
   </div>
@@ -304,7 +303,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const KEY = "dhaakad_cam_reels_v2";
+    const KEY = "dhaakad_cam_reels_v3";
     const STORY_TTL = 24 * 60 * 60 * 1000;
     const FILTERS = [
       { name: "Normal", css: "none" },
@@ -314,11 +313,12 @@
       { name: "Cinema", css: "contrast(1.12) brightness(0.95) saturate(1.2)" }
     ];
     const SONGS = [
-      { id: "m5", title: "Silent", artist: "No Audio", freq: 0, pat: [1], tempo: 500 },
-      { id: "m1", title: "Desi Bass Drop", artist: "Haryanvi • Beat", freq: 220, pat: [1,1.25,1.5,1.25], tempo: 310 },
-      { id: "m2", title: "Rohtak Swag", artist: "Haryanvi • Mix", freq: 293.66, pat: [1,1.5,1.33,1.75], tempo: 270 },
-      { id: "m3", title: "Filmi Sham", artist: "Filmi • Acoustic", freq: 261.63, pat: [1,1.18,1.33,1.5], tempo: 450 },
-      { id: "m4", title: "Highway LoFi", artist: "LoFi • Drive", freq: 196, pat: [1,1.2,1.5,1.33], tempo: 500 }
+      { id: "m5", title: "Silent", artist: "No Audio", tags: "mute silent off", freq: 0, pat: [1], tempo: 500 },
+      { id: "m1", title: "Desi Bass Drop", artist: "Haryanvi • Beat", tags: "haryanvi bass dj desi", freq: 220, pat: [1,1.25,1.5,1.25], tempo: 310 },
+      { id: "m2", title: "Rohtak Swag", artist: "Haryanvi • Mix", tags: "haryanvi rohtak swag", freq: 293.66, pat: [1,1.5,1.33,1.75], tempo: 270 },
+      { id: "m3", title: "Filmi Sham", artist: "Filmi • Acoustic", tags: "filmi bollywood romantic sham", freq: 261.63, pat: [1,1.18,1.33,1.5], tempo: 450 },
+      { id: "m4", title: "Highway LoFi", artist: "LoFi • Drive", tags: "lofi car drive chill", freq: 196, pat: [1,1.2,1.5,1.33], tempo: 500 },
+      { id: "m6", title: "Bhole Tandav", artist: "Bhakti • Dhol", tags: "bhajan bhakti shiv tandav", freq: 146.83, pat: [1,1.33,1.5,1.33], tempo: 250 }
     ];
 
     const seed = {
@@ -458,7 +458,6 @@
             <h3 style="font-size:22px;font-weight:800;">${r.title}</h3>
             <button class="reel-sound-btn" onclick="playReelAudio(${i}, this)">▶ Play Audio</button>
           </div>
-          <!-- Save button sabse niche -->
           <div class="reel-side">
             <button class="reel-side-btn" onclick="toggleReelLike(${i})"><span style="font-size:24px;">${r.liked ? "❤️" : "🤍"}</span><span>${r.likes}</span></button>
             <button class="reel-side-btn" onclick="openComments('reel-${i}')"><span style="font-size:22px;">💬</span><span>Comment</span></button>
@@ -589,14 +588,13 @@
       const canvas = document.getElementById("fxCanvas");
       if (!canvas.captureStream) {
         const snap = canvas.toDataURL("image/jpeg", 0.85);
-        openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "Camera Snap" });
+        openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "" });
         return;
       }
 
       const canvasStream = canvas.captureStream(24);
       const tracks = [...canvasStream.getVideoTracks()];
 
-      // Recording ke waqt sirf tab audio mix karein jab user ne koi song chuna ho
       if (camSong && camSong.freq > 0) {
         const mixStream = playSong(camSong, null, null, true);
         if (mixStream) tracks.push(...mixStream.getAudioTracks());
@@ -610,12 +608,11 @@
       try {
         recorder = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime } : undefined);
       } catch (e) {
-        // Fallback: agar audio track ke saath fail ho to video-only try karein
         try {
           recorder = new MediaRecorder(new MediaStream(canvasStream.getVideoTracks()));
         } catch (e2) {
           const snap = canvas.toDataURL("image/jpeg", 0.85);
-          openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "Camera Snap" });
+          openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "" });
           return;
         }
       }
@@ -626,12 +623,12 @@
         stopAudio();
         if (!recChunks.length) {
           const snap = canvas.toDataURL("image/jpeg", 0.85);
-          openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "Camera Snap" });
+          openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "" });
           return;
         }
         const blob = new Blob(recChunks, { type: recorder.mimeType || "video/webm" });
         const url = URL.createObjectURL(blob);
-        openDraftEditor({ kind: "video", src: url, filter: FILTERS[camFilterIdx].css, song: camSong, title: camMode === "reel" ? "Recorded Reel" : "Recorded Story" });
+        openDraftEditor({ kind: "video", src: url, filter: FILTERS[camFilterIdx].css, song: camSong, title: "" });
       };
 
       try {
@@ -639,7 +636,7 @@
       } catch (e) {
         stopAudio();
         const snap = canvas.toDataURL("image/jpeg", 0.85);
-        openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "Camera Snap" });
+        openDraftEditor({ kind: "image", src: snap, filter: FILTERS[camFilterIdx].css, song: camSong, title: "" });
         return;
       }
 
@@ -667,17 +664,19 @@
       const f = e.target.files[0]; if (!f) return;
       const isVid = f.type.startsWith("video/");
       const url = URL.createObjectURL(f);
-      openDraftEditor({ kind: isVid ? "video" : "image", src: url, filter: FILTERS[camFilterIdx].css, song: camSong, title: f.name.slice(0, 14) });
+      openDraftEditor({ kind: isVid ? "video" : "image", src: url, filter: FILTERS[camFilterIdx].css, song: camSong, title: "" });
     }
 
     /* Draft Editor */
-    let draft = { kind: "gradient", src: "", bg: "linear-gradient(160deg,#ff6b00,#140900)", filter: "none", song: SONGS[0], title: "Dhaakad", texts: [{ text: "Dhaakad 🔥", x: 60, y: 170 }], musicPos: { x: 60, y: 310 } };
+    let draft = { kind: "gradient", src: "", bg: "linear-gradient(160deg,#ff6b00,#140900)", filter: "none", song: SONGS[0], title: "", texts: [], musicPos: { x: 60, y: 310 } };
     function openDraftEditor(item) {
       cancelAnimationFrame(camRaf);
       if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
       document.getElementById("camOverlay").classList.remove("open");
-      draft = { ...draft, ...item, texts: [{ text: item.title || "Dhaakad 🔥", x: 60, y: 170 }], musicPos: { x: 60, y: 310 } };
+      draft = { ...draft, ...item, texts: item.texts || [], musicPos: { x: 60, y: 310 } };
       document.getElementById("editorTitle").textContent = camMode === "reel" ? "Reel Preview" : "Story Preview";
+      document.getElementById("btnPublishStory").style.display = camMode === "story" ? "block" : "none";
+      document.getElementById("btnPublishReel").style.display = camMode === "reel" ? "block" : "none";
       document.getElementById("editorOverlay").classList.add("open");
       renderEditorStage();
       if (draft.song && draft.song.freq > 0) playSong(draft.song);
@@ -688,8 +687,10 @@
       const st = document.getElementById("editorStage");
       const media = draft.kind === "video" ? `<video class="canvas-media" src="${draft.src}" autoplay loop playsinline style="filter:${draft.filter}"></video>` :
         (draft.kind === "image" ? `<img class="canvas-media" src="${draft.src}" style="filter:${draft.filter}">` : `<div class="canvas-media" style="background:${draft.bg};"></div>`);
-      const texts = draft.texts.map((t, i) => `<div class="draggable text-sticker" data-k="t" data-i="${i}" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`).join("");
-      const music = `<div class="draggable music-sticker" data-k="m" style="left:${draft.musicPos.x}px;top:${draft.musicPos.y}px;"><div class="eq"><i></i><i></i><i></i></div><span>${draft.song.title}</span></div>`;
+      const texts = (draft.texts || []).map((t, i) => `<div class="draggable text-sticker" data-k="t" data-i="${i}" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`).join("");
+      const music = (draft.song && draft.song.freq > 0)
+        ? `<div class="draggable music-sticker" data-k="m" style="left:${draft.musicPos.x}px;top:${draft.musicPos.y}px;"><div class="eq"><i></i><i></i><i></i></div><span>${draft.song.title}</span></div>`
+        : "";
       st.innerHTML = media + texts + music;
       bindDrags(st);
     }
@@ -708,13 +709,13 @@
     function publishDraft(targetType) {
       stopAudio();
       const target = targetType || camMode;
-      const cap = document.getElementById("editorCaption").value.trim() || draft.title || "Dhaakad";
+      const cap = document.getElementById("editorCaption").value.trim() || (target === "reel" ? "Dhaakad Reel" : "Dhaakad Story");
       if (target === "reel") {
         state.reels.unshift({ id: 0, user: "@aap_dhaakad", title: cap, emoji: "🔥", likes: 1, liked: false, saved: false, bg: draft.bg, src: draft.src, kind: draft.kind, filter: draft.filter, song: draft.song });
         state.reels = state.reels.map((r, i) => ({ ...r, id: i }));
         saveState(); renderReels(); renderProfile(); closeEditor(); goToTab(1); toast("Reel mein dal gayi!");
       } else {
-        state.stories.unshift({ id: Date.now(), createdAt: Date.now(), user: "Aap", time: "Abhi", views: 1, isMine: true, kind: draft.kind, src: draft.src, bg: draft.bg, filter: draft.filter, texts: [...draft.texts], musicPos: { ...draft.musicPos }, song: draft.song });
+        state.stories.unshift({ id: Date.now(), createdAt: Date.now(), user: "Aap", time: "Abhi", views: 1, isMine: true, kind: draft.kind, src: draft.src, bg: draft.bg, filter: draft.filter, texts: [...(draft.texts || [])], musicPos: { ...draft.musicPos }, song: draft.song });
         state.posts.unshift({ id: "p_" + Date.now(), user: "aap_dhaakad", loc: "Story", tag: "New", emoji: "🔥", caption: cap, likes: 1, liked: false, saved: false, bg: draft.bg, src: draft.src, kind: draft.kind, filter: draft.filter });
         saveState(); renderStories(); renderPosts(); renderProfile(); closeEditor(); goToTab(0); toast("Story par lag gayi!");
       }
@@ -722,12 +723,12 @@
     }
 
     /* Music Drawer */
-    function openMusicDrawer(t) { musicTarget = t; renderSongs(); document.getElementById("musicDrawer").classList.add("open"); }
+    function openMusicDrawer(t) { musicTarget = t; document.getElementById("musicQuery").value = ""; renderSongs(); document.getElementById("musicDrawer").classList.add("open"); }
     function closeMusicDrawer() { stopAudio(); document.getElementById("musicDrawer").classList.remove("open"); }
     function renderSongs() {
       const q = (document.getElementById("musicQuery").value || "").trim().toLowerCase();
-      const list = SONGS.filter(s => !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q));
-      document.getElementById("songList").innerHTML = list.map(s => `
+      const list = SONGS.filter(s => !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q) || (s.tags && s.tags.includes(q)));
+      document.getElementById("songList").innerHTML = list.length ? list.map(s => `
         <div class="song-row">
           <div><strong style="font-size:13px;display:block;">${s.title}</strong><span style="font-size:11px;color:var(--muted);">${s.artist}</span></div>
           <div style="display:flex;gap:6px;">
@@ -735,7 +736,7 @@
             <button class="btn-accent" style="padding:6px 11px;" onclick="pickSong('${s.id}')">Lagao</button>
           </div>
         </div>
-      `).join("");
+      `).join("") : `<div class="empty-msg">Koi gana nahi mila</div>`;
     }
     function togglePreview(id) { const s = SONGS.find(x => x.id === id); if (previewId === id) { stopAudio(); return; } playSong(s, id); renderSongs(); }
     function pickSong(id) {
@@ -763,7 +764,9 @@
         (s.kind === "image" ? `<img class="canvas-media" src="${s.src}" style="filter:${s.filter || "none"}">` : `<div class="canvas-media" style="background:${s.bg};"></div>`);
       const texts = (s.texts || []).map(t => `<div class="draggable text-sticker" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`).join("");
       const mp = s.musicPos || { x: 60, y: 310 };
-      const music = `<div class="draggable music-sticker" style="left:${mp.x}px;top:${mp.y}px;"><div class="eq"><i></i><i></i><i></i></div><span>${s.song?.title || "Silent"}</span></div>`;
+      const music = (s.song && s.song.freq > 0)
+        ? `<div class="draggable music-sticker" style="left:${mp.x}px;top:${mp.y}px;"><div class="eq"><i></i><i></i><i></i></div><span>${s.song.title}</span></div>`
+        : "";
       stage.innerHTML = `<div class="tap-l" onclick="prevStory()"></div><div class="tap-r" onclick="nextStory()"></div>` + media + texts + music;
       vElapsed = 0; vPaused = false; document.getElementById("pausePill").classList.remove("show");
       playSong(s.song); runViewerLoop();
