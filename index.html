@@ -1,1 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DHAAKAD - Create • Share • Earn</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #111111;
+      --surface: #1d1d1d;
+      --accent: #ff6b00;
+      --accent-2: #ff9d00;
+      --accent-soft: rgba(255, 107, 0, 0.16);
+      --text: #ffffff;
+      --muted: #9a9a9a;
+      --border: #222222;
+      --blue: #1d9bf0;
+      --red: #ff2b4a;
+      --header-h: 62px;
+      --nav-h: 64px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+    button, input { font-family: inherit; }
+    button { background: none; border: none; color: inherit; cursor: pointer; }
+
+    .header {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: rgba(0,0,0,0.96); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-flame { font-size: 28px; filter: drop-shadow(0 0 8px rgba(255,107,0,0.65)); }
+    .brand-text h1 {
+      font-size: 20px; font-weight: 900; font-style: italic; letter-spacing: 0.6px;
+      background: linear-gradient(90deg, #ff7b00, #ffb800);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1.05;
+    }
+    .brand-text span { font-size: 10px; color: #ddd; font-weight: 600; letter-spacing: 0.3px; display: block; }
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .hdr-icon { position: relative; font-size: 22px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .notif-badge {
+      position: absolute; top: 2px; right: 2px; min-width: 17px; height: 17px;
+      border-radius: 99px; background: var(--red); color: #fff;
+      font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      padding: 0 4px; border: 1.5px solid #000;
+    }
+
+    .app-viewport {
+      position: fixed; top: var(--header-h); bottom: var(--nav-h); left: 0; right: 0;
+      display: flex; overflow-x: auto; overflow-y: hidden;
+      scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    }
+    .app-viewport::-webkit-scrollbar { display: none; }
+    .tab-page { min-width: 100%; height: 100%; scroll-snap-align: start; overflow-y: auto; position: relative; background: var(--bg); }
+    .tab-page::-webkit-scrollbar { display: none; }
+
+    .stories-row {
+      display: flex; gap: 12px; padding: 12px 14px 10px;
+      overflow-x: auto; border-bottom: 1px solid var(--border); background: #050505;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+    .story-item { width: 68px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .story-ring-wrap { position: relative; width: 64px; height: 64px; }
+    .story-ring {
+      width: 64px; height: 64px; border-radius: 50%; padding: 2.5px;
+      background: linear-gradient(45deg, #ff6b00, #ff006a, #ffaa00);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-ring.seen { background: #3b3b3b; }
+    .story-ring.your { background: #2c2c2c; }
+    .story-ring.your.has-story { background: linear-gradient(45deg, #ff6b00, #ff006a, #ffaa00); }
+    .story-avatar {
+      width: 100%; height: 100%; border-radius: 50%; border: 2px solid #000;
+      background: var(--card); overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800; color: var(--accent);
+    }
+    .story-avatar img, .story-avatar video { width: 100%; height: 100%; object-fit: cover; }
+    .story-plus {
+      position: absolute; bottom: 0; right: 0; width: 21px; height: 21px;
+      border-radius: 50%; background: var(--blue); color: #fff;
+      border: 2px solid #000; font-size: 14px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-name { font-size: 11px; color: #e8e8e8; max-width: 66px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .post-card { background: var(--card); border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+    .post-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; }
+    .post-user { display: flex; align-items: center; gap: 10px; }
+    .avatar-sm {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ffaa00); color: #000;
+      font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid #ff6b00; overflow: hidden; flex-shrink: 0;
+    }
+    .post-user-meta strong { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 800; }
+    .verified-tick {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 14px; height: 14px; border-radius: 50%; background: var(--blue);
+      color: #fff; font-size: 9px; font-weight: 900;
+    }
+    .post-user-meta span { font-size: 11.5px; color: var(--muted); }
+    .post-head-right { display: flex; align-items: center; gap: 8px; }
+    .follow-btn {
+      padding: 5px 14px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); color: #fff;
+    }
+    .follow-btn.following { background: var(--accent); border-color: var(--accent); color: #000; }
+
+    .post-media {
+      width: 100%; aspect-ratio: 4/4.2; background: #0a0a0a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .post-media img, .post-media video { width: 100%; height: 100%; object-fit: cover; }
+    .post-actions { display: flex; align-items: center; gap: 18px; padding: 11px 14px 6px; }
+    .action-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #eaeaea; }
+    .action-btn .ico { font-size: 20px; line-height: 1; }
+    .action-btn.liked { color: var(--red); }
+    .action-btn.saved { color: var(--accent-2); }
+    .post-caption { padding: 4px 14px 13px; font-size: 13.5px; line-height: 1.45; color: #e6e6e6; }
+    .post-caption .tags { color: var(--accent-2); font-weight: 600; display: block; margin-top: 2px; font-size: 12.5px; }
+
+    .reels-container { height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; background: #000; }
+    .reels-container::-webkit-scrollbar { display: none; }
+    .reel-card { height: 100%; width: 100%; scroll-snap-align: start; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .reel-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .reel-overlay {
+      position: relative; z-index: 4; text-align: center; padding: 24px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.02) 55%, rgba(0,0,0,0.68));
+      width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .reel-side { position: absolute; right: 12px; bottom: 26px; display: flex; flex-direction: column; gap: 14px; z-index: 8; }
+    .reel-side-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; text-shadow: 0 2px 6px #000; }
+    .reel-side-btn.saved { color: var(--accent-2); }
+    .reel-info { position: absolute; left: 14px; right: 78px; bottom: 26px; z-index: 8; }
+    .reel-info-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+    .reel-info strong { display: flex; align-items: center; gap: 5px; font-size: 14.5px; }
+    .reel-follow { padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,0.6); background: rgba(0,0,0,0.45); }
+    .reel-follow.following { background: var(--accent); border-color: var(--accent); color: #000; }
+    .reel-info p { font-size: 13px; color: #eaeaea; line-height: 1.35; }
+
+    .search-tab-wrap { padding: 14px; }
+    .search-cats { display: flex; gap: 8px; overflow-x: auto; margin: 10px 0 12px; }
+    .search-cats::-webkit-scrollbar { display: none; }
+
+    .profile-wrap { padding: 20px 14px; }
+    .profile-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .profile-pic { width: 74px; height: 74px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ffaa00); color: #000; font-size: 30px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+    .profile-stats { display: flex; flex: 1; justify-content: space-around; text-align: center; }
+    .profile-stats strong { display: block; font-size: 18px; }
+    .profile-stats span { font-size: 11px; color: var(--muted); }
+    .profile-tabs { display: flex; border-bottom: 1px solid var(--border); margin-top: 16px; }
+    .p-tab { flex: 1; text-align: center; padding: 10px; font-size: 13px; font-weight: 700; color: var(--muted); border-bottom: 2px solid transparent; }
+    .p-tab.active { color: var(--accent); border-color: var(--accent); }
+    .profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 10px; }
+    .grid-tile { aspect-ratio: 1/1; background: var(--card); border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 24px; overflow: hidden; }
+    .grid-tile img, .grid-tile video { width: 100%; height: 100%; object-fit: cover; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
+      background: #050505; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-around; z-index: 40;
+    }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; color: #bdbdbd; width: 20%; height: 100%; }
+    .nav-btn .n-ico { font-size: 21px; line-height: 1; }
+    .nav-btn.active { color: var(--accent); font-weight: 700; }
+    .nav-create-circle {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ffaa00); color: #fff;
+      font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 14px rgba(255,107,0,0.45); line-height: 1;
+    }
+
+    .overlay { position: fixed; inset: 0; background: #090909; z-index: 100; display: none; flex-direction: column; overflow: hidden; }
+    .overlay.open { display: flex; }
+    .drawer { position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 130; display: none; align-items: flex-end; }
+    .drawer.open { display: flex; }
+    .drawer-box { width: 100%; max-height: 85vh; overflow-y: auto; background: #141414; border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 14px 14px 24px; display: flex; flex-direction: column; gap: 10px; }
+
+    .input { width: 100%; background: #0a0a0a; border: 1px solid #2e2e2e; color: #fff; padding: 10px 13px; border-radius: 12px; font-size: 13px; outline: none; }
+    .input:focus { border-color: var(--accent); }
+    .btn-accent { background: var(--accent); color: #000; font-weight: 800; padding: 10px 16px; border-radius: 12px; font-size: 13px; }
+    .btn-accent:disabled { opacity: 0.55; cursor: not-allowed; }
+    .mini-pill { padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid #2e2e2e; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .mini-pill.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+
+    .cam-stage { position: relative; flex: 1; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .cam-stage canvas, .cam-stage video { width: 100%; height: 100%; object-fit: cover; }
+    .rec-badge { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); background: rgba(210,0,0,0.9); color: #fff; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; display: none; z-index: 20; }
+    .rec-badge.show { display: block; }
+    .cam-bottom { padding: 10px 12px 22px; background: #0c0c0c; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; z-index: 20; }
+    .shutter-wrap { display: flex; align-items: center; justify-content: space-around; }
+    .record-btn { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; }
+    .record-dot { width: 54px; height: 54px; border-radius: 50%; background: #ff2b2b; transition: all .2s ease; }
+    .record-btn.recording .record-dot { width: 28px; height: 28px; border-radius: 8px; }
+
+    .canvas-stage { position: relative; flex: 1; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; }
+    .canvas-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .draggable { position: absolute; z-index: 15; touch-action: none; cursor: grab; }
+    .text-sticker { padding: 7px 13px; border-radius: 12px; font-size: 21px; font-weight: 800; background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.22); text-shadow: 0 2px 8px #000; }
+
+    .editor-tools { padding: 10px 12px 18px; background: #111; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .trim-row { display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--muted); }
+    .trim-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+    .bars { display: flex; gap: 4px; padding: 10px 12px 6px; z-index: 20; }
+    .bar { flex: 1; height: 3px; background: rgba(255,255,255,0.28); border-radius: 99px; overflow: hidden; }
+    .bar-fill { width: 0%; height: 100%; background: var(--accent); }
+    .tap-l, .tap-r { position: absolute; top: 0; bottom: 0; width: 32%; z-index: 12; }
+    .tap-l { left: 0; } .tap-r { right: 0; }
+    .pause-pill { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.78); border: 1px solid var(--accent); padding: 4px 12px; border-radius: 99px; font-size: 12px; display: none; z-index: 25; }
+    .pause-pill.show { display: block; }
+    .float-emo { position: absolute; bottom: 96px; font-size: 32px; z-index: 30; pointer-events: none; animation: rise 1.3s ease-out forwards; }
+    @keyframes rise { 0% { transform: translateY(0) scale(.8); opacity: 1; } 100% { transform: translateY(-230px) scale(1.45); opacity: 0; } }
+
+    .song-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
+    .song-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #111; }
+    .comment-row { background: var(--surface); padding: 9px 12px; border-radius: 10px; font-size: 13px; }
+    .comment-row strong { color: var(--accent); margin-right: 6px; }
+    .empty-msg { text-align: center; color: var(--muted); padding: 26px 12px; font-size: 13px; }
+
+    .toast { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%) translateY(16px); background: #1d1d1d; border: 1px solid var(--accent); color: #fff; padding: 9px 18px; border-radius: 99px; font-size: 13px; opacity: 0; pointer-events: none; transition: all .24s ease; z-index: 250; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="brand" onclick="goToTab(0)">
+      <span class="brand-flame">🔥</span>
+      <div class="brand-text">
+        <h1>DHAAKAD</h1>
+        <span>Create • Share • Earn</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="hdr-icon" onclick="goToTab(1)" aria-label="Search">🔍</button>
+      <button class="hdr-icon" onclick="openNotifications()" aria-label="Notifications">
+        🔔<span class="notif-badge" id="notifBadge">3</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-viewport" id="viewport">
+    <section class="tab-page" id="tab-home">
+      <div class="stories-row" id="storiesRow"></div>
+      <div id="feedContainer"></div>
+    </section>
+
+    <section class="tab-page" id="tab-search">
+      <div class="search-tab-wrap">
+        <input class="input" id="searchInput" placeholder="Search creators, reels, stories, #tags..." oninput="runSearch()" />
+        <div class="search-cats">
+          <button class="mini-pill active" onclick="setSearchCat('all', this)">All</button>
+          <button class="mini-pill" onclick="setSearchCat('story', this)">Stories</button>
+          <button class="mini-pill" onclick="setSearchCat('post', this)">Posts</button>
+          <button class="mini-pill" onclick="setSearchCat('reel', this)">Reels</button>
+        </div>
+        <div id="searchResults"></div>
+      </div>
+    </section>
+
+    <section class="tab-page" id="tab-reels">
+      <div class="reels-container" id="reelsContainer"></div>
+    </section>
+
+    <section class="tab-page" id="tab-profile">
+      <div class="profile-wrap">
+        <div class="profile-top">
+          <div class="profile-pic">D</div>
+          <div class="profile-stats">
+            <div><strong id="statPosts">0</strong><span>Posts</span></div>
+            <div><strong id="statReels">0</strong><span>Reels</span></div>
+            <div><strong id="statSaved">0</strong><span>Saved</span></div>
+          </div>
+        </div>
+        <strong style="font-size:16px;">DHAAKAD Creator</strong>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:3px;">Demo: Data isi phone/browser mein save hai • Following: <span id="statFollowing">0</span></p>
+        <div class="profile-tabs">
+          <button class="p-tab active" id="ptab-posts" onclick="setProfileTab('posts')">Posts</button>
+          <button class="p-tab" id="ptab-saved" onclick="setProfileTab('saved')">Saved</button>
+        </div>
+        <div class="profile-grid" id="profileGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-0" onclick="goToTab(0)"><span class="n-ico">🏠</span><span>Home</span></button>
+    <button class="nav-btn" id="nav-1" onclick="goToTab(1)"><span class="n-ico">🔍</span><span>Search</span></button>
+    <button class="nav-btn" id="nav-2" onclick="goToTab(2)"><span class="n-ico">🎬</span><span>Reels</span></button>
+    <button class="nav-btn" onclick="openCreateSheet()"><span class="nav-create-circle">+</span><span>Create</span></button>
+    <button class="nav-btn" id="nav-3" onclick="goToTab(3)"><span class="n-ico">👤</span><span>Profile</span></button>
+  </nav>
+
+  <div class="drawer" id="createDrawer" onclick="if(event.target===this)closeCreateSheet(true)">
+    <div class="drawer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Create New</strong>
+        <button class="icon-btn" onclick="closeCreateSheet(true)">✕</button>
+      </div>
+      <button class="song-row" onclick="closeCreateSheet(true);openCameraStudio('story')">
+        <div><strong>📸 Story</strong><div style="font-size:11px;color:var(--muted);">30s tak photo/video story (24h)</div></div>
+        <span class="mini-pill active">Open</span>
+      </button>
+      <button class="song-row" onclick="closeCreateSheet(true);openCameraStudio('reel')">
+        <div><strong>🎬 Reel</strong><div style="font-size:11px;color:var(--muted);">120s tak full-screen vertical reel</div></div>
+        <span class="mini-pill active">Open</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer" id="notifDrawer" onclick="if(event.target===this)closeNotifications(true)">
+    <div class="drawer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Notifications</strong>
+        <button class="icon-btn" onclick="closeNotifications(true)">✕</button>
+      </div>
+      <div id="notifList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+
+  <section class="overlay" id="camOverlay">
+    <div class="header" style="position:relative;">
+      <button class="icon-btn" onclick="closeCameraStudio(true)">✕</button>
+      <strong id="camModeTitle">Story Camera</strong>
+      <button class="mini-pill active" onclick="openMusicDrawer('cam')">🎶 <span id="camSongLabel">None</span></button>
+    </div>
+    <div class="rec-badge" id="recBadge">● REC <span id="recTimer">00s</span></div>
+    <div class="cam-stage">
+      <video id="rawVideo" autoplay playsinline muted style="display:none;"></video>
+      <canvas id="fxCanvas"></canvas>
+    </div>
+    <div class="cam-bottom">
+      <div style="display:flex;gap:6px;overflow-x:auto;" id="camFilterChips"></div>
+      <div class="shutter-wrap">
+        <button class="mini-pill" onclick="document.getElementById('camUploadInput').click()">📁 Upload</button>
+        <button class="record-btn" id="recordBtn" onclick="toggleRecord()"><span class="record-dot"></span></button>
+        <button class="mini-pill" onclick="flipCam()">↻ Flip</button>
+      </div>
+      <input type="file" id="camUploadInput" accept="video/*,image/*" hidden onchange="handleCamUpload(event)" />
+    </div>
+  </section>
+
+  <section class="overlay" id="editorOverlay">
+    <div class="header" style="position:relative;">
+      <button class="icon-btn" onclick="closeEditor(true)">✕</button>
+      <strong id="editorTitle">Edit & Preview</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="icon-btn" onclick="addTextSticker()">Aa</button>
+        <button class="icon-btn" onclick="openMusicDrawer('editor')">🎵</button>
+      </div>
+    </div>
+    <div class="canvas-stage" id="editorStage"></div>
+    <div class="editor-tools">
+      <div class="trim-row" id="trimRow">
+        <span>Trim: <b id="trimStartLbl">0s</b></span>
+        <input type="range" id="trimStartRange" min="0" max="120" value="0" oninput="updateTrim()" />
+        <span>– <b id="trimEndLbl">30s</b></span>
+        <input type="range" id="trimEndRange" min="1" max="120" value="30" oninput="updateTrim()" />
+      </div>
+      <input class="input" id="editorCaption" placeholder="Caption ya #hashtag likho..." />
+      <div style="display:flex;gap:8px;">
+        <button class="btn-accent" id="btnPublishStory" style="flex:1;" onclick="publishDraft('story')">Story Lagao</button>
+        <button class="btn-accent" id="btnPublishReel" style="flex:1;background:#ffaa00;" onclick="publishDraft('reel')">Reel Mein Dalo</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="overlay" id="viewerOverlay">
+    <div class="bars" id="viewerBars"></div>
+    <div class="pause-pill" id="pausePill">⏸ Paused</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;z-index:20;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="avatar-sm" id="vAvatar">🔥</div>
+        <div><strong id="vUser" style="display:block;font-size:14px;">User</strong><span id="vMeta" style="font-size:11px;color:#ddd;">Just now</span></div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="icon-btn" id="vMuteBtn" onclick="toggleMute()">🔊</button>
+        <button class="icon-btn" id="vDelBtn" style="display:none;" onclick="deleteCurrentStory()">🗑</button>
+        <button class="icon-btn" onclick="closeViewer(true)">✕</button>
+      </div>
+    </div>
+    <div class="canvas-stage" id="viewerStage">
+      <div class="tap-l" onclick="prevStory()"></div>
+      <div class="tap-r" onclick="nextStory()"></div>
+    </div>
+    <div style="padding:10px 12px 18px;background:#0c0c0c;display:flex;flex-direction:column;gap:10px;z-index:20;">
+      <div style="display:flex;justify-content:space-around;font-size:24px;">
+        <button onclick="sendReact('🔥')">🔥</button>
+        <button onclick="sendReact('❤️')">❤️</button>
+        <button onclick="sendReact('😂')">😂</button>
+        <button onclick="sendReact('👏')">👏</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input class="input" id="replyInput" placeholder="Reply bhejo..." onfocus="pauseViewer(true)" onblur="pauseViewer(false)" />
+        <button class="btn-accent" onclick="sendReply()">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="drawer" id="musicDrawer" onclick="if(event.target===this)closeMusicDrawer(true)">
+    <div class="drawer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Music Search</strong>
+        <button class="icon-btn" onclick="closeMusicDrawer(true)">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input class="input" id="musicQuery" placeholder="Gane ka naam likhein..." onkeydown="if(event.key==='Enter')searchOnlineSongs()" oninput="scheduleSongSearch()" />
+        <button class="btn-accent" id="musicSearchBtn" onclick="searchOnlineSongs()">Search</button>
+      </div>
+      <div id="songList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+
+  <div class="drawer" id="commentDrawer" onclick="if(event.target===this)closeComments(true)">
+    <div class="drawer-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Comments</strong>
+        <button class="icon-btn" onclick="closeComments(true)">✕</button>
+      </div>
+      <div id="commentsList" style="display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto;"></div>
+      <div style="display:flex;gap:8px;">
+        <input class="input" id="commentInput" placeholder="Comment likho..." />
+        <button class="btn-accent" onclick="submitComment()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEY = "dhaakad_solid_v8";
+    const STORY_TTL = 24 * 60 * 60 * 1000;
+    const STORY_MAX_SEC = 30;
+    const REEL_MAX_SEC = 120;
+    const FILTERS = [
+      { name: "Normal", css: "none" },
+      { name: "Golden Glow", css: "brightness(1.16) contrast(1.14) saturate(1.42) sepia(0.24)" },
+      { name: "Studio Light", css: "brightness(1.22) contrast(1.08) saturate(1.18)" },
+      { name: "Royal HDR", css: "contrast(1.28) saturate(1.52) brightness(1.08)" },
+      { name: "Velvet Rose", css: "brightness(1.12) saturate(1.35) hue-rotate(-10deg)" },
+      { name: "Cyber Aura", css: "contrast(1.22) saturate(1.7) hue-rotate(25deg)" }
+    ];
+    const NO_SONG = { id: "none", title: "None", artist: "No Audio", url: "", artwork: "", offset: 0 };
+
+    const seed = {
+      stories: [
+        { id: 101, user: "Rahul", time: "15m", createdAt: Date.now(), views: 120, isMine: false, kind: "gradient", bg: "linear-gradient(160deg,#ff6b00,#1a0a00)", src: "", filter: "none", texts: [{ text: "Ram Ram Bhai 🔥", x: 50, y: 180 }], song: NO_SONG },
+        { id: 102, user: "Aman", time: "40m", createdAt: Date.now(), views: 88, isMine: false, kind: "gradient", bg: "linear-gradient(160deg,#ff006a,#14050d)", src: "", filter: "none", texts: [{ text: "Evening Drive 🚗", x: 50, y: 180 }], song: NO_SONG },
+        { id: 103, user: "Neha", time: "1h", createdAt: Date.now(), views: 210, isMine: false, kind: "gradient", bg: "linear-gradient(160deg,#7c1fff,#0b0518)", src: "", filter: "none", texts: [{ text: "Life is Beautiful ❤️", x: 50, y: 180 }], song: NO_SONG },
+        { id: 104, user: "Vikas", time: "2h", createdAt: Date.now(), views: 64, isMine: false, kind: "gradient", bg: "linear-gradient(160deg,#008a5e,#05140f)", src: "", filter: "none", texts: [{ text: "Full Power 💪", x: 50, y: 180 }], song: NO_SONG }
+      ],
+      seen: [],
+      following: ["DHAAKAD_OFFICIAL"],
+      notifications: [
+        { user: "rahul_up", text: "ne aapki post like ki ❤️" },
+        { user: "neha_vibes", text: "ne comment kiya: 'Mast video hai!'" },
+        { user: "aman_dhaakad", text: "ne aapko follow kiya 🔥" }
+      ],
+      posts: [
+        { id: "p1", user: "DHAAKAD_OFFICIAL", handle: "@dhaakad", verified: true, time: "2h ago", emoji: "✨", caption: "Life is Beautiful ❤️", tags: "#DHAAKAD #Love #Trending #Viral", likes: 24800, commentsCount: 1250, shares: 3470, liked: false, saved: false, bg: "linear-gradient(135deg,#2e4d1c,#11220c)", src: "", kind: "gradient" },
+        { id: "p2", user: "aman_dhaakad", handle: "@aman", verified: false, time: "5h ago", emoji: "🔥", caption: "Aaj ka desi swag aur shaam ki hawa.", tags: "#Desi #Agra #UP #Swag", likes: 1240, commentsCount: 84, shares: 112, liked: false, saved: false, bg: "linear-gradient(135deg,#3d1a00,#141414)", src: "", kind: "gradient" }
+      ],
+      reels: [
+        { id: 0, user: "@dhaakad_official", followKey: "DHAAKAD_OFFICIAL", verified: true, title: "Desi Swag 🔥", tags: "#DHAAKAD #Reels", emoji: "🔥", likes: 5400, liked: false, saved: false, bg: "linear-gradient(180deg,#4a1e00,#0d0d0d)", src: "", kind: "gradient", filter: "none", song: NO_SONG },
+        { id: 1, user: "@rohit_beats", followKey: "rohit_beats", verified: false, title: "Evening Vibes ✨", tags: "#DHAAKAD #Vibes", emoji: "✨", likes: 8900, liked: false, saved: false, bg: "linear-gradient(180deg,#2d1245,#0d0d0d)", src: "", kind: "gradient", filter: "none", song: NO_SONG }
+      ],
+      comments: {}
+    };
+
+    let state = JSON.parse(localStorage.getItem(KEY) || "null") || seed;
+    const sessionMedia = {};
+    let songCatalog = [NO_SONG];
+    let currentSongsView = [NO_SONG];
+    let isPublishing = false;
+    const busyKeys = new Set();
+
+    function lockKey(k, ms = 400) {
+      if (busyKeys.has(k)) return false;
+      busyKeys.add(k);
+      setTimeout(() => busyKeys.delete(k), ms);
+      return true;
+    }
+
+    const DB_NAME = "dhaakad_media_db";
+    const STORE_NAME = "media";
+    let mediaDb = null;
+
+    function openMediaDb() {
+      return new Promise(resolve => {
+        if (!("indexedDB" in window)) return resolve(null);
+        if (mediaDb) return resolve(mediaDb);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => { mediaDb = req.result; resolve(mediaDb); };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveMediaBlob(id, src) {
+      if (!id || !src) return;
+      sessionMedia[id] = src;
+      const db = await openMediaDb();
+      if (!db) return;
+      try {
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(blob, String(id));
+      } catch (e) {}
+    }
+
+    async function deleteMediaBlob(id) {
+      if (!id) return;
+      delete sessionMedia[id];
+      const db = await openMediaDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(String(id));
+      } catch (e) {}
+    }
+
+    async function pruneExpiredMediaFromDb() {
+      const db = await openMediaDb();
+      if (!db) return;
+      const keepIds = new Set([...(state.stories || []), ...(state.posts || []), ...(state.reels || [])].map(x => String(x.id)));
+      try {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAllKeys();
+        req.onsuccess = () => {
+          (req.result || []).forEach(k => { if (!keepIds.has(String(k))) store.delete(k); });
+        };
+      } catch (e) {}
+    }
+
+    async function hydrateMediaFromDb() {
+      const db = await openMediaDb();
+      if (!db) return;
+      const allItems = [...(state.stories || []), ...(state.posts || []), ...(state.reels || [])];
+      await Promise.all(allItems.map(item => new Promise(resolve => {
+        if (!item || item.src || sessionMedia[item.id]) return resolve();
+        try {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).get(String(item.id));
+          req.onsuccess = () => {
+            if (req.result instanceof Blob) sessionMedia[item.id] = URL.createObjectURL(req.result);
+            resolve();
+          };
+          req.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      })));
+    }
+
+    let navStack = ["tab:0"];
+    let ignoringPop = false;
+    function pushNav(entry) {
+      if (navStack[navStack.length - 1] !== entry) {
+        navStack.push(entry);
+        try { history.pushState({ dhaakadStack: navStack.slice() }, ""); } catch(e){}
+      }
+    }
+    try { history.replaceState({ dhaakadStack: navStack.slice() }, ""); } catch(e){}
+    window.addEventListener("popstate", () => {
+      if (ignoringPop) { ignoringPop = false; return; }
+      if (navStack.length <= 1) return;
+      navStack.pop();
+      closeTopLayerTo(navStack[navStack.length - 1] || "tab:0");
+    });
+    function closeTopLayerTo(target) {
+      stopAudio();
+      document.getElementById("musicDrawer").classList.remove("open");
+      document.getElementById("commentDrawer").classList.remove("open");
+      document.getElementById("createDrawer").classList.remove("open");
+      document.getElementById("notifDrawer").classList.remove("open");
+      if (target !== "editor") { pauseAllVideosIn("editorStage"); document.getElementById("editorOverlay").classList.remove("open"); }
+      if (target !== "cam") { stopCamOnly(); document.getElementById("camOverlay").classList.remove("open"); }
+      if (target !== "viewer") { cancelAnimationFrame(vRaf); pauseAllVideosIn("viewerStage"); document.getElementById("viewerOverlay").classList.remove("open"); }
+      if (target.startsWith("tab:")) applyTab(Number(target.split(":")[1]) || 0);
+    }
+    function syncPopOnClose() {
+      if (navStack.length > 1) {
+        navStack.pop(); ignoringPop = true;
+        try { history.back(); } catch(e){ ignoringPop = false; }
+      }
+    }
+
+    function cleanExpiredStories() {
+      const now = Date.now();
+      const before = state.stories || [];
+      const kept = before.filter(s => !s.createdAt || (now - s.createdAt) < STORY_TTL);
+      const removed = before.filter(s => !kept.includes(s));
+      state.stories = kept;
+      removed.forEach(s => deleteMediaBlob(s.id));
+    }
+    cleanExpiredStories();
+
+    function stripMediaForStorage(arr) {
+      return (arr || []).map(item => {
+        if (item.src && item.src.startsWith("blob:")) { sessionMedia[item.id] = item.src; return { ...item, src: "" }; }
+        return item;
+      });
+    }
+    function saveState() {
+      const payload = { ...state, stories: stripMediaForStorage(state.stories), posts: stripMediaForStorage(state.posts), reels: stripMediaForStorage(state.reels) };
+      try { localStorage.setItem(KEY, JSON.stringify(payload)); } catch (e) {}
+    }
+    function getMediaSrc(item) { return item.src || sessionMedia[item.id] || ""; }
+    function fmtNum(n) { return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "K" : String(n); }
+    function toast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000); }
+
+    let musicPlayer = new Audio();
+    musicPlayer.crossOrigin = "anonymous";
+    musicPlayer.loop = true;
+    let previewId = null, vPaused = false, vMuted = false;
+
+    function pauseAllVideosIn(containerId) {
+      document.querySelectorAll(`#${containerId} video`).forEach(v => {
+        try { v.pause(); v.currentTime = 0; } catch(e){}
+      });
+    }
+
+    function clearMediaSession() {
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "none";
+          navigator.mediaSession.metadata = null;
+        }
+      } catch(e){}
+    }
+
+    function stopAudio() {
+      previewId = null;
+      try {
+        musicPlayer.pause();
+        musicPlayer.currentTime = 0;
+        musicPlayer.removeAttribute("src");
+        musicPlayer.src = "";
+        musicPlayer.load();
+      } catch(e){}
+      clearMediaSession();
+      if (document.getElementById("musicDrawer").classList.contains("open")) renderSongs();
+    }
+
+    musicPlayer.addEventListener("error", () => stopAudio());
+
+    function playSong(song, pId = null, offsetSec = 0) {
+      stopAudio();
+      if (!song || !song.url || vMuted) return;
+      previewId = pId;
+      musicPlayer.src = song.url;
+      musicPlayer.volume = 0.85;
+      musicPlayer.currentTime = Number(offsetSec) || 0;
+      musicPlayer.play().catch(() => stopAudio());
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopAudio();
+        pauseAllVideosIn("viewerStage");
+        pauseAllVideosIn("editorStage");
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      stopAudio();
+      stopCamOnly();
+    });
+
+    const viewport = document.getElementById("viewport");
+    let currentTab = 0;
+    function applyTab(idx) {
+      if (idx !== currentTab) stopAudio();
+      currentTab = idx;
+      viewport.scrollTo({ left: viewport.clientWidth * idx, behavior: "smooth" });
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById("nav-" + i);
+        if (btn) btn.classList.toggle("active", i === idx);
+      }
+      if (idx === 1) runSearch();
+    }
+    function goToTab(idx) { applyTab(idx); pushNav("tab:" + idx); }
+    let scrollTimer = null;
+    viewport.addEventListener("scroll", () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const idx = Math.round(viewport.scrollLeft / viewport.clientWidth);
+        if (idx !== currentTab) { applyTab(idx); pushNav("tab:" + idx); }
+      }, 80);
+    });
+
+    function openCreateSheet() { document.getElementById("createDrawer").classList.add("open"); pushNav("drawer:create"); }
+    function closeCreateSheet(fromBtn) { document.getElementById("createDrawer").classList.remove("open"); if (fromBtn) syncPopOnClose(); }
+    function openNotifications() {
+      document.getElementById("notifList").innerHTML = (state.notifications || []).map(n => `<div class="comment-row"><strong>${n.user}</strong>${n.text}</div>`).join("");
+      document.getElementById("notifDrawer").classList.add("open");
+      document.getElementById("notifBadge").style.display = "none";
+      pushNav("drawer:notif");
+    }
+    function closeNotifications(fromBtn) { document.getElementById("notifDrawer").classList.remove("open"); if (fromBtn) syncPopOnClose(); }
+
+    let activeStoryQueue = [];
+    function getMineStories() { return state.stories.filter(s => s.isMine); }
+    function getOthersStories() { return state.stories.filter(s => !s.isMine); }
+
+    function renderStories() {
+      cleanExpiredStories();
+      const mine = getMineStories();
+      const others = getOthersStories();
+      const latestMine = mine[0];
+      const mineSrc = latestMine ? getMediaSrc(latestMine) : "";
+      const mineAv = latestMine
+        ? (latestMine.kind === "video" && mineSrc ? `<video src="${mineSrc}" muted></video>` : (latestMine.kind === "image" && mineSrc ? `<img src="${mineSrc}">` : "D"))
+        : "D";
+      const mineUnseen = mine.some(s => !state.seen.includes(s.id));
+
+      const yourStory = `
+        <button class="story-item" onclick="openYourStory()">
+          <div class="story-ring-wrap">
+            <div class="story-ring your ${mine.length ? (mineUnseen ? "has-story" : "seen") : ""}">
+              <div class="story-avatar">${mineAv}</div>
+            </div>
+            <span class="story-plus" onclick="event.stopPropagation();openCameraStudio('story')">+</span>
+          </div>
+          <span class="story-name">Your Story</span>
+        </button>`;
+
+      const list = others.map((s, i) => {
+        const seen = state.seen.includes(s.id);
+        const src = getMediaSrc(s);
+        const av = s.kind === "video" && src ? `<video src="${src}" muted></video>` : (s.kind === "image" && src ? `<img src="${src}">` : s.user[0]);
+        return `<button class="story-item" onclick="openOtherStory(${i})"><div class="story-ring-wrap"><div class="story-ring ${seen ? "seen" : ""}"><div class="story-avatar">${av}</div></div></div><span class="story-name">${s.user}</span></button>`;
+      }).join("");
+      document.getElementById("storiesRow").innerHTML = yourStory + list;
+    }
+
+    function openYourStory() {
+      const mine = getMineStories();
+      if (!mine.length) { openCameraStudio("story"); return; }
+      openViewerQueue(mine, 0);
+    }
+    function openOtherStory(idx) {
+      const others = getOthersStories();
+      if (!others.length) return;
+      openViewerQueue(others, idx);
+    }
+
+    function renderPosts() {
+      document.getElementById("feedContainer").innerHTML = state.posts.map(p => {
+        const isFol = (state.following || []).includes(p.user);
+        const tick = p.verified ? `<span class="verified-tick">✓</span>` : "";
+        const src = getMediaSrc(p);
+        const media = p.kind === "video" && src
+          ? `<video src="${src}" controls playsinline style="filter:${p.filter || "none"}"></video>`
+          : (p.kind === "image" && src ? `<img src="${src}" style="filter:${p.filter || "none"}">` : `<div style="font-size:66px;">${p.emoji || "🔥"}</div>`);
+        return `
+        <article class="post-card">
+          <div class="post-head">
+            <div class="post-user">
+              <div class="avatar-sm">${p.user[0].toUpperCase()}</div>
+              <div class="post-user-meta"><strong>${p.user} ${tick}</strong><span>${p.handle || "@" + p.user} • ${p.time || "Just now"}</span></div>
+            </div>
+            <div class="post-head-right">
+              <button class="follow-btn ${isFol ? "following" : ""}" onclick="toggleFollow('${p.user}')">${isFol ? "Following" : "Follow"}</button>
+              <button style="font-size:18px;padding:4px;" onclick="shareToast('${p.caption}')">⋮</button>
+            </div>
+          </div>
+          <div class="post-media" style="background:${p.bg};">${media}</div>
+          <div class="post-actions">
+            <button class="action-btn ${p.liked ? "liked" : ""}" onclick="togglePostLike('${p.id}')"><span class="ico">${p.liked ? "❤️" : "🤍"}</span><span>${fmtNum(p.likes)}</span></button>
+            <button class="action-btn" onclick="openComments('${p.id}')"><span class="ico">💬</span><span>${fmtNum((state.comments[p.id]?.length || 0) + (p.commentsCount || 0))}</span></button>
+            <button class="action-btn" onclick="sharePost('${p.id}')"><span class="ico">↗</span><span>${fmtNum(p.shares || 0)}</span></button>
+            <button class="action-btn ${p.saved ? "saved" : ""}" style="margin-left:auto;" onclick="togglePostSave('${p.id}')"><span class="ico">${p.saved ? "🔖" : "📑"}</span><span>${p.saved ? "Saved" : "Save"}</span></button>
+          </div>
+          <div class="post-caption">${p.caption}${p.tags ? `<span class="tags">${p.tags}</span>` : ""}</div>
+        </article>`;
+      }).join("");
+    }
+
+    function renderReels() {
+      const wrap = document.getElementById("reelsContainer");
+      wrap.innerHTML = state.reels.map((r, i) => {
+        const fKey = r.followKey || r.user.replace(/^@/, "");
+        const isFol = (state.following || []).includes(fKey);
+        const src = getMediaSrc(r);
+        return `
+        <div class="reel-card" style="background:${r.bg};" onclick="toggleReelPlay(${i})">
+          ${r.kind === "video" && src ? `<video class="reel-media" src="${src}" loop playsinline style="filter:${r.filter || "none"}"></video>` : (r.kind === "image" && src ? `<img class="reel-media" src="${src}" style="filter:${r.filter || "none"}">` : "")}
+          <div class="reel-overlay">${r.kind === "gradient" || !src ? `<div style="font-size:66px;">${r.emoji || "🎬"}</div>` : ""}</div>
+          <div class="reel-side" onclick="event.stopPropagation()">
+            <button class="reel-side-btn" onclick="toggleReelLike(${i})"><span style="font-size:26px;">${r.liked ? "❤️" : "🤍"}</span><span>${fmtNum(r.likes)}</span></button>
+            <button class="reel-side-btn" onclick="openComments('reel-${i}')"><span style="font-size:24px;">💬</span><span>${fmtNum(state.comments["reel-" + i]?.length || 0)}</span></button>
+            <button class="reel-side-btn" onclick="useReelAudio(${i})"><span style="font-size:24px;">🎵</span><span>Use Audio</span></button>
+            <button class="reel-side-btn" onclick="shareToast('${r.title}')"><span style="font-size:24px;">↗</span><span>Share</span></button>
+            <button class="reel-side-btn ${r.saved ? "saved" : ""}" onclick="toggleReelSave(${i})"><span style="font-size:24px;">${r.saved ? "🔖" : "📑"}</span><span>${r.saved ? "Saved" : "Save"}</span></button>
+          </div>
+          <div class="reel-info" onclick="event.stopPropagation()">
+            <div class="reel-info-head">
+              <strong>${r.user} ${r.verified ? `<span class="verified-tick">✓</span>` : ""}</strong>
+              <button class="reel-follow ${isFol ? "following" : ""}" onclick="toggleFollow('${fKey}')">${isFol ? "Following" : "Follow"}</button>
+            </div>
+            <p>${r.title} <span style="color:var(--accent-2);">${r.tags || ""}</span></p>
+          </div>
+        </div>`;
+      }).join("");
+      wrap.onscroll = () => { stopAudio(); wrap.querySelectorAll("video").forEach(v => v.pause()); };
+    }
+
+    function useReelAudio(idx) {
+      const r = state.reels[idx];
+      if (!r || !r.song || !r.song.url) {
+        toast("Is reel mein audio nahi hai");
+        return;
+      }
+      camSong = { ...r.song };
+      openCameraStudio("reel");
+      toast(`"${camSong.title}" audio set ho gaya!`);
+    }
+
+    function toggleReelPlay(idx) {
+      const r = state.reels[idx];
+      const card = document.querySelectorAll(".reel-card")[idx];
+      const vid = card?.querySelector("video");
+      if (vid) {
+        if (!vid.paused) { vid.pause(); stopAudio(); return; }
+        vid.play().catch(() => {});
+      }
+      if (previewId === `reel-${idx}`) stopAudio();
+      else if (r.song && r.song.url) playSong(r.song, `reel-${idx}`, r.song.offset || 0);
+    }
+
+    let profileTab = "posts";
+    function setProfileTab(t) {
+      profileTab = t;
+      document.getElementById("ptab-posts").classList.toggle("active", t === "posts");
+      document.getElementById("ptab-saved").classList.toggle("active", t === "saved");
+      renderProfile();
+    }
+    function renderProfile() {
+      document.getElementById("statPosts").textContent = state.posts.length;
+      document.getElementById("statReels").textContent = state.reels.length;
+      document.getElementById("statFollowing").textContent = (state.following || []).length;
+      const savedPosts = state.posts.filter(p => p.saved);
+      const savedReels = state.reels.filter(r => r.saved);
+      document.getElementById("statSaved").textContent = savedPosts.length + savedReels.length;
+      const items = profileTab === "posts" ? state.posts : [...savedPosts, ...savedReels];
+      document.getElementById("profileGrid").innerHTML = items.length
+        ? items.map(p => {
+            const src = getMediaSrc(p);
+            return `<div class="grid-tile">${p.kind === "video" && src ? `<video src="${src}" muted></video>` : (p.kind === "image" && src ? `<img src="${src}">` : (p.emoji || "🔥"))}</div>`;
+          }).join("")
+        : `<div class="empty-msg" style="grid-column:1/-1;">Kuch nahi mila</div>`;
+    }
+
+    function toggleFollow(user) {
+      if (!lockKey("fol_" + user, 350)) return;
+      if (!state.following) state.following = [];
+      const i = state.following.indexOf(user);
+      if (i > -1) state.following.splice(i, 1);
+      else {
+        state.following.push(user);
+        state.notifications = [{ user: "Aap", text: `ne ${user} ko follow kiya 🔥` }, ...(state.notifications || [])];
+      }
+      saveState(); renderPosts(); renderReels(); renderProfile();
+      toast(i > -1 ? `Unfollowed ${user}` : `Following ${user}`);
+    }
+    function togglePostLike(id) {
+      if (!lockKey("pl_" + id, 250)) return;
+      const p = state.posts.find(x => x.id === id); p.liked = !p.liked; p.likes += p.liked ? 1 : -1; saveState(); renderPosts();
+    }
+    function sharePost(id) { const p = state.posts.find(x => x.id === id); if (p) { p.shares = (p.shares || 0) + 1; saveState(); renderPosts(); } shareToast(p?.caption || "Post"); }
+    function togglePostSave(id) { const p = state.posts.find(x => x.id === id); p.saved = !p.saved; saveState(); renderPosts(); renderProfile(); toast(p.saved ? "Post saved!" : "Removed from saved"); }
+    function toggleReelLike(i) {
+      if (!lockKey("rl_" + i, 250)) return;
+      const r = state.reels[i]; r.liked = !r.liked; r.likes += r.liked ? 1 : -1; saveState(); renderReels();
+    }
+    function toggleReelSave(i) { const r = state.reels[i]; r.saved = !r.saved; saveState(); renderReels(); renderProfile(); toast(r.saved ? "Reel saved!" : "Reel unsaved"); }
+    function shareToast(title) { if (navigator.clipboard) navigator.clipboard.writeText(location.href).catch(() => {}); toast(`"${title}" link copy ho gaya!`); }
+
+    let camMode = "story", camStream = null, facing = "user", camFilterIdx = 1, camRaf = 0;
+    let recorder = null, recChunks = [], recSec = 0, recInt = null;
+    let camSong = NO_SONG, musicTarget = "cam";
+
+    function getMaxRecSec() { return camMode === "reel" ? REEL_MAX_SEC : STORY_MAX_SEC; }
+
+    function stopCamOnly() {
+      clearInterval(recInt);
+      document.getElementById("recordBtn").classList.remove("recording");
+      document.getElementById("recBadge").classList.remove("show");
+      if (recorder && recorder.state === "recording") { recorder.onstop = null; try { recorder.stop(); } catch(e){} }
+      recorder = null;
+      cancelAnimationFrame(camRaf);
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    }
+
+    async function openCameraStudio(mode) {
+      stopAudio(); camMode = mode;
+      document.getElementById("camModeTitle").textContent = mode === "reel" ? "Reel Camera (120s)" : "Story Camera (30s)";
+      document.getElementById("camSongLabel").textContent = camSong.title;
+      document.getElementById("camOverlay").classList.add("open");
+      pushNav("cam");
+      renderCamFilters(); await initCam();
+    }
+    function closeCameraStudio(fromBtn) { stopCamOnly(); stopAudio(); document.getElementById("camOverlay").classList.remove("open"); if (fromBtn) syncPopOnClose(); }
+    function renderCamFilters() {
+      document.getElementById("camFilterChips").innerHTML = FILTERS.map((f, i) =>
+        `<button class="mini-pill ${i === camFilterIdx ? "active" : ""}" onclick="camFilterIdx=${i};renderCamFilters();">${f.name}</button>`
+      ).join("");
+    }
+    function drawCoverVideo(ctx, video, cw, ch, mirror) {
+      const vw = video.videoWidth || cw, vh = video.videoHeight || ch;
+      const scale = Math.max(cw / vw, ch / vh);
+      const dw = vw * scale, dh = vh * scale;
+      ctx.save();
+      if (mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+      ctx.restore();
+    }
+    async function initCam() {
+      cancelAnimationFrame(camRaf);
+      if (camStream) camStream.getTracks().forEach(t => t.stop());
+      const raw = document.getElementById("rawVideo");
+      const canvas = document.getElementById("fxCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 720; canvas.height = 1280;
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+        raw.srcObject = camStream; await raw.play().catch(() => {});
+      } catch (e) {
+        try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }); raw.srcObject = camStream; await raw.play().catch(() => {}); }
+        catch (e2) { camStream = null; toast("Camera permission nahi mili — Upload use karo"); }
+      }
+      const draw = () => {
+        ctx.save(); ctx.filter = FILTERS[camFilterIdx].css;
+        if (camStream && raw.readyState >= 2) drawCoverVideo(ctx, raw, canvas.width, canvas.height, facing === "user");
+        else {
+          const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          g.addColorStop(0, "#ff6b00"); g.addColorStop(1, "#0b0b0b");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.restore(); camRaf = requestAnimationFrame(draw);
+      };
+      draw();
+    }
+    function flipCam() { facing = facing === "user" ? "environment" : "user"; initCam(); }
+
+    function toggleRecord() {
+      if (recorder && recorder.state === "recording") { stopRecording(); return; }
+      const canvas = document.getElementById("fxCanvas");
+      if (!canvas.captureStream) { openDraftEditor({ kind: "image", src: canvas.toDataURL("image/jpeg", 0.85), filter: FILTERS[camFilterIdx].css, song: camSong }); return; }
+      const canvasStream = canvas.captureStream(24);
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (camStream) tracks.push(...camStream.getAudioTracks());
+      const mime = ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(m)) || "";
+      try { recorder = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime } : undefined); }
+      catch (e) { openDraftEditor({ kind: "image", src: canvas.toDataURL("image/jpeg", 0.85), filter: FILTERS[camFilterIdx].css, song: camSong }); return; }
+      recChunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+      recorder.onstop = () => {
+        if (!recChunks.length) { openDraftEditor({ kind: "image", src: canvas.toDataURL("image/jpeg", 0.85), filter: FILTERS[camFilterIdx].css, song: camSong }); return; }
+        const blob = new Blob(recChunks, { type: recorder.mimeType || "video/webm" });
+        openDraftEditor({ kind: "video", src: URL.createObjectURL(blob), filter: FILTERS[camFilterIdx].css, song: camSong });
+      };
+      try { recorder.start(250); } catch (e) { openDraftEditor({ kind: "image", src: canvas.toDataURL("image/jpeg", 0.85), filter: FILTERS[camFilterIdx].css, song: camSong }); return; }
+      recSec = 0;
+      const maxSec = getMaxRecSec();
+      document.getElementById("recordBtn").classList.add("recording");
+      document.getElementById("recBadge").classList.add("show");
+      document.getElementById("recTimer").textContent = "00s";
+      recInt = setInterval(() => { recSec++; document.getElementById("recTimer").textContent = String(recSec).padStart(2, "0") + "s"; if (recSec >= maxSec) stopRecording(); }, 1000);
+    }
+    function stopRecording() {
+      clearInterval(recInt);
+      document.getElementById("recordBtn").classList.remove("recording");
+      document.getElementById("recBadge").classList.remove("show");
+      if (recorder && recorder.state === "recording") { try { recorder.stop(); } catch(e){} }
+    }
+    function handleCamUpload(e) {
+      const f = e.target.files[0]; if (!f) return;
+      openDraftEditor({ kind: f.type.startsWith("video/") ? "video" : "image", src: URL.createObjectURL(f), filter: FILTERS[camFilterIdx].css, song: camSong });
+    }
+
+    let draft = { kind: "gradient", src: "", bg: "linear-gradient(160deg,#ff6b00,#140900)", filter: "none", song: NO_SONG, texts: [], trimStart: 0, trimEnd: STORY_MAX_SEC };
+
+    function setPublishButtonsDisabled(disabled) {
+      document.getElementById("btnPublishStory").disabled = disabled;
+      document.getElementById("btnPublishReel").disabled = disabled;
+    }
+
+    function openDraftEditor(item) {
+      stopCamOnly();
+      isPublishing = false;
+      setPublishButtonsDisabled(false);
+      document.getElementById("camOverlay").classList.remove("open");
+      const defaultEnd = camMode === "reel" ? REEL_MAX_SEC : STORY_MAX_SEC;
+      draft = { ...draft, ...item, texts: item.texts || [], trimStart: 0, trimEnd: defaultEnd };
+      document.getElementById("trimRow").style.display = draft.kind === "video" ? "flex" : "none";
+      document.getElementById("trimStartRange").min = 0;
+      document.getElementById("trimStartRange").max = defaultEnd;
+      document.getElementById("trimStartRange").value = 0;
+      document.getElementById("trimEndRange").min = 1;
+      document.getElementById("trimEndRange").max = defaultEnd;
+      document.getElementById("trimEndRange").value = defaultEnd;
+      document.getElementById("trimStartLbl").textContent = "0s";
+      document.getElementById("trimEndLbl").textContent = defaultEnd + "s";
+      document.getElementById("editorTitle").textContent = camMode === "reel" ? "Reel Editor" : "Story Editor";
+      document.getElementById("btnPublishStory").style.display = camMode === "story" ? "block" : "none";
+      document.getElementById("btnPublishReel").style.display = camMode === "reel" ? "block" : "none";
+      document.getElementById("editorOverlay").classList.add("open");
+      pushNav("editor");
+      renderEditorStage();
+      if (draft.song && draft.song.url) playSong(draft.song, null, draft.song.offset || 0);
+    }
+    function closeEditor(fromBtn) {
+      stopAudio();
+      pauseAllVideosIn("editorStage");
+      isPublishing = false;
+      setPublishButtonsDisabled(false);
+      document.getElementById("editorOverlay").classList.remove("open");
+      if (fromBtn) syncPopOnClose();
+    }
+
+    function updateTrim() {
+      const s = Number(document.getElementById("trimStartRange").value);
+      const e = Math.max(s + 1, Number(document.getElementById("trimEndRange").value));
+      draft.trimStart = s; draft.trimEnd = e;
+      document.getElementById("trimStartLbl").textContent = s + "s";
+      document.getElementById("trimEndLbl").textContent = e + "s";
+      const vid = document.querySelector("#editorStage video");
+      if (vid) { vid.currentTime = s; vid.play().catch(() => {}); }
+    }
+
+    function renderEditorStage() {
+      const st = document.getElementById("editorStage");
+      const media = draft.kind === "video"
+        ? `<video class="canvas-media" src="${draft.src}" autoplay loop playsinline style="filter:${draft.filter}"></video>`
+        : (draft.kind === "image" ? `<img class="canvas-media" src="${draft.src}" style="filter:${draft.filter}">` : `<div class="canvas-media" style="background:${draft.bg};"></div>`);
+      const texts = (draft.texts || []).map((t, i) => `<div class="draggable text-sticker" data-k="t" data-i="${i}" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`).join("");
+      st.innerHTML = media + texts;
+      const vid = st.querySelector("video");
+      if (vid) {
+        vid.onloadedmetadata = () => {
+          const modeCap = camMode === "reel" ? REEL_MAX_SEC : STORY_MAX_SEC;
+          const dur = Math.max(1, Math.min(modeCap, Math.floor(vid.duration || modeCap)));
+          const startRng = document.getElementById("trimStartRange");
+          const endRng = document.getElementById("trimEndRange");
+          startRng.max = Math.max(0, dur - 1);
+          endRng.max = dur;
+          endRng.value = dur;
+          draft.trimStart = 0;
+          draft.trimEnd = dur;
+          document.getElementById("trimStartLbl").textContent = "0s";
+          document.getElementById("trimEndLbl").textContent = dur + "s";
+        };
+        vid.ontimeupdate = () => { if (vid.currentTime >= draft.trimEnd) vid.currentTime = draft.trimStart; };
+      }
+      bindDrags(st);
+    }
+    function bindDrags(box) {
+      box.querySelectorAll(".draggable").forEach(el => {
+        let active = false, sx = 0, sy = 0, ox = 0, oy = 0;
+        el.onpointerdown = e => { active = true; sx = e.clientX; sy = e.clientY; ox = parseFloat(el.style.left) || 0; oy = parseFloat(el.style.top) || 0; el.setPointerCapture(e.pointerId); };
+        el.onpointermove = e => { if (!active) return; el.style.left = Math.max(8, Math.min(box.clientWidth - 120, ox + e.clientX - sx)) + "px"; el.style.top = Math.max(20, Math.min(box.clientHeight - 50, oy + e.clientY - sy)) + "px"; };
+        el.onpointerup = () => { if (!active) return; active = false; draft.texts[Number(el.dataset.i)].x = parseFloat(el.style.left) || 0; draft.texts[Number(el.dataset.i)].y = parseFloat(el.style.top) || 0; };
+      });
+    }
+    function addTextSticker() { const txt = prompt("Text likho:", "Jai Shri Ram 🔥"); if (!txt) return; draft.texts.push({ text: txt, x: 50, y: 120 + draft.texts.length * 44 }); renderEditorStage(); }
+    async function publishDraft(targetType) {
+      if (isPublishing) return;
+      isPublishing = true;
+      setPublishButtonsDisabled(true);
+      stopAudio();
+      pauseAllVideosIn("editorStage");
+      const target = targetType || camMode;
+      const cap = document.getElementById("editorCaption").value.trim() || (target === "reel" ? "Dhaakad Reel" : "Dhaakad Story");
+      const mediaId = "m_" + Date.now();
+      if (draft.src) await saveMediaBlob(mediaId, draft.src);
+      if (target === "reel") {
+        state.reels.unshift({ id: mediaId, user: "@aap_dhaakad", followKey: "aap_dhaakad", verified: true, title: cap, tags: "#DHAAKAD #Reel", emoji: "🔥", likes: 1, liked: false, saved: false, bg: draft.bg, src: draft.src, kind: draft.kind, filter: draft.filter, song: draft.song });
+        saveState(); renderReels(); renderProfile(); closeEditor(true); goToTab(2); toast("Reel mein dal gayi!");
+      } else {
+        state.stories.unshift({ id: mediaId, createdAt: Date.now(), user: "Your Story", time: "Abhi", views: 1, isMine: true, kind: draft.kind, src: draft.src, bg: draft.bg, filter: draft.filter, texts: [...(draft.texts || [])], song: draft.song, trimStart: draft.trimStart, trimEnd: draft.trimEnd });
+        saveState(); renderStories(); renderProfile(); closeEditor(true); goToTab(0); toast("Your Story mein lag gayi!");
+      }
+      document.getElementById("editorCaption").value = "";
+    }
+
+    let songSearchTimer = null;
+    function openMusicDrawer(t) {
+      musicTarget = t;
+      document.getElementById("musicQuery").value = "";
+      currentSongsView = [NO_SONG];
+      renderSongs();
+      document.getElementById("musicDrawer").classList.add("open");
+      pushNav("drawer:music");
+    }
+    function closeMusicDrawer(fromBtn) { stopAudio(); document.getElementById("musicDrawer").classList.remove("open"); if (fromBtn) syncPopOnClose(); }
+    function scheduleSongSearch() { clearTimeout(songSearchTimer); songSearchTimer = setTimeout(searchOnlineSongs, 350); }
+    async function searchOnlineSongs() {
+      const rawQ = (document.getElementById("musicQuery").value || "").trim();
+      if (!rawQ) { currentSongsView = [NO_SONG]; renderSongs(); return; }
+      const btn = document.getElementById("musicSearchBtn");
+      if (btn) btn.disabled = true;
+      document.getElementById("songList").innerHTML = `<div class="empty-msg">Search ho raha hai...</div>`;
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(rawQ)}&media=music&limit=10`);
+        if (!res.ok) throw new Error("net");
+        const data = await res.json();
+        const online = (data.results || []).filter(x => x.previewUrl).map(x => ({
+          id: "it_" + x.trackId, title: x.trackName, artist: x.artistName,
+          url: x.previewUrl, artwork: x.artworkUrl60 || "", offset: 0
+        }));
+        online.forEach(s => { if (!songCatalog.some(c => c.id === s.id)) songCatalog.push(s); });
+        currentSongsView = [NO_SONG, ...online];
+      } catch (e) {
+        currentSongsView = [NO_SONG];
+        toast("Net slow hai, dobara try karo");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      renderSongs();
+    }
+    function renderSongs() {
+      document.getElementById("songList").innerHTML = currentSongsView.map(s => `
+        <div class="song-row">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            ${s.artwork ? `<img class="song-thumb" src="${s.artwork}" alt="">` : `<div class="song-thumb" style="display:flex;align-items:center;justify-content:center;">🎵</div>`}
+            <div style="min-width:0;"><strong style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.title}</strong><span style="font-size:11px;color:var(--muted);">${s.artist}</span></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            ${s.url ? `<button class="mini-pill" onclick="togglePreview('${s.id}')">${previewId === s.id ? "⏸" : "▶"}</button>` : ""}
+            <button class="btn-accent" style="padding:6px 11px;" onclick="pickSong('${s.id}')">Lagao</button>
+          </div>
+        </div>`).join("");
+    }
+    function togglePreview(id) {
+      const s = currentSongsView.find(x => x.id === id) || songCatalog.find(x => x.id === id);
+      if (!s || !s.url) return;
+      if (previewId === id) { stopAudio(); return; }
+      playSong(s, id, s.offset || 0); renderSongs();
+    }
+    function pickSong(id) {
+      const s = currentSongsView.find(x => x.id === id) || songCatalog.find(x => x.id === id) || NO_SONG;
+      closeMusicDrawer(true);
+      if (musicTarget === "cam") { camSong = s; document.getElementById("camSongLabel").textContent = s.title; }
+      else { draft.song = s; if (document.getElementById("editorOverlay").classList.contains("open")) renderEditorStage(); if (s.url) playSong(s, null, s.offset || 0); }
+      toast(`"${s.title}" set ho gaya!`);
+    }
+
+    let vIdx = 0, vElapsed = 0, vRaf = 0, vLast = 0, holdTimer = null;
+    const V_DUR = STORY_MAX_SEC * 1000;
+    function openViewerQueue(queue, idx) {
+      activeStoryQueue = queue || [];
+      openViewer(idx);
+    }
+    function openViewer(idx) {
+      const queue = activeStoryQueue.length ? activeStoryQueue : state.stories;
+      vIdx = idx; const s = queue[vIdx]; if (!s) return;
+      s.views = (s.views || 0) + 1; if (!state.seen.includes(s.id)) state.seen.push(s.id); saveState(); renderStories();
+      const wasOpen = document.getElementById("viewerOverlay").classList.contains("open");
+      document.getElementById("viewerOverlay").classList.add("open");
+      if (!wasOpen) pushNav("viewer");
+      document.getElementById("vAvatar").textContent = (s.isMine ? "D" : s.user[0]);
+      document.getElementById("vUser").textContent = s.isMine ? "Your Story" : s.user;
+      document.getElementById("vMeta").textContent = `${s.time} • 👁 ${s.views}`;
+      document.getElementById("vDelBtn").style.display = s.isMine ? "inline-flex" : "none";
+      document.getElementById("viewerBars").innerHTML = queue.map((_, i) => `<div class="bar"><div class="bar-fill" id="vb-${i}" style="width:${i < vIdx ? "100%" : "0%"}"></div></div>`).join("");
+      const stage = document.getElementById("viewerStage");
+      const src = getMediaSrc(s);
+      const media = s.kind === "video" && src ? `<video class="canvas-media" src="${src}" autoplay playsinline style="filter:${s.filter || "none"}"></video>` :
+        (s.kind === "image" && src ? `<img class="canvas-media" src="${src}" style="filter:${s.filter || "none"}">` : `<div class="canvas-media" style="background:${s.bg};"></div>`);
+      const texts = (s.texts || []).map(t => `<div class="draggable text-sticker" style="left:${t.x}px;top:${t.y}px;">${t.text}</div>`).join("");
+      stage.innerHTML = `<div class="tap-l" onclick="prevStory()"></div><div class="tap-r" onclick="nextStory()"></div>` + media + texts;
+      const vid = stage.querySelector("video");
+      if (vid) {
+        if (typeof s.trimStart === "number" && s.trimStart > 0) vid.currentTime = s.trimStart;
+        vid.ontimeupdate = () => { if (typeof s.trimEnd === "number" && vid.currentTime >= s.trimEnd) nextStory(); };
+        vid.onended = () => nextStory();
+      }
+      vElapsed = 0; vPaused = false; document.getElementById("pausePill").classList.remove("show");
+      if (s.song && s.song.url) playSong(s.song, null, s.song.offset || 0); else stopAudio();
+      runViewerLoop();
+    }
+    function runViewerLoop() {
+      cancelAnimationFrame(vRaf); vLast = performance.now();
+      const queue = activeStoryQueue.length ? activeStoryQueue : state.stories;
+      const tick = now => {
+        const dt = now - vLast; vLast = now;
+        if (!vPaused) {
+          vElapsed += dt;
+          const bar = document.getElementById(`vb-${vIdx}`); if (bar) bar.style.width = `${Math.min(100, (vElapsed / V_DUR) * 100)}%`;
+          if (vElapsed >= V_DUR) { nextStory(); return; }
+        }
+        vRaf = requestAnimationFrame(tick);
+      };
+      vRaf = requestAnimationFrame(tick);
+    }
+    function pauseViewer(f) { vPaused = f; document.getElementById("pausePill").classList.toggle("show", f); const v = document.querySelector("#viewerStage video"); if (v) f ? v.pause() : v.play().catch(() => {}); if (musicPlayer.src) f ? musicPlayer.pause() : musicPlayer.play().catch(() => {}); }
+    function nextStory() {
+      const queue = activeStoryQueue.length ? activeStoryQueue : state.stories;
+      if (vIdx + 1 < queue.length) openViewer(vIdx + 1); else closeViewer(true);
+    }
+    function prevStory() { openViewer(Math.max(0, vIdx - 1)); }
+    function closeViewer(fromBtn) {
+      cancelAnimationFrame(vRaf);
+      activeStoryQueue = [];
+      stopAudio();
+      pauseAllVideosIn("viewerStage");
+      document.getElementById("viewerOverlay").classList.remove("open");
+      if (fromBtn) syncPopOnClose();
+    }
+    function toggleMute() {
+      vMuted = !vMuted; document.getElementById("vMuteBtn").textContent = vMuted ? "🔇" : "🔊";
+      musicPlayer.muted = vMuted;
+      const queue = activeStoryQueue.length ? activeStoryQueue : state.stories;
+      const s = queue[vIdx];
+      if (vMuted) stopAudio(); else if (s?.song?.url) playSong(s.song, null, s.song.offset || 0);
+    }
+    async function deleteCurrentStory() {
+      const queue = activeStoryQueue.length ? activeStoryQueue : state.stories;
+      const s = queue[vIdx]; if (!s?.isMine) return;
+      state.stories = state.stories.filter(x => x.id !== s.id);
+      activeStoryQueue = queue.filter(x => x.id !== s.id);
+      await deleteMediaBlob(s.id);
+      saveState(); renderStories();
+      if (!activeStoryQueue.length) closeViewer(true);
+      else openViewer(Math.min(vIdx, activeStoryQueue.length - 1));
+      toast("Story delete ho gayi");
+    }
+    function sendReact(e) { const el = document.createElement("div"); el.className = "float-emo"; el.textContent = e; el.style.left = `${20 + Math.random() * 60}%`; document.getElementById("viewerOverlay").appendChild(el); setTimeout(() => el.remove(), 1350); }
+    function sendReply() { const i = document.getElementById("replyInput"); if (!i.value.trim()) return; toast(`Reply: "${i.value.trim()}"`); i.value = ""; pauseViewer(false); }
+    const vStage = document.getElementById("viewerStage");
+    vStage.onpointerdown = () => { holdTimer = setTimeout(() => pauseViewer(true), 180); };
+    ["pointerup","pointercancel","pointerleave"].forEach(ev => vStage.addEventListener(ev, () => { clearTimeout(holdTimer); if (vPaused && document.activeElement !== document.getElementById("replyInput")) pauseViewer(false); }));
+
+    let activeCommentKey = null;
+    function openComments(k) { activeCommentKey = k; renderComments(); document.getElementById("commentDrawer").classList.add("open"); pushNav("drawer:comments"); }
+    function closeComments(fromBtn) { document.getElementById("commentDrawer").classList.remove("open"); if (fromBtn) syncPopOnClose(); }
+    function renderComments() {
+      const list = state.comments[activeCommentKey] || [];
+      document.getElementById("commentsList").innerHTML = list.length ? list.map(c => `<div class="comment-row"><strong>${c.user}</strong>${c.text}</div>`).join("") : `<div class="empty-msg">Pehla comment karo!</div>`;
+    }
+    function submitComment() { const i = document.getElementById("commentInput"); const t = i.value.trim(); if (!t) return; if (!state.comments[activeCommentKey]) state.comments[activeCommentKey] = []; state.comments[activeCommentKey].push({ user: "Aap", text: t }); i.value = ""; saveState(); renderComments(); renderPosts(); renderReels(); }
+
+    let searchCache = [], searchCat = "all";
+    function setSearchCat(cat, btn) {
+      searchCat = cat;
+      document.querySelectorAll(".search-cats .mini-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active"); runSearch();
+    }
+    function openSearchItem(idx) { const item = searchCache[idx]; if (item && item.fn) item.fn(); }
+    function runSearch() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const mine = getMineStories();
+      const others = getOthersStories();
+      searchCache = [
+        ...(mine.length ? [{ type: "story", title: "Your Story", sub: mine[0].texts?.[0]?.text || "Story", fn: () => openYourStory() }] : []),
+        ...others.map((s, i) => ({ type: "story", title: s.user, sub: s.texts?.[0]?.text || "Story", fn: () => openOtherStory(i) })),
+        ...state.posts.map(p => ({ type: "post", title: p.user, sub: `${p.caption} ${p.tags || ""}`, fn: () => goToTab(0) })),
+        ...state.reels.map((r, i) => ({ type: "reel", title: r.title, sub: `${r.user} ${r.tags || ""}`, fn: () => { goToTab(2); setTimeout(() => { document.querySelectorAll(".reel-card")[i]?.scrollIntoView({ behavior: "smooth" }); }, 120); } }))
+      ].filter(x => (searchCat === "all" || x.type === searchCat) && (!q || x.title.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)));
+      document.getElementById("searchResults").innerHTML = searchCache.length
+        ? searchCache.map((x, idx) => `<div class="song-row" style="margin-bottom:8px;" onclick="openSearchItem(${idx})"><div><strong style="font-size:13px;display:block;">${x.title}</strong><span style="font-size:11px;color:var(--muted);">${x.sub}</span></div><span class="mini-pill">${x.type}</span></div>`).join("")
+        : `<div class="empty-msg">Koi result nahi mila</div>`;
+    }
+
+    (async function initApp() {
+      await hydrateMediaFromDb();
+      renderStories();
+      await pruneExpiredMediaFromDb();
+      renderPosts();
+      renderReels();
+      renderProfile();
+    })();
+  </script>
+</body>
+</html>
 
