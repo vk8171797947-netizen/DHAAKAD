@@ -836,4 +836,91 @@ export const UserProfile: React.FC<UserProfileProps> = ({ userId, currentUserId 
     </div>
   );
 };
+import React, { useState } from 'react';
+import { Feed } from './components/Feed';
+import { CreatePost } from './components/CreatePost';
+import { UserProfile } from './components/UserProfile';
+import { AudioPlayer } from './components/AudioPlayer';
+import { Home, PlusSquare, User as UserIcon } from 'lucide-react';
+import { Track } from './types';
+
+// मॉक ट्रैक्स (आप इसे एपीआई से लोड कर सकते हैं)
+const MOCK_TRACKS: Track[] = [
+  {
+    id: 't1',
+    title: 'Midnight Vibes',
+    artist: 'DJ Rx',
+    audioUrl: 'https://actions.google.com/sounds/v1/ambiences/outdoor_cafe.ogg',
+    durationSeconds: 120,
+  }
+];
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<'feed' | 'create' | 'profile'>('feed');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // वर्तमान यूज़र आईडी (आप इसे ऑथेंटिकेशन से जोड़ेंगे)
+  const currentUserId = 'u1';
+
+  const handlePostCreated = () => {
+    setActiveTab('feed');
+    setRefreshKey((prev) => prev + 1);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] flex flex-col">
+      {/* मुख्य कंटेंट एरिया */}
+      <main className="flex-1 pb-20">
+        {activeTab === 'feed' && <Feed key={refreshKey} />}
+        {activeTab === 'create' && (
+          <CreatePost
+            onPostCreated={handlePostCreated}
+            availableTracks={MOCK_TRACKS}
+          />
+        )}
+        {activeTab === 'profile' && (
+          <UserProfile userId={currentUserId} currentUserId={currentUserId} />
+        )}
+      </main>
+
+      {/* बॉटम नेविगेशन बार */}
+      <nav className="fixed bottom-0 left-0 right-0 h-16 bg-[#121212] border-t border-[#262626] flex items-center justify-around z-50">
+        <button
+          onClick={() => setActiveTab('feed')}
+          className={`flex flex-col items-center gap-1 transition-colors ${
+            activeTab === 'feed' ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
+          }`}
+        >
+          <Home className="w-6 h-6" />
+          <span className="text-[10px]">फीड</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('create')}
+          className={`flex flex-col items-center gap-1 transition-colors ${
+            activeTab === 'create' ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
+          }`}
+        >
+          <PlusSquare className="w-6 h-6" />
+          <span className="text-[10px]">पोस्ट करें</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('profile')}
+          className={`flex flex-col items-center gap-1 transition-colors ${
+            activeTab === 'profile' ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
+          }`}
+        >
+          <UserIcon className="w-6 h-6" />
+          <span className="text-[10px]">प्रोफाइल</span>
+        </button>
+      </nav>
+
+      {/* ग्लोबल ऑडियो प्लेयर */}
+      <AudioPlayer />
+    </div>
+  );
+}
+
+export default App;
 
