@@ -285,4 +285,109 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onLike, onSave }) => {
     </article>
   );
 };
+import React, { useState, useEffect } from 'react';
+import { Post } from '../types';
+import { PostCard } from './PostCard';
+import { AudioPlayer } from './AudioPlayer';
+
+// Mock initial data - आप इसे अपने बैकएंड API से बदल सकते हैं
+const INITIAL_POSTS: Post[] = [
+  {
+    id: 'p1',
+    userId: 'u1',
+    user: {
+      id: 'u1',
+      username: 'urban_artist',
+      displayName: 'Urban Artist',
+      createdAt: '2027-01-01T10:00:00Z',
+    },
+    imageUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80',
+    caption: 'रात की महफिल और धुन का जादू! कैसा लगा?',
+    track: {
+      id: 't1',
+      title: 'Midnight Vibes',
+      artist: 'DJ Rx',
+      audioUrl: 'https://actions.google.com/sounds/v1/ambiences/outdoor_cafe.ogg',
+      durationSeconds: 120,
+    },
+    audioStartSec: 0,
+    audioDurationSec: 30,
+    likesCount: 142,
+    isLiked: false,
+    isSaved: false,
+    commentsCount: 18,
+    createdAt: '2027-01-01T12:00:00Z',
+  },
+];
+
+export const Feed: React.FC = () => {
+  const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+
+  // LocalStorage से सेव्ड पोस्ट लोड करें
+  useEffect(() => {
+    const saved = localStorage.getItem('saved_posts');
+    if (saved) {
+      const savedIds: string[] = JSON.parse(saved);
+      setPosts((prev) =>
+        prev.map((post) => ({
+          ...post,
+          isSaved: savedIds.includes(post.id),
+        }))
+      );
+    }
+  }, []);
+
+  const handleLike = (postId: string) => {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id === postId) {
+          const isLiked = !post.isLiked;
+          return {
+            ...post,
+            isLiked,
+            likesCount: isLiked ? post.likesCount + 1 : post.likesCount - 1,
+          };
+        }
+        return post;
+      })
+    );
+  };
+
+  const handleSave = (postId: string) => {
+    setPosts((prev) => {
+      const updated = prev.map((post) =>
+        post.id === postId ? { ...post, isSaved: !post.isSaved } : post
+      );
+
+      // LocalStorage में सेव्ड IDs सुरक्षित करें
+      const savedIds = updated
+        .filter((post) => post.isSaved)
+        .map((post) => post.id);
+      localStorage.setItem('saved_posts', JSON.stringify(savedIds));
+
+      return updated;
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] pb-20">
+      <header className="sticky top-0 z-30 bg-[#121212]/80 backdrop-blur-md border-b border-[#262626] px-4 py-3">
+        <h1 className="text-xl font-bold text-[#F5F5F5] tracking-tight">Dhakad</h1>
+      </header>
+
+      <main className="divide-y divide-[#262626]">
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            onLike={handleLike}
+            onSave={handleSave}
+          />
+        ))}
+      </main>
+
+      <AudioPlayer />
+    </div>
+  );
+};
 
