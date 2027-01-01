@@ -453,4 +453,69 @@ router.post('/api/posts/:id/like', async (req, res) => {
 });
 
 export default router;
+// सर्च फंक्शनैलिटी
+router.get('/api/search', async (req, res) => {
+  const query = req.query.q as string;
+  if (!query) return res.json({ users: [], tracks: [] });
+
+  try {
+    const userResult = await pool.query(
+      `SELECT id, username, display_name, avatar_url FROM users 
+       WHERE username ILIKE $1 OR display_name ILIKE $1 LIMIT 5`,
+      [`%${query}%`]
+    );
+
+    const trackResult = await pool.query(
+      `SELECT id, title, artist, audio_url, cover_url FROM tracks 
+       WHERE title ILIKE $1 OR artist ILIKE $1 LIMIT 5`,
+      [`%${query}%`]
+    );
+
+    res.json({
+      users: userResult.rows,
+      tracks: trackResult.rows,
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Search failed' });
+  }
+});
+
+// कमेंट्स लोड करने के लिए
+router.get('/api/posts/:id/comments', async (req, res) => {
+  try {
+    const query = `
+      SELECT c.*, 
+        json_build_object(
+          'id', u.id,
+          'username', u.username,
+          'displayName', u.display_name,
+          'avatarUrl', u.avatar_url
+        ) AS user
+      FROM comments c
+      JOIN users u ON c.user_id = u.id
+      WHERE c.post_id = $1
+      ORDER BY c.created_at ASC
+    `;
+    const result = await pool.query(query, [req.params.id]);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to load comments' });
+  }
+});
+
+// नया कमेंट जोड़ने के लिए
+router.post('/api/posts/:id/comments', async (req, res) => {
+  const { userId, body } = req.body;
+  try {
+    const insertQuery = `
+      INSERT INTO comments (post_id, user_id, body)
+      VALUES ($1, $2, $3)
+      RETURNING *
+    `;
+    const result = await pool.query(insertQuery, [req.params.id, userId, body]);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to post comment' });
+  }
+});
 
