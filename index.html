@@ -125,4 +125,48 @@ export const useAudioStore = create<AudioStore>((set) => ({
       currentPostId: postId,
     })),
 }));
+import React, { useEffect, useRef } from 'react';
+import { useAudioStore } from '../store';
+
+export const AudioPlayer: React.FC = () => {
+  const { currentTrack, isPlaying, pauseTrack } = useAudioStore();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (!audioRef.current) return;
+
+    if (isPlaying && currentTrack) {
+      audioRef.current.play().catch(() => {
+        // Handle browser autoplay restrictions
+      });
+    } else {
+      audioRef.current.pause();
+    }
+  }, [isPlaying, currentTrack]);
+
+  if (!currentTrack) return null;
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 bg-neutral-900 border-t border-neutral-800 p-3 flex items-center justify-between z-50">
+      <div className="flex items-center gap-3">
+        {currentTrack.coverUrl && (
+          <img 
+            src={currentTrack.coverUrl} 
+            alt={currentTrack.title}
+            className="w-10 h-10 rounded object-cover"
+          />
+        )}
+        <div>
+          <p className="text-sm font-medium text-white">{currentTrack.title}</p>
+          <p className="text-xs text-neutral-400">{currentTrack.artist}</p>
+        </div>
+      </div>
+      <audio
+        ref={audioRef}
+        src={currentTrack.audioUrl}
+        onEnded={pauseTrack}
+      />
+    </div>
+  );
+};
 
