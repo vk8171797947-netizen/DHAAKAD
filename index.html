@@ -2216,4 +2216,90 @@ export const Playlists: React.FC = () => {
     </div>
   );
 };
+import React, {useState } from 'react';
+import { Heart, MessageCircle, UserPlus, Bell } from 'lucide-react';
+
+interface Notification {
+  id: string;
+  type: 'like' | 'comment' | 'follow';
+  userName: string;
+  userAvatar?: string;
+  postText?: string;
+  createdAt: string;
+}
+
+export const Notifications: React.FC = () => {
+  const [notifications, setNotifications] = useState<Notification[]>([
+    {
+      id: 'n1',
+      type: 'like',
+      userName: 'आरव_म्यूज़िक',
+      postText: 'आपकी नई धुन',
+      createdAt: '5 मिनट पहले',
+    },
+    {
+      id: 'n2',
+      type: 'comment',
+      userName: 'नेहा_सिंह',
+      postText: 'यह ट्रैक बहुत शानदार है! 🔥',
+      createdAt: '1 घंटे पहले',
+    },
+    {
+      id: 'n3',
+      type: 'follow',
+      userName: 'रोहन_ड्रम्स',
+      createdAt: '3 घंटे पहले',
+    },
+  ]);
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] pb-20 p-4 max-w-md mx-auto">
+      <h1 className="text-xl font-bold mb-4 flex items-center gap-2">
+        <Bell className="w-5 h-5 text-indigo-400" />
+        नोटिफिकेशंस
+      </h1>
+
+      <div className="space-y-3">
+        {notifications.map((notif) => (
+          <div
+            key={notif.id}
+            className="flex items-start justify-between bg-[#1E1E1E] border border-[#262626] p-3.5 rounded-2xl gap-3"
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`p-2.5 rounded-full ${
+                  notif.type === 'like'
+                    ? 'bg-pink-500/10 text-pink-500'
+                    : notif.type === 'comment'
+                    ? 'bg-indigo-500/10 text-indigo-500'
+                    : 'bg-emerald-500/10 text-emerald-500'
+                }`}
+              >
+                {notif.type === 'like' && <Heart className="w-4 h-4 fill-pink-500 text-pink-500" />}
+                {notif.type === 'comment' && <MessageCircle className="w-4 h-4" />}
+                {notif.type === 'follow' && <UserPlus className="w-4 h-4" />}
+              </div>
+              <div>
+                <p className="text-sm">
+                  <span className="font-semibold">{notif.userName}</span>{' '}
+                  {notif.type === 'like' && 'ने आपकी पोस्ट को लाइक किया'}
+                  {notif.type === 'comment' && 'ने आपकी पोस्ट पर कमेंट किया'}
+                  {notif.type === 'follow' && 'ने आपको फॉलो किया'}
+                </p>
+                {notif.postText && (
+                  <p className="text-xs text-neutral-400 mt-0.5">
+                    "{notif.postText}"
+                  </p>
+                )}
+                <span className="text-[10px] text-neutral-500 block mt-1">
+                  {notif.createdAt}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
