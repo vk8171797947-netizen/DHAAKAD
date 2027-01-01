@@ -2410,4 +2410,97 @@ export const UserProfile: React.FC<UserProfileProps> = ({ isOwnProfile = true })
     </div>
   );
 };
+import React, { useState } from 'react';
+import { Mail, Lock, User, ArrowRight } from 'lucide-react';
+
+export const Auth: React.FC = () => {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLogin) {
+      console.log('Logging in:', email, password);
+    } else {
+      console.log('Signing up:', username, email, password);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] flex flex-col justify-center p-6 max-w-md mx-auto">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2">
+          {isLogin ? 'वापस स्वागत है!' : 'नई शुरुआत करें'}
+        </h1>
+        <p className="text-sm text-neutral-400">
+          {isLogin
+            ? 'अपने अकाउंट में लॉग इन करें और धुनों से जुड़ें।'
+            : 'अपना अकाउंट बनाएं और अपनी म्यूज़िक यात्रा शुरू करें।'}
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {!isLogin && (
+          <div className="relative">
+            <User className="w-5 h-5 text-neutral-500 absolute left-3 top-3" />
+            <input
+              type="text"
+              placeholder="यूज़रनेम"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500"
+              required
+            />
+          </div>
+        )}
+
+        <div className="relative">
+          <Mail className="w-5 h-5 text-neutral-500 absolute left-3 top-3" />
+          <input
+            type="email"
+            placeholder="ईमेल एड्रेस"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500"
+            required
+          />
+        </div>
+
+        <div className="relative">
+          <Lock className="w-5 h-5 text-neutral-500 absolute left-3 top-3" />
+          <input
+            type="password"
+            placeholder="पासवर्ड"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/20"
+        >
+          {isLogin ? 'लॉग इन करें' : 'अकाउंट बनाएं'}
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </form>
+
+      <div className="mt-8 text-center">
+        <p className="text-xs text-neutral-400">
+          {isLogin ? 'अकाउंट नहीं है?' : 'पहले से अकाउंट है?'}
+          <button
+            onClick={() => setIsLogin(!isLogin)}
+            className="text-indigo-400 hover:text-indigo-300 font-semibold ml-1 focus:outline-none"
+          >
+            {isLogin ? 'साइन अप करें' : 'लॉग इन करें'}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+};
 
