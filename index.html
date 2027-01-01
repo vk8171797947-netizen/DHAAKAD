@@ -705,4 +705,135 @@ export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated, available
     </div>
   );
 };
+import React, { useState, useEffect } from 'react';
+import { User, Post } from '../types';
+import { PostCard } from './PostCard';
+import { UserPlus, UserCheck, Grid } from 'lucide-react';
+
+interface UserProfileProps {
+  userId: string;
+  currentUserId: string;
+}
+
+export const UserProfile: React.FC<UserProfileProps> = ({ userId, currentUserId }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchUserData();
+  }, [userId]);
+
+  const fetchUserData = async () => {
+    setLoading(true);
+    try {
+      const [userRes, postsRes, followRes] = await Promise.all([
+        fetch(`/api/users/${userId}`).then((r) => r.json()),
+        fetch(`/api/users/${userId}/posts`).then((r) => r.json()),
+        fetch(`/api/follows/check?followerId=${currentUserId}&followingId=${userId}`).then((r) => r.json()),
+      ]);
+
+      setUser(userRes);
+      setPosts(postsRes);
+      setIsFollowing(followRes.isFollowing);
+    } catch (err) {
+      console.error('Error fetching profile:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFollowToggle = async () => {
+    try {
+      const response = await fetch('/api/follows', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ followerId: currentUserId, followingId: userId }),
+      });
+      if (response.ok) {
+        setIsFollowing(!isFollowing);
+      }
+    } catch (err) {
+      console.error('Follow error:', err);
+    }
+  };
+
+  if (loading) {
+    return <div className="text-center py-12 text-neutral-400">प्रोफाइल लोड हो रही है...</div>;
+  }
+
+  if (!user) {
+    return <div className="text-center py-12 text-neutral-400">यूज़र नहीं मिला।</div>;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] pb-20 max-w-md mx-auto">
+      {/* प्रोफाइल हेडर */}
+      <div className="p-6 border-b border-[#262626]">
+        <div className="flex items-center justify-between mb-4">
+          {user.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user.username}
+              className="w-20 h-20 rounded-full object-cover border border-[#262626]"
+            />
+          ) : (
+            <div className="w-20 h-20 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-2xl text-white">
+              {user.username[0].toUpperCase()}
+            </div>
+          )}
+
+          {userId !== currentUserId && (
+            <button
+              onClick={handleFollowToggle}
+              className={`px-4 py-2 rounded-md font-semibold text-sm flex items-center gap-1.5 transition ${
+                isFollowing
+                  ? 'bg-[#262626] text-white hover:bg-neutral-800'
+                  : 'bg-indigo-600 text-white hover:bg-indigo-500'
+              }`}
+            >
+              {isFollowing ? (
+                <>
+                  <UserCheck className="w-4 h-4" />
+                  फॉलोइंग
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4" />
+                  फॉलो करें
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        <h1 className="text-xl font-bold">{user.displayName}</h1>
+        <p className="text-neutral-400 text-sm mb-3">@{user.username}</p>
+        {user.bio && <p className="text-sm text-neutral-200 mt-2">{user.bio}</p>}
+      </div>
+
+      {/* ग्रिड टैब हेडर */}
+      <div className="flex justify-center border-b border-[#262626] py-3 text-neutral-400">
+        <div className="flex items-center gap-2 border-b-2 border-white pb-2 text-white text-sm">
+          <Grid className="w-4 h-4" />
+          <span>पोस्ट्स</span>
+        </div>
+      </div>
+
+      {/* पोस्ट्स लिस्ट */}
+      <div>
+        {posts.length === 0 ? (
+          <p className="text-center py-12 text-neutral-500 text-sm">कोई पोस्ट नहीं है</p>
+        ) : (
+          posts.map((post) => (
+            <div key={post.id} className="pointer-events-auto">
+              <PostCard post={post} onLike={() => {}} onSave={() => {}} />
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};
 
