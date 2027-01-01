@@ -518,4 +518,43 @@ router.post('/api/posts/:id/comments', async (req, res) => {
     res.status(500).json({ error: 'Failed to post comment' });
   }
 });
+// नई पोस्ट बनाने के लिए (गाने के साथ)
+router.post('/api/posts', async (req, res) => {
+  const { userId, imageUrl, caption, trackId, audioStartSec } = req.body;
+
+  try {
+    const query = `
+      INSERT INTO posts (user_id, image_url, caption, track_id, audio_start_sec)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `;
+    const result = await pool.query(query, [
+      userId,
+      imageUrl,
+      caption || null,
+      trackId || null,
+      audioStartSec || 0,
+    ]);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create post' });
+  }
+});
+
+// क्रिएटर्स को टिप भेजने के लिए
+router.post('/api/tips', async (req, res) => {
+  const { senderId, recipientId, amount } = req.body;
+
+  try {
+    const query = `
+      INSERT INTO tips (sender_id, recipient_id, amount)
+      VALUES ($1, $2, $3)
+      RETURNING *
+    `;
+    const result = await pool.query(query, [senderId, recipientId, amount]);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'Tip processing failed' });
+  }
+});
 
