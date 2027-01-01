@@ -98,4 +98,31 @@ export interface Comment {
   body: string;
   createdAt: string;
 }
+import { create } from 'zustand';
+import { Track } from './types';
+
+interface AudioStore {
+  currentTrack: Track | null;
+  isPlaying: boolean;
+  currentPostId: string | null;
+  playTrack: (track: Track, postId: string) => void;
+  pauseTrack: () => void;
+  togglePlay: (track: Track, postId: string) => void;
+}
+
+export const useAudioStore = create<AudioStore>((set) => ({
+  currentTrack: null,
+  isPlaying: false,
+  currentPostId: null,
+  playTrack: (track, postId) => 
+    set({ currentTrack: track, isPlaying: true, currentPostId: postId }),
+  pauseTrack: () => 
+    set({ isPlaying: false }),
+  togglePlay: (track, postId) => 
+    set((state) => ({
+      currentTrack: track,
+      isPlaying: state.currentPostId === postId ? !state.isPlaying : true,
+      currentPostId: postId,
+    })),
+}));
 
