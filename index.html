@@ -1266,4 +1266,110 @@ export const CommentsView: React.FC<CommentsViewProps> = ({ postId, onClose }) =
     </div>
   );
 };
+import React, { useState, useEffect } from 'react';
+import { Bookmark, Music, Grid } from 'lucide-react';
+import { Post, Track } from '../types';
+import { PostCard } from './PostCard';
+
+export const SavedItems: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'posts' | 'tracks'>('posts');
+  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
+  const [savedTracks, setSavedTracks] = useState<Track[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchSavedData();
+  }, [activeTab]);
+
+  const fetchSavedData = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'posts') {
+        const res = await fetch('/api/saved/posts?userId=u1');
+        const data = await res.json();
+        setSavedPosts(data || []);
+      } else {
+        const res = await fetch('/api/saved/tracks?userId=u1');
+        const data = await res.json();
+        setSavedTracks(data || []);
+      }
+    } catch (err) {
+      console.error('Error loading saved items:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] pb-20 max-w-md mx-auto">
+      {/* हेडर */}
+      <div className="p-4 border-b border-[#262626]">
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          <Bookmark className="w-6 h-6 text-indigo-400" />
+          सेव्ड आइटम
+        </h1>
+      </div>
+
+      {/* टैब स्विच */}
+      <div className="flex border-b border-[#262626]">
+        <button
+          onClick={() => setActiveTab('posts')}
+          className={`flex-1 py-3 text-sm font-semibold border-b-2 transition ${
+            activeTab === 'posts'
+              ? 'border-white text-white'
+              : 'border-transparent text-neutral-500 hover:text-neutral-300'
+          }`}
+        >
+          पोस्ट्स
+        </button>
+        <button
+          onClick={() => setActiveTab('tracks')}
+          className={`flex-1 py-3 text-sm font-semibold border-b-2 transition ${
+            activeTab === 'tracks'
+              ? 'border-white text-white'
+              : 'border-transparent text-neutral-500 hover:text-neutral-300'
+          }`}
+        >
+          गानों की लिस्ट
+        </button>
+      </div>
+
+      {/* कंटेंट एरिया */}
+      <div className="p-4">
+        {loading ? (
+          <div className="text-center py-12 text-neutral-500 text-sm">लोड हो रहा है...</div>
+        ) : activeTab === 'posts' ? (
+          savedPosts.length === 0 ? (
+            <p className="text-center py-12 text-neutral-500 text-sm">कोई सेव्ड पोस्ट नहीं है</p>
+          ) : (
+            <div className="space-y-4">
+              {savedPosts.map((post) => (
+                <PostCard key={post.id} post={post} onLike={() => {}} onSave={() => {}} />
+              ))}
+            </div>
+          )
+        ) : savedTracks.length === 0 ? (
+          <p className="text-center py-12 text-neutral-500 text-sm">कोई सेव्ड गाना नहीं है</p>
+        ) : (
+          <div className="space-y-2">
+            {savedTracks.map((track) => (
+              <div
+                key={track.id}
+                className="flex items-center justify-between p-3 bg-[#1E1E1E] rounded-lg border border-[#262626]"
+              >
+                <div className="flex items-center gap-3">
+                  <Music className="w-5 h-5 text-indigo-400" />
+                  <div>
+                    <p className="text-sm font-semibold text-white">{track.title}</p>
+                    <p className="text-xs text-neutral-400">{track.artist}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
