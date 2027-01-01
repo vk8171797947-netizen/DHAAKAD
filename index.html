@@ -1749,4 +1749,99 @@ export const UserSettings: React.FC<UserSettingsProps> = ({ currentUserId, onLog
     </div>
   );
 };
+import React, { useState } from 'react';
+import { Plus, X, Eye } from 'lucide-react';
+
+interface Story {
+  id: string;
+  userId: string;
+  userName: string;
+  avatarUrl?: string;
+  mediaUrl: string;
+  caption?: string;
+  viewCount: number;
+}
+
+export const Stories: React.FC = () => {
+  const [stories, setStories] = useState<Story[]>([]);
+  const [activeStory, setActiveStory] = useState<Story | null>(null);
+
+  // स्टोरीज लोड करने का फंक्शन (API कॉल करें)
+  const fetchStories = async () => {
+    try {
+      const res = await fetch('/api/stories');
+      const data = await res.json();
+      setStories(data || []);
+    } catch (err) {
+      console.error('Error fetching stories:', err);
+    }
+  };
+
+  return (
+    <div className="bg-[#121212] border-b border-[#262626] py-3 px-4">
+      <div className="flex items-center gap-4 overflow-x-auto no-scrollbar">
+        {/* खुद की स्टोरी जोड़ने का बटन */}
+        <div className="flex flex-col items-center gap-1 shrink-0 cursor-pointer">
+          <div className="relative w-14 h-14 rounded-full bg-[#1E1E1E] border-2 border-dashed border-neutral-600 flex items-center justify-center">
+            <Plus className="w-6 h-6 text-indigo-400" />
+          </div>
+          <span className="text-[11px] text-neutral-400">आपकी स्टोरी</span>
+        </div>
+
+        {/* अन्य लोगों की स्टोरीज */}
+        {stories.map((story) => (
+          <div
+            key={story.id}
+            onClick={() => setActiveStory(story)}
+            className="flex flex-col items-center gap-1 shrink-0 cursor-pointer"
+          >
+            <div className="w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-indigo-500 to-pink-500">
+              <img
+                src={story.avatarUrl || 'https://via.placeholder.com/150'}
+                alt={story.userName}
+                className="w-full h-full rounded-full object-cover border-2 border-[#121212]"
+              />
+            </div>
+            <span className="text-[11px] text-[#F5F5F5] max-w-[60px] truncate">
+              {story.userName}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* स्टोरी व्यूअर मोडल */}
+      {activeStory && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
+          <button
+            onClick={() => setActiveStory(null)}
+            className="absolute top-4 right-4 p-2 text-white bg-black/40 rounded-full"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          <img
+            src={activeStory.mediaUrl}
+            alt="Story media"
+            className="max-h-[80vh] rounded-lg object-contain"
+          />
+
+          <div className="w-full max-w-sm mt-4 text-center">
+            <p className="text-white text-sm font-semibold mb-2">
+              @{activeStory.userName}
+            </p>
+            {activeStory.caption && (
+              <p className="text-neutral-300 text-xs mb-3">
+                {activeStory.caption}
+              </p>
+            )}
+            <div className="flex justify-center items-center gap-1 text-xs text-neutral-400">
+              <Eye className="w-4 h-4" />
+              <span>{activeStory.viewCount} व्यूज</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
