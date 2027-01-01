@@ -1949,4 +1949,30 @@ export const Chat: React.FC<ChatProps> = ({ recipientId, recipientName, onBack }
     </div>
   );
 };
+import { useEffect, useState, useRef } from 'react';
+
+export function useLazyLoad() {
+  const [isVisible, setIsVisible] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (imgRef.current) {
+      observer.observe(imgRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  return { isVisible, imgRef };
+}
 
