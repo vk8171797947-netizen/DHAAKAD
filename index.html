@@ -2074,4 +2074,146 @@ export const SearchExplore: React.FC = () => {
     </div>
   );
 };
+import React, { useState } from 'react';
+import { Play, Plus, Music, ListMusic, MoreVertical } from 'lucide-react';
+
+interface Track {
+  id: string;
+  title: string;
+  artist: string;
+  duration: string;
+}
+
+interface Playlist {
+  id: string;
+  name: string;
+  description: string;
+  trackCount: number;
+  isPublic: boolean;
+}
+
+export const Playlists: React.FC = () => {
+  const [playlists, setPlaylists] = useState<Playlist[]>([
+    {
+      id: 'pl1',
+      name: 'देसी इंडी नाइट',
+      description: 'शांति और सुकून भरी इंडी धुने',
+      trackCount: 12,
+      isPublic: true,
+    },
+    {
+      id: 'pl2',
+      name: 'वर्कआउट बूस्ट',
+      description: 'एनर्जी से भरपूर ट्रैक',
+      trackCount: 8,
+      isPublic: false,
+    },
+  ]);
+
+  const [isCreating, setIsCreating] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    const newPlaylist: Playlist = {
+      id: Date.now().toString(),
+      name: name.trim(),
+      description: description.trim(),
+      trackCount: 0,
+      isPublic: true,
+    };
+
+    setPlaylists([newPlaylist, ...playlists]);
+    setName('');
+    setDescription('');
+    setIsCreating(false);
+  };
+
+  return (
+    <div className="p-4 max-w-md mx-auto space-y-6 text-[#F5F5F5] pb-24">
+      {/* हेडर और बटन */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          <ListMusic className="w-6 h-6 text-indigo-400" />
+          आपकी प्लेलिस्ट्स
+        </h1>
+        <button
+          onClick={() => setIsCreating(!isCreating)}
+          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-full text-xs font-semibold"
+        >
+          <Plus className="w-4 h-4" />
+          नई प्लेलिस्ट
+        </button>
+      </div>
+
+      {/* नई प्लेलिस्ट फॉर्म */}
+      {isCreating && (
+        <form
+          onSubmit={handleCreate}
+          className="bg-[#1E1E1E] p-4 rounded-2xl border border-[#262626] space-y-3"
+        >
+          <h2 className="text-sm font-semibold">प्लेलिस्ट बनाएं</h2>
+          <input
+            type="text"
+            placeholder="प्लेलिस्ट का नाम"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full bg-[#121212] border border-[#262626] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+          />
+          <input
+            type="text"
+            placeholder="विवरण (ऑप्शनल)"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full bg-[#121212] border border-[#262626] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsCreating(false)}
+              className="px-4 py-1.5 rounded-full text-xs text-neutral-400 hover:text-white"
+            >
+              कैंसिल
+            </button>
+            <button
+              type="submit"
+              className="bg-indigo-600 px-4 py-1.5 rounded-full text-xs font-semibold"
+            >
+              बनाएं
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* प्लेलिस्ट सूची */}
+      <div className="space-y-3">
+        {playlists.map((pl) => (
+          <div
+            key={pl.id}
+            className="flex items-center justify-between bg-[#1E1E1E] border border-[#262626] p-4 rounded-2xl hover:border-neutral-600 transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+                <Music className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-white">{pl.name}</h3>
+                <p className="text-xs text-neutral-400">{pl.description}</p>
+                <span className="text-[11px] text-neutral-500">
+                  {pl.trackCount} गाने
+                </span>
+              </div>
+            </div>
+            <button className="p-2 text-neutral-400 hover:text-white">
+              <Play className="w-5 h-5 text-indigo-400 fill-indigo-400" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
