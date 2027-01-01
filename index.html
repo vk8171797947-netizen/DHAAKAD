@@ -2503,4 +2503,115 @@ export const Auth: React.FC = () => {
     </div>
   );
 };
+import React, { useState } from 'react';
+import { Image as ImageIcon, Music, Share2, X } from 'lucide-react';
+
+interface CreatePostProps {
+  onPostCreated?: (post: any) => void;
+  onClose?: () => void;
+}
+
+export const CreatePost: React.FC<CreatePostProps> = ({ onPostCreated, onClose }) => {
+  const [image, setImage] = useState('');
+  const [caption, setCaption] = useState('');
+  const [selectedMusic, setSelectedMusic] = useState('शाम-ए-अवध (लोकल ट्रेन)');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!image.trim()) return;
+
+    const newPost = {
+      image,
+      caption,
+      music: selectedMusic,
+      createdAt: 'अभी',
+    };
+
+    onPostCreated?.(newPost);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] p-6 max-w-md mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-xl font-bold">नई पोस्ट बनाएं</h1>
+        {onClose && (
+          <button onClick={onClose} className="text-neutral-400 hover:text-white">
+            <X className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* फोटो सिलेक्शन */}
+        <div>
+          <label className="block text-xs font-semibold text-neutral-400 mb-2">
+            फोटो या कवर इमेज का लिंक (URL)
+          </label>
+          <input
+            type="text"
+            placeholder="https://example.com/image.jpg"
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500"
+            required
+          />
+        </div>
+
+        {/* प्रीव्यू */}
+        {image && (
+          <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-[#262626]">
+            <img
+              src={image}
+              alt="Preview"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* कैप्शन */}
+        <div>
+          <label className="block text-xs font-semibold text-neutral-400 mb-2">
+            कैप्शन लिखें
+          </label>
+          <textarea
+            rows={3}
+            placeholder="इस धुन/फोटो के बारे में कुछ लिखें..."
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl p-4 text-sm focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        {/* म्यूज़िक सिलेक्शन */}
+        <div>
+          <label className="block text-xs font-semibold text-neutral-400 mb-2">
+            म्यूज़िक ट्रैक जोड़ें
+          </label>
+          <div className="flex items-center gap-2 bg-[#1E1E1E] border border-[#262626] rounded-xl px-4 py-3">
+            <Music className="w-5 h-5 text-indigo-400" />
+            <select
+              value={selectedMusic}
+              onChange={(e) => setSelectedMusic(e.target.value)}
+              className="flex-1 bg-transparent text-sm text-white focus:outline-none"
+            >
+              <option value="शाम-ए-अवध (लोकल ट्रेन)">शाम-ए-अवध (लोकल ट्रेन)</option>
+              <option value="दुआ (इंडी पॉप)">दुआ (इंडी पॉप)</option>
+              <option value="रूहानी गज़ल">रूहानी गज़ल</option>
+              <option value="मुंबई जैम">मुंबई जैम</option>
+            </select>
+          </div>
+        </div>
+
+        {/* सबमिट बटन */}
+        <button
+          type="submit"
+          className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/20"
+        >
+          <Share2 className="w-4 h-4" />
+          पोस्ट शेयर करें
+        </button>
+      </form>
+    </div>
+  );
+};
 
