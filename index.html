@@ -1632,4 +1632,121 @@ export const LoginRegister: React.FC<LoginRegisterProps> = ({ onSuccess }) => {
     </div>
   );
 };
+import React, { useState } from 'react';
+import { User, Mail, FileText, Save, LogOut, Check } from 'lucide-react';
+
+interface UserSettingsProps {
+  currentUserId: string;
+  onLogout: () => void;
+}
+
+export const UserSettings: React.FC<UserSettingsProps> = ({ currentUserId, onLogout }) => {
+  const [displayName, setDisplayName] = useState('विक्रम कुमार');
+  const [bio, setBio] = useState('संगीत और धुन का प्रेमी।');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const response = await fetch(`/api/users/${currentUserId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName, bio, avatarUrl }),
+      });
+
+      if (response.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } catch (err) {
+      console.error('Save error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] pb-20 p-4 max-w-md mx-auto">
+      <h1 className="text-xl font-bold mb-6">प्रोफाइल सेटिंग्स</h1>
+
+      <form onSubmit={handleSave} className="space-y-4">
+        {/* डिस्प्ले नेम */}
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+            पूरा नाम
+          </label>
+          <input
+            type="text"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        {/* बायो */}
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+            बायो
+          </label>
+          <textarea
+            rows={3}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"
+          />
+        </div>
+
+        {/* अवतार URL */}
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+            प्रोफाइल फोटो URL
+          </label>
+          <input
+            type="url"
+            placeholder="https://example.com/avatar.jpg"
+            value={avatarUrl}
+            onChange={(e) => setAvatarUrl(e.target.value)}
+            className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        {/* सेव बटन */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-2"
+        >
+          {saved ? (
+            <>
+              <Check className="w-4 h-4" />
+              जानकारी सुरक्षित की गई
+            </>
+          ) : loading ? (
+            'सहेज रहा है...'
+          ) : (
+            <>
+              <Save className="w-4 h-4" />
+              बदलाव सुरक्षित करें
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* अकाउंट सेक्शन - लॉग आउट */}
+      <div className="mt-8 pt-6 border-t border-[#262626]">
+        <button
+          onClick={onLogout}
+          className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-2"
+        >
+          <LogOut className="w-4 h-4" />
+          लॉग आउट करें
+        </button>
+      </div>
+    </div>
+  );
+};
 
