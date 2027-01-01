@@ -1975,4 +1975,103 @@ export function useLazyLoad() {
 
   return { isVisible, imgRef };
 }
+import React, { useState } from 'react';
+import { Search, Music, Users, Hash, TrendingUp, X } from 'lucide-react';
+
+export const SearchExplore: React.FC = () => {
+  const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'all' | 'tracks' | 'users' | 'tags'>('all');
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] pb-20 p-4 max-w-md mx-auto">
+      {/* सर्च बार */}
+      <div className="relative mb-6">
+        <Search className="w-5 h-5 text-neutral-500 absolute left-3 top-3" />
+        <input
+          type="text"
+          placeholder="गाने, आर्टिस्ट्स, या हैशटैग खोजें..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full bg-[#1E1E1E] border border-[#262626] rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-indigo-500"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery('')}
+            className="absolute right-3 top-3 text-neutral-400 hover:text-white"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* फिल्टर्स */}
+      <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6 pb-2">
+        {(['all', 'tracks', 'users', 'tags'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-4 py-1.5 rounded-full text-xs font-medium capitalize transition shrink-0 ${
+              activeTab === tab
+                ? 'bg-indigo-600 text-white'
+                : 'bg-[#1E1E1E] text-neutral-400 hover:text-white'
+            }`}
+          >
+            {tab === 'all' ? 'सभी' : tab === 'tracks' ? 'गाने' : tab === 'users' ? 'आर्टिस्ट्स' : 'हैशटैग'}
+          </button>
+        ))}
+      </div>
+
+      {/* एक्सप्लोर सेक्शन */}
+      {!query ? (
+        <div className="space-y-6">
+          {/* ट्रेंडिंग हैशटैग्स */}
+          <div>
+            <h2 className="text-sm font-semibold text-neutral-400 mb-3 flex items-center gap-1.5">
+              <TrendingUp className="w-4 h-4 text-indigo-400" />
+              ट्रेंडिंग में
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {['#BollywoodHits', '#IndieMusic', '#LiveJam', '#Acoustic'].map(
+                (tag) => (
+                  <span
+                    key={tag}
+                    className="px-3 py-1 bg-[#1E1E1E] border border-[#262626] rounded-lg text-xs text-neutral-300"
+                  >
+                    {tag}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+
+          {/* टॉप कैटेगरीज */}
+          <div>
+            <h2 className="text-sm font-semibold text-neutral-400 mb-3">
+              कैटेगरीज एक्सप्लोर करें
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'सूफी और गज़ल', color: 'from-amber-600 to-orange-600' },
+                { label: 'हिप हॉप', color: 'from-indigo-600 to-purple-600' },
+                { label: 'इंडी पॉप', color: 'from-pink-600 to-rose-600' },
+                { label: 'क्लासिकल', color: 'from-emerald-600 to-teal-600' },
+              ].map((cat) => (
+                <div
+                  key={cat.label}
+                  className={`h-24 rounded-2xl bg-gradient-to-br ${cat.color} p-4 flex items-end font-bold text-sm text-white shadow-lg cursor-pointer`}
+                >
+                  {cat.label}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="text-center py-12 text-neutral-500 text-sm">
+          '{query}' के लिए नतीजे यहाँ दिखाई देंगे (API कनेक्ट होने पर)।
+        </div>
+      )}
+    </div>
+  );
+};
 
