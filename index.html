@@ -1466,4 +1466,170 @@ export const Notifications: React.FC = () => {
     </div>
   );
 };
+import React, { useState } from 'react';
+import { Lock, Mail, User, ArrowRight } from 'lucide-react';
+
+interface LoginRegisterProps {
+  onSuccess: (userId: string) => void;
+}
+
+export const LoginRegister: React.FC<LoginRegisterProps> = ({ onSuccess }) => {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
+    const body = isLogin
+      ? { email, password }
+      : { email, password, username, displayName };
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'ऑपरेशन विफल रहा');
+      }
+
+      onSuccess(data.user.id);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#121212] text-[#F5F5F5] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-[#1E1E1E] border border-[#262626] rounded-2xl p-6 shadow-xl">
+        <h1 className="text-2xl font-bold mb-1">
+          {isLogin ? 'वापसी पर स्वागत है!' : 'नया अकाउंट बनाएं'}
+        </h1>
+        <p className="text-sm text-neutral-400 mb-6">
+          {isLogin
+            ? 'अपनी धुन और फीड जारी रखने के लिए लॉग इन करें।'
+            : 'अपने गानों और पोस्ट्स को दुनिया के साथ साझा करें।'}
+        </p>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500 text-red-400 p-3 rounded-xl mb-4 text-sm">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {!isLogin && (
+            <>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+                  पूरा नाम
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="विक्रम कुमार"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full bg-[#121212] border border-[#262626] rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+                  यूज़रनेम
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="vikasmusic"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full bg-[#121212] border border-[#262626] rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+              ईमेल
+            </label>
+            <input
+              type="email"
+              required
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-[#121212] border border-[#262626] rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1">
+              पासवर्ड
+            </label>
+            <input
+              type="password"
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-[#121212] border border-[#262626] rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+          >
+            {loading
+              ? 'प्रक्रिया जारी है...'
+              : isLogin
+              ? 'लॉग इन करें'
+              : 'रजिस्टर करें'}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </form>
+
+        <div className="mt-6 text-center text-sm text-neutral-400">
+          {isLogin ? (
+            <>
+              अकाउंट नहीं है?{' '}
+              <button
+                onClick={() => setIsLogin(false)}
+                className="text-indigo-400 font-semibold hover:underline"
+              >
+                नया अकाउंट बनाएं
+              </button>
+            </>
+          ) : (
+            <>
+              पहले से अकाउंट है?{' '}
+              <button
+                onClick={() => setIsLogin(true)}
+                className="text-indigo-400 font-semibold hover:underline"
+              >
+                लॉग इन करें
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
