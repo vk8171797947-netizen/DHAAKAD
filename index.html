@@ -57,4 +57,45 @@ CREATE INDEX idx_posts_created_at ON posts (created_at DESC);
 CREATE INDEX idx_posts_user_id ON posts (user_id);
 CREATE INDEX idx_comments_post_id ON comments (post_id, created_at ASC);
 CREATE INDEX idx_likes_post_id ON likes (post_id);
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string;
+  bio?: string;
+  createdAt: string;
+}
+
+export interface Track {
+  id: string;
+  title: string;
+  artist: string;
+  audioUrl: string;
+  coverUrl?: string;
+  durationSeconds: number;
+}
+
+export interface Post {
+  id: string;
+  userId: string;
+  user: User;
+  imageUrl: string;
+  caption?: string;
+  track?: Track;
+  audioStartSec: number;
+  audioDurationSec: number;
+  likesCount: number;
+  isLiked: boolean;
+  isSaved?: boolean;
+  commentsCount: number;
+  createdAt: string;
+}
+
+export interface Comment {
+  id: string;
+  postId: string;
+  user: User;
+  body: string;
+  createdAt: string;
+}
 
