@@ -291,4 +291,27 @@ router.post('/:id/items', async (req, res) => {
 });
 
 module.exports = router;
+const express = require('express');
+const cors = require('cors');
+const app = express();
+
+const postsRouter = require('./routes/posts');
+const followsRouter = require('./routes/follows');
+const tipsRouter = require('./routes/tips');
+const playlistsRouter = require('./routes/playlists');
+
+app.use(cors());
+app.use(express.json());
+
+// Mount routes
+app.use('/posts', postsRouter);
+app.use('/follows', followsRouter);
+app.use('/tips', tipsRouter);
+app.use('/playlists', playlistsRouter);
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
      
