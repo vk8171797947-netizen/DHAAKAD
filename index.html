@@ -399,4 +399,18 @@ router.get('/:id/feed', async (req, res) => {
 });
 
 module.exports = router;
-   
+import { create } from 'zustand';
+
+const useStore = create((set) => ({
+    user: null,
+    posts: [],
+    setUser: (user) => set({ user }),
+    setPosts: (posts) => set({ posts }),
+    addPost: (post) => set((state) => ({ posts: [post, …state.posts] })),
+    likePost: (postId) => set((state) => ({
+        posts: state.posts.map(p => p.id === postId ? { …p, likes_count: p.likes_count + 1 } : p)
+    })),
+}));
+
+export default useStore;
+        
