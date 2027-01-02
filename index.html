@@ -1,1 +1,107 @@
+-- Users table
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE TABLE users (
+    user_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    username VARCHAR(60) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    display_name VARCHAR(100),
+    avatar_url TEXT,
+    bio VARCHAR(160),
+    is_verified BOOLEAN DEFAULT FALSE,
+    role VARCHAR(20) DEFAULT 'user',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- User Settings table
+CREATE TABLE user_settings (
+    user_id UUID PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    theme VARCHAR(20) NOT NULL DEFAULT 'dark',
+    email_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+    push_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Posts table
+CREATE TABLE posts (
+    post_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    title VARCHAR(200) NOT NULL,
+    slug VARCHAR(255) UNIQUE NOT NULL,
+    caption TEXT,
+    audio_url VARCHAR(500) NOT NULL,
+    cover_art_url TEXT,
+    waveform_data JSONB,
+    duration_sec INTEGER NOT NULL CHECK (duration_sec > 0),
+    plays_count BIGINT NOT NULL DEFAULT 0,
+    is_private BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Tracks table
+CREATE TABLE tracks (
+    track_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    album VARCHAR(150),
+    track_number INTEGER,
+    release_date DATE,
+    bpm INTEGER,
+    key VARCHAR(10),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Playlists table
+CREATE TABLE playlists (
+    playlist_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    title VARCHAR(150) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Likes table (supports both posts and comments)
+CREATE TABLE likes (
+    like_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    post_id UUID REFERENCES posts(post_id) ON DELETE CASCADE,
+    comment_id UUID REFERENCES comments(comment_id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_like_target CHECK (
+        (post_id IS NOT NULL AND comment_id IS NULL) OR (post_id IS NULL AND comment_id IS NOT NULL)
+    ),
+    CONSTRAINT uq_user_post_like UNIQUE (user_id, post_id),
+
+    CONSTRAINT uq_user_comment_like UNIQUE (user_id, comment_id)
+);
+-- Comments table
+CREATE TABLE comments (
+    comment_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES posts(post_id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    content TEXT NOT NULL,
+    timestamp_sec REAL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Follows table
+CREATE TABLE follows (
+    follower_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    following_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_follow UNIQUE (follower_id, following_id),
+    CONSTRAINT chk_self_follow CHECK (follower_id <> following_id)
+);
+
+-- Tips table
+CREATE TABLE tips (
+    tip_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sender_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    receiver_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    post_id UUID REFERENCES posts(post_id) ON DELETE SET NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
