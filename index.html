@@ -179,4 +179,33 @@ router.post('/:id/comments', async (req, res) => {
         res.status(400).json({ error: err.message });
     }
 });
-        
+ // Toggle like on a post
+router.post('/:id/like', async (req, res) => {
+    const { user_id } = req.body;
+    const postId = req.params.id;
+
+    try {
+        // Toggle logic: delete if already liked, else insert
+        const existing = await db.query(
+            'SELECT * FROM likes WHERE user_id = $1 AND post_id = $2',
+            [user_id, postId]
+        );
+
+        if (existing.rowCount > 0) {
+            await db.query('DELETE FROM likes WHERE user_id = $1 AND post_id = $2', [
+                user_id,
+                postId,
+            ]);
+            res.json({ liked: false });
+        } else {
+            await db.query(
+                'INSERT INTO likes (user_id, post_id) VALUES ($1, $2)',
+                [user_id, postId]
+            );
+            res.json({ liked: true });
+        }
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+       
