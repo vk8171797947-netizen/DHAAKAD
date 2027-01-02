@@ -162,4 +162,21 @@ router.post('/', async (req, res) => {
         res.status(400).json({ error: err.message });
     }
 });
+// Add a comment to a post
+router.post('/:id/comments', async (req, res) => {
+    const { user_id, content, timestamp_sec } = req.body;
+    const postId = req.params.id;
+
+    try {
+        const result = await db.query(
+            `INSERT INTO comments (post_id, user_id, content, timestamp_sec)
+            VALUES ($1, $2, $3, $4)
+            RETURNING *`,
+            [postId, user_id, content, timestamp_sec]
+        );
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
         
