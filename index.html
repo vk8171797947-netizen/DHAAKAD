@@ -428,4 +428,34 @@ export const login = (email, password_hash) => api.post('/auth/login', { email, 
 export const register = (data) => api.post('/auth/register', data).then(res => res.data);
 
 export default api;
-        
+  import React from 'react';
+import { Link } from 'react-router-dom';
+import useStore from '../store';
+
+const Navbar = () => {
+    const { user, setUser } = useStore();
+
+    return (
+        <nav className="flex justify-between items-center p-4 bg-gray-900 text-white">
+            <Link to="/" className="text-xl font-bold">Music Social</Link>
+            <div className="flex gap-4">
+                <Link to="/" className="hover:text-gray-300">Home</Link>
+                <Link to="/explore" className="hover:text-gray-300">Explore</Link>
+                {user ? (
+                    <>
+                        <Link to={`/profile/${user.id}`} className="hover:text-gray-300">Profile</Link>
+                        <button onClick={() => setUser(null)} className="hover:text-red-400">Logout</button>
+                    </>
+                ) : (
+                    <>
+                        <Link to="/login" className="hover:text-gray-300">Login</Link>
+                        <Link to="/register" className="bg-blue-600 px-3 py-1 rounded">Register</Link>
+                    </>
+                )}
+            </div>
+        </nav>
+    );
+};
+
+export default Navbar;
+      
