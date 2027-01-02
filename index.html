@@ -356,4 +356,47 @@ router.post('/login', async (req, res) => {
 });
 
 module.exports = router;
-     
+  const router = express.Router();
+const db = require('../config/db');
+
+// Get user profile
+router.get('/:id', async (req, res) => {
+    try {
+        const result = await db.query(
+            `SELECT id, username, bio, avatar_url, created_at
+            FROM users WHERE id = $1`,
+            [req.params.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Get timeline feed for a user
+router.get('/:id/feed', async (req, res) => {
+    try {
+        const feedResult = await db.query(
+            `SELECT p.*, u.username, u.avatar_url
+            FROM posts p
+            JOIN follows f ON p.user_id = f.following_id
+            JOIN users u ON p.user_id = u.id
+            WHERE f.follower_id = $1 OR p.user_id = $1
+            ORDER BY p.created_at DESC
+            LIMIT 20`,
+            [req.params.id]
+        );
+
+        res.json(feedResult.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+module.exports = router;
+   
