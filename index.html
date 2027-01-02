@@ -413,4 +413,19 @@ const useStore = create((set) => ({
 }));
 
 export default useStore;
+import axios from 'axios';
+
+const api = axios.create({
+    baseURL: 'http://localhost:3000',
+    headers: { 'Content-Type': 'application/json' },
+});
+
+export const getPosts = () => api.get('/posts').then(res => res.data);
+export const sendPost = (data) => api.post('/posts', data).then(res => res.data);
+export const likePost = (postId) => api.post(\`/posts/\${postId}/like\`);
+
+export const login = (email, password_hash) => api.post('/auth/login', { email, password_hash });
+export const register = (data) => api.post('/auth/register', data).then(res => res.data);
+
+export default api;
         
